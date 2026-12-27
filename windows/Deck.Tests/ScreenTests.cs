@@ -7,6 +7,26 @@ namespace Deck.Tests;
 [TestClass]
 public sealed class ScreenTests
 {
+    [TestMethod(DisplayName = "보기 전용, 잠금, 일시 정지 화면으로 곡과 프로그램 음량을 보내지 않는다")]
+    public void PrivateAudio()
+    {
+        var report = new AudioReport(new("out", 1, "출력", "speaker", false, 45, false, true, true),
+            "none", [], false, null, [new("s1", "Chrome", 20, false)], new(11, "곡", "음악가", true, false, true, true));
+        Assert.AreSame(report, report.ForTablet("control", true));
+        foreach (var (role, ready) in new[] { ("observe", true), ("control", false), ("unknown", true) })
+        {
+            var view = report.ForTablet(role, ready);
+            Assert.IsNull(view.Spotify);
+            Assert.IsNull(view.Mixer);
+            Assert.AreEqual(report.Output, view.Output);
+            Assert.AreSame(view, view.ForTablet(role, ready));
+        }
+        var hidden = report.ForTablet(null, true);
+        Assert.AreNotEqual(report, hidden);
+        Assert.AreNotEqual(hidden, hidden with { Mixer = [] });
+        Assert.AreEqual(report, report with { Mixer = [.. report.Mixer!] });
+    }
+
     [TestMethod(DisplayName = "전용 앱을 처음 보면 자동으로 쓰고 사용자가 지우거나 차단한 선택은 기억한다")]
     public void DefaultsRespectUserChoice()
     {

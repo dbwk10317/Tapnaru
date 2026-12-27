@@ -95,8 +95,12 @@ public sealed record AudioReport(AudioReport.Endpoint? Output, string Speaker, I
     public sealed record Choice(string Ref, string Name, string Kind);
     public sealed record Microphone(string Ref, long Gen, string Name, bool? Live, bool CanMute);
 
+    // 보기 전용 연결에 재생 기록과 프로그램별 소리 세션 식별자를 남기지 않는다.
+    internal AudioReport ForTablet(string? role, bool ready) =>
+        role == "control" && ready || Mixer == null && Spotify == null ? this : this with { Mixer = null, Spotify = null };
+
     public bool Equals(AudioReport? o) => o is not null && Output == o.Output && Speaker == o.Speaker && Switchable == o.Switchable && Mic == o.Mic
-        && Spotify == o.Spotify && (Mixer ?? []).SequenceEqual(o.Mixer ?? []) && Choices.SequenceEqual(o.Choices);
+        && Spotify == o.Spotify && (Mixer == o.Mixer || Mixer != null && o.Mixer != null && Mixer.SequenceEqual(o.Mixer)) && Choices.SequenceEqual(o.Choices);
     public override int GetHashCode() => HashCode.Combine(Output, Speaker, Switchable, Mic, Choices.Count);
 }
 public sealed record Metrics(int? Cpu = null, int? Gpu = null, double[]? Ram = null, double[]? Vram = null, int? Temp = null, int? Disk = null);

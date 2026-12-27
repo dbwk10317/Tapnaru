@@ -16,7 +16,7 @@ export interface HostState {
   meta: HostMeta;
   status: HostStatus;
   permissions: Permission[];       // 비어 있으면 필요한 권한이 모두 있다.
-  devices: SharedDevice[];
+  devices?: SharedDevice[];        // 이전 호스트의 호환 필드. 화면은 사용하지 않는다.
   pairing: HostPairing;
   tablets: Tablet[];
   apps: HostApp[];
@@ -55,8 +55,8 @@ export interface HostStatus {
   control: 'none' | 'here' | 'manual' | 'elsewhere' | 'paused';
   reason: Reason | null;
   tablet: { name: string; link: 'up' | 'down' } | null;   // 등록한 태블릿이 없으면 null
-  /** 공유 허브와 키보드가 지금 이 컴퓨터에 있는지 */
-  hub: 'here' | 'away' | 'unknown';
+  /** 이전 호스트의 호환 필드 */
+  hub?: 'here' | 'away' | 'unknown';
   network: 'ready' | 'offline' | 'blocked';                // blocked: 방화벽이 태블릿의 연결을 막고 있다.
 }
 

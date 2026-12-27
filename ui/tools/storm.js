@@ -2,7 +2,7 @@
 (() => {
   const EDGE = 13.5;             // finger.ts의 EDGE(12)에 반올림을 더한 것. 이보다 멀리 닿았거나 나갔으면 그 단추를 누른 것이 아니다.
   const REACT = 279;             // guard.ts의 reactMs(280). 이보다 빨리 닿은 손은 바뀐 것을 보고 누른 것일 수 없다.
-  const lab = window.lab = { now: {}, bad: [], acts: [], results: {}, errors: [], kept: null, presses: [], tally: {}, orders: {}, due: 0, drags: {} };
+  const lab = window.lab = { now: {}, bad: [], acts: [], results: {}, errors: [], kept: null, presses: [], opened: [], tally: {}, orders: {}, due: 0, drags: {} };
   const bad = (why, ...what) => { if (lab.bad.length < 30) lab.bad.push(why + what.map(w => ' ' + (typeof w === 'string' ? w : JSON.stringify(w))).join('').slice(0, 2600)); };
   addEventListener('error', e => { if (e.message) lab.errors.push(e.message); });
   addEventListener('unhandledrejection', e => lab.errors.push(String(e.reason?.stack ?? e.reason)));
@@ -91,7 +91,7 @@
   /** 판을 여닫기만 하는 것. 적힌 값이 달라져도 하는 일은 같다. */
   const OPENERS = ['[data-opens]', '.metrics', '.job-button', '.output', '.toast .tool'];
   const REGIONS = '.toast,.notice,.sheet-notice,.scanner,.sheet,.gate,.bottom,.run-dock,.rail,.keys,.app-header,.top', region = b => b.closest(REGIONS)?.classList[0] ?? '';
-  const setup = s => { const { calibration: c, pairing: p } = s; return JSON.stringify(c.step === 'idle' ? [p.step, p.hostId, p.code, p.reason] : [c.step === 'press' || c.step === 'observing' ? '재는 중' : c.step, c.reason]); };
+  const setup = ({ pairing: p }) => JSON.stringify([p.step, p.hostId, p.code, p.reason]);
   /** 단추가 하는 일의 이름. '더 보기'처럼 줄마다 같은 이름은 줄의 이름을 붙이고, 알림과 등록은 몇 번째 것인지도 붙인다. */
   function sense(b) {
     if (b.matches('.cap')) return '칸' + b.dataset.cell + (lab.now.edit?.active ? ' 고치기' : '');
@@ -430,7 +430,12 @@
     if (i.t.startsWith('edit.') && i.t !== 'edit.begin' && !s.edit.active) bad('편집 중이 아닌데 고쳤다:', i);
     if (i.t === 'mode' && !s.deck.modes.some(m => m.id === i.id && m.open)) bad('지금 없는 모드로 넘겼다:', i);
     if (i.t === 'page' && !(i.page >= 0 && i.page < s.deck.pages)) bad('없는 쪽으로 넘겼다:', i, String(s.deck.pages));
-    if (i.t === 'route.pick' && !s.route.pick.allowed) bad('고를 수 없는데 골랐다:', i);
+    if (i.t === 'route.pick' && (s.edit.active || s.hosts.length < 2 ||
+      !s.hosts.some(h => h.id === i.hostId && h.link === 'up' && h.control))) bad('고를 수 없는데 골랐다:', i);
+    if (i.t === 'app.open') {
+      if (!known.has(i.ref) || i.hostId !== s.route.target || s.route.phase !== 'controlling') bad('제어 중인 컴퓨터의 앱이 아니다:', i);
+      lab.opened.push([i.hostId, i.ref]);
+    }
     const a = by || lab.acts.findLast(a => a.button), o = s.audio?.output;
     if (i.t === 'app.add' && !known.has(i.ref)) bad('모르는 앱을 더했다:', i);
     const same = () => a && a.audio.token === s.audio.token && a.route.target === s.route.target && held(a, now) < 1600;
@@ -477,7 +482,7 @@
   function press(i, cause, now) {
     const s = lab.now, slot = s.deck.slots[i.cell - 1], what = [i.cell + '번 칸', slot.actionId ?? '빈 칸', i.gesture, cause].join(' ');
     if (slot.token !== i.token) bad('지나간 배열의 키를 보냈다:', what);
-    if (!['controlling', 'manual'].includes(s.route.phase) || s.route.target !== s.deck.hostId) bad('제어하고 있지 않은데 보냈다:', what, s.route.phase);
+    if (s.route.phase !== 'controlling' || s.route.target !== s.deck.hostId) bad('제어하고 있지 않은데 보냈다:', what, s.route.phase);
     if (s.deck.blocked || s.deck.pending || s.edit.active || !s.deck.app) bad('잠긴 배열의 키를 보냈다:', what);
     if (slot.state !== 'ready') bad('잠긴 키를 보냈다:', what, slot.state);
     const may = { tap: slot.gesture === 'tap', hold: slot.gesture === 'hold' || slot.hold?.kind === 'secondary', double: !!slot.double, repeat: slot.hold?.kind === 'repeat' };

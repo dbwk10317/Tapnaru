@@ -4,18 +4,19 @@
 시험을 층별로 돌린다. 이름을 적으면 그 층만 돌린다.
 
 .DESCRIPTION
-이름 없이 부르면 아래 다섯을 차례로 돌린다. 창은 뜨지 않는다.
+이름 없이 부르면 아래 네 가지를 차례로 돌린다. 창은 뜨지 않는다.
 
     contract   계약, 앱의 덱, 문서의 표, 세 언어가 함께 푸는 문제집
     ui         화면의 형식과 판단, 크롬에서 실제로 누르고 그리는 회귀 시험
     android    태블릿의 판단과 통신, 저장, 린트
     windows    Windows 프로그램의 판단과 통신, 저장
-    mac        맥 프로그램의 판단과 통신. 이 PC에서는 Swift로, 맥에서는 bash macos/build.sh test로 돌린다
 
 이름을 적어야만 도는 것
 
+    mac        맥 프로그램의 판단과 통신. 이 PC에서는 Swift로, 맥에서는 bash macos/build.sh test로 돌린다
+
     screens    태블릿과 컴퓨터 창의 넘침, 겹침, 대비, 유리, 등록 과정과 터치 지연을 확인한다.
-    storm      태블릿의 화면과 두뇌를 이어 놓고 화면 아무 데나, 또 목록만 여러 손으로 만진다. 그동안 앱과 허브, 네트워크, 소리도 마음대로 바뀐다. 2분쯤
+    storm      태블릿의 화면과 두뇌를 이어 놓고 화면 아무 데나, 또 목록만 여러 손으로 만진다. 그동안 앱과 제어 대상, 네트워크, 소리도 마음대로 바뀐다. 2분쯤
     pc         이 PC의 마이크, 음량, 창, 화면, 방화벽을 실제로 읽는다. 음량이나 창은 바꾸지 않는다
     install    dist의 설치 파일을 사용자 폴더에 정말로 설치하고, 새 판으로 바꾸고, 지운다. 보이지 않는 바탕 화면에서 10초쯤. 이미 설치돼 있으면 하지 않는다. build.ps1을 먼저 돌린다
     blender    보이지 않는 바탕 화면에서 실제 Blender를 켜 애드온을 시험한다
@@ -30,7 +31,7 @@
 param([Parameter(ValueFromRemainingArguments)][ValidateSet('contract', 'ui', 'android', 'windows', 'mac', 'screens', 'storm', 'pc', 'install', 'blender', 'tablet', 'hands')][string[]] $Name)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
-if (-not $Name) { $Name = 'contract', 'ui', 'android', 'windows', 'mac' }
+if (-not $Name) { $Name = 'contract', 'ui', 'android', 'windows' }
 
 $count = { param($said) if (($said | Select-String '^ℹ pass (\d+)' | Select-Object -Last 1)) { "$(($said | Select-String '^ℹ pass (\d+)' | Select-Object -Last 1).Matches.Groups[1].Value)건" } }
 $last = { param($said) ($said | Where-Object { $_.Trim() } | Select-Object -Last 1) }
@@ -112,7 +113,7 @@ function Test-Storm {
 }
 
 function Test-Install {
-    $tally = { param($said) ($said | Select-String '(\d+) passed' | Select-Object -Last 1)?.Matches.Groups[1].Value + '건' }
+    $tally = { param($said) ([string][int][regex]::Match(($said -join [Environment]::NewLine), '(\d+) passed').Groups[1].Value) + '건' }
     Wait-Step (Start-Step '설치, 새 판, 제거' '.' $python @('tests/blender/quiet.py', '--run', $python, '-m', 'pytest', '-p', 'no:cacheprovider', '-x', '-q', 'tests/install') $tally)
 }
 
@@ -133,7 +134,7 @@ function Test-Tablet {
     $tally = {
         param($said)
         $said | Select-String ' ms \(\d+번\)$|\d초\(' | ForEach-Object { Write-Host "        $($_.Line.Trim())" }
-        ($said | Select-String '(\d+) passed' | Select-Object -Last 1)?.Matches.Groups[1].Value + '건'
+        ([string][int][regex]::Match(($said -join [Environment]::NewLine), '(\d+) passed').Groups[1].Value) + '건'
     }
     Wait-Step (Start-Step '가상 태블릿에서 앱' '.' $python @('-m', 'pytest', '-q', 'tests/tablet') $tally)
 }

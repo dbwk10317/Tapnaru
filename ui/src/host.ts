@@ -27,6 +27,11 @@ live.setAttribute('aria-live', 'polite');
 live.setAttribute('aria-atomic', 'true');
 document.body.append(root, live);
 let ticker: number | undefined;
+let jumpToLayouts = false;
+function openLayouts() {
+  jumpToLayouts = true;
+  send({ t: 'view', view: 'apps' });
+}
 function tick(end: number | null) {
   window.clearTimeout(ticker);
   const remaining = end === null ? 0 : end - performance.now();
@@ -78,7 +83,12 @@ function navigation() {
       send({ t: 'view', view: id });
     }, views[id]), 'menu', id), m.view === id);
     if (id === m.view) b.ariaCurrent = 'page';
-    if (id === 'apps' && s.approvals.length) b.append(span('count', String(s.approvals.length)));
+    if (id === 'apps' && s.approvals.length) {
+      const count = span('count', String(s.approvals.length));
+      count.title = tr('approvals') + ' · ' + s.approvals.length;
+      named(b, title(id) + ' · ' + count.title);
+      b.append(count);
+    }
     if (id === 'overview' && (s.permissions.some(p => p.required) || s.status.network !== 'ready')) b.append(icon('warning'));
     nav.append(b);
   }
@@ -95,7 +105,7 @@ function navigation() {
   }
 }
 function render(p: HostPatch) {
-  if (!s.meta && (!p.meta || !p.status || !p.permissions || !p.devices || !p.pairing || !p.tablets || !p.apps ||
+  if (!s.meta && (!p.meta || !p.status || !p.permissions || !p.pairing || !p.tablets || !p.apps ||
     !p.links || !p.approvals || !p.shortcuts || !p.monitor || !p.settings || !p.log)) return;
   const old = s.meta, oldName = s.status?.computer, oldNetwork = s.status?.network;
   const oldPrompt = s.confirm ? 'confirm' : s.recorder ? 'recorder' : s.pairing?.step;
@@ -148,7 +158,7 @@ function render(p: HostPatch) {
   const network = s.status.network;
   put(info, tr(network === 'blocked' ? 'networkBlocked' : network === 'offline' ? 'offline' : 'networkReady'));
   const dirty = textChanged || moved || ({
-    overview: p.status || p.devices || p.permissions || p.tablets, tablets: p.tablets || p.pairing,
+    overview: p.status || p.apps || p.permissions || p.tablets || p.approvals, tablets: p.tablets || p.pairing,
     apps: p.apps || p.links || p.approvals || p.shortcuts, monitor: p.monitor, settings: p.settings || oldName !== s.status.computer, log: p.log,
   })[m.view];
   if (dirty) {
@@ -156,10 +166,16 @@ function render(p: HostPatch) {
     if (moved) {
       body.dataset.view = m.view;
       keyed(body, m.view);      // 두 화면의 같은 자리에 같은 이름의 단추가 있어도 다른 것이다
-      updateView = mountHostView(body, s, send, demo ? () => demo!.compare() : undefined);
+      updateView = mountHostView(body, s, send, openLayouts, demo ? () => demo!.compare() : undefined);
     }
     updateView();
     content.scrollTop = moved ? 0 : y;
+    if (moved && jumpToLayouts) {
+      jumpToLayouts = false;
+      const section = m.view === 'apps' ? body.querySelector<HTMLElement>('.layouts') : null;
+      section?.scrollIntoView({ block: 'start' });
+      section?.querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: true });
+    }
   }
   if (old?.window === 'overlay') nav.querySelector<HTMLElement>('[aria-current=page]')?.focus();
   const comparing = m.view === 'tablets' && s.pairing.step === 'compare';

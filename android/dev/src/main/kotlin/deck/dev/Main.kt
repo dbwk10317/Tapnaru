@@ -97,7 +97,7 @@ fun main(args: Array<String>) {
     /** 녹화 말고도 그 컴퓨터가 하고 있는 일 */
     val work = ConcurrentHashMap<String, List<Job>>()
     fun sim(id: String, os: String, name: String): Pair<SimPc, HostServer> {
-        val pc = SimPc(id, os, name, device::now, Random(1)); val host = HostServer(pc)
+        val pc = SimPc(id, os, name, device::now, Random(1)).apply { desktopSpeaker = true }; val host = HostServer(pc)
         pc.addresses = listOf("127.0.0.1:${host.port}")
         // 녹화를 켜면 진짜 연동처럼 작업으로도 알린다.
         var since: Long? = null
@@ -175,7 +175,6 @@ fun main(args: Array<String>) {
             "net" -> { runner.network(o.getValue("on").jsonPrimitive.boolean); JsonNull }
             "explore" -> { device.explore = o.getValue("on").jsonPrimitive.boolean; runner.metaChanged(); JsonNull }
             "import" -> { runner.imported(text("text")); JsonNull }
-            "hub" -> { val here = o.getValue("on").jsonPrimitive.boolean; on!!.second.on { on.first.hub = here; on.first.seenHub = here; changed() }; JsonNull }
             else -> JsonPrimitive("모르는 부탁")
         }
         println(buildJsonObject { put("r", answer) })

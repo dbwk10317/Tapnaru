@@ -204,7 +204,9 @@ export function settingsView(ctx: Session) {
   const { state: s, send, show } = ctx, p = s.prefs;
   const pref = (key: keyof Prefs, value: unknown) => send({ t: 'pref', key, value });
   const options = (key: keyof Prefs, values: [string | number, string][]) => div('line', bold(tr(key)), span('spacer'), segments(tr(key), ...values.map(([id, label]) => chosen(btn(label, () => pref(key, id)), (p[key] ?? 'auto') === id))));
-  const body = stack(heading(tr('preferences')),
+  const body = stack(s.hosts.length < 2 && div('line pair-shortcut',
+    bold(tr('computers')), span('spacer'), btn(tr('pair'), () => send({ t: 'pair.open' }), 'plus')),
+    heading(tr('preferences')),
     options('lang', [['ko', tr('korean')], ['en', tr('english')]]),
     options('theme', [['auto', tr('auto')], ['light', tr('light')], ['dark', tr('dark')]]),
     options('skin', (['glass', 'frost', 'solid'] as const).map(id => [id, tr(id)])),
@@ -225,7 +227,6 @@ export function settingsView(ctx: Session) {
     body.append(keyed(line, 'computer', h.id));
   }
   body.classList.add('preferences');
-  if (s.hosts.length < 2) body.append(div('line', btn(tr('pair'), () => send({ t: 'pair.open' }), 'plus')));
   body.append(div('line', btn(tr('export'), () => send({ t: 'export' })), btn(tr('import'), () => send({ t: 'import' })), span('spacer'), btn(tr('about'), () => show('about'))));
   return body;
 }

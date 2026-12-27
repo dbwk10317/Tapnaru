@@ -149,8 +149,8 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         shape = (UI/'tools/shape.js').read_text('utf-8')
         draw = "()=>{const out=[];let skip=-1;for(const l of shape(q('main'))){const deep=l.length-l.trimStart().length;if(skip>=0&&deep>skip)continue;skip=/^ *div\\.deadline/.test(l)?deep:-1;if(skip<0&&!/maxlength=128/.test(l))out.push(l)}return out}"      # 남은 시간과, 한 번 나온 뒤로 남는 찾기 칸은 빼고
         status, pairing, rec = (lambda x, name=name: f"s=>({{{name}:{{...s.{name},{x}}}}})" for name in ('status', 'pairing', 'meta'))
-        news = ([status(x) for x in ("computer:'다른 방'", "control:'paused'", "control:'manual',reason:{code:'host_locked'}", "tablet:null", "network:'blocked'", "network:'ready',hub:'away'", "hub:'unknown'", "hub:'here'")]
-            + ["s=>({tablets:s.tablets.slice(1)})", "s=>({tablets:[]})", "s=>({devices:s.devices.map(d=>({...d,present:!d.present}))})", "s=>({permissions:[{id:'input',state:'restart',required:true,title:{ko:'입력',en:'Input'},why:{ko:'기록에 씁니다',en:'Records'}}]})", "s=>({permissions:[]})"]
+        news = ([status(x) for x in ("computer:'다른 방'", "control:'paused'", "control:'manual',reason:{code:'host_locked'}", "tablet:null", "network:'blocked'", "network:'ready'", "control:'here'", "control:'elsewhere'")]
+            + ["s=>({tablets:s.tablets.slice(1)})", "s=>({tablets:[]})", "s=>({permissions:[{id:'input',state:'restart',required:true,title:{ko:'입력',en:'Input'},why:{ko:'기록에 씁니다',en:'Records'}}]})", "s=>({permissions:[]})"]
             + [pairing(x) for x in ("step:'compare',tablet:'거실',code:'482913',matched:false", "matched:true")] + [rec("lang:'en'"), rec("lang:'ko'")] + [pairing(x) for x in ("code:'000111',matched:false", "step:'failed',reason:{code:'pair_expired'}", "step:'closed',reason:null")]
             + ["s=>({apps:s.apps.slice(1).map(a=>({...a,state:'excluded'}))})", "s=>({links:s.links.map(l=>({...l,state:'failed',action:null,steps:{ko:'앱을 닫으세요',en:'Close it'}}))})", "s=>({approvals:[{id:'z',app:'Blender',label:'새 키',legend:{kind:'keys',keys:['F9']}}]})",
                "s=>({shortcuts:[{id:'y',ref:null,app:'모든 앱',label:'겹친 키',legend:{kind:'keys',keys:['F9']}},...s.shortcuts.slice(1)]})", "s=>({approvals:[]})", "s=>({shortcuts:[]})", "s=>({apps:[]})",
@@ -1842,7 +1842,11 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             await touch('Start', (x, y, 14, 0)); await touch('Move', (x + 7, y, 14, 0)); assert abs(await seat() - (limit - 20)) < 1.5
             await touch('Cancel')
             # 휙 놓으면 미끄러지다 스스로 멎고, 손을 대면 그 자리에 선다. 손의 빠르기를 잇는 것이라 움직임을 줄였어도 그대로다.
-            async def flick(dx): await touch.flick(x, y, dx, 0, steps=4, every=10); return await seat()
+            async def flick(dx):
+                # 놓은 곳부터 잰다. 두 프레임 뒤에는 이미 끝에 닿을 수 있다.
+                await p.evaluate("addEventListener('touchend',()=>window.atRelease=q('.tabs').scrollLeft,{capture:true,once:true})")
+                await touch.flick(x, y, dx, 0, steps=4, every=10)
+                return await p.evaluate('window.atRelease')
             await p.evaluate("q('.tabs').scrollLeft=0")
             left = await flick(-40); await p.wait_for_timeout(120)
             assert await seat() > left + 3, ('미끄러지지 않는다', left, await seat())
@@ -2249,6 +2253,15 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 now = begin + i * (gap + 20) / 1000; await touch('Start', (x + step * i, y, 14), at=now); await p.wait_for_timeout(20); await touch('End', at=now + .02)
             return now + .02
         async def settings(): await p.locator('.tools .settings').tap(); await p.wait_for_timeout(350); assert await page() == 'settings'
+        # 프레임 사이 칸을 벗어났다가 돌아오면 브라우저가 합쳐 보낸 중간 좌표만으로도 취소한다.
+        x, y, width, _ = await middle('[data-cell="9"]')
+        await p.evaluate("""width => addEventListener('pointermove', e => {
+          const outside = new PointerEvent('pointermove', {clientX:e.clientX+width, clientY:e.clientY, pointerId:e.pointerId});
+          Object.defineProperty(e, 'getCoalescedEvents', {value: () => [outside,e]});
+          window.batched = true;
+        }, {capture:true, once:true})""", width)
+        await touch('Start', (x, y, 14)); await touch('Move', (x + 24, y, 14)); await touch('End')
+        assert await p.evaluate('window.batched') and await count('press') == 0, '프레임 사이 칸을 벗어난 손'
         # '닫기' 밑에는 키가 있다. 몇 번을 두드려도, 도구로 연 판이든 무엇이든, 그 키는 눌리지 않는다.
         await settings(); x, y, *_ = await middle('.sheet-header .tool')
         for times in (2, 3, 4):
@@ -2256,9 +2269,10 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             await tap(x, y, times); assert await page() == '' and await count('press') == 0, ('닫기를 두드린 손이 키를 눌렀다', times)
             assert await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('.cap')?.dataset.cell", [x, y]) == '4'
         # 둘째가 미끄러져 딴 데서 떨어졌어도 셋째는 그때부터 센다.
-        await settings(); await tap(x, y); await p.wait_for_timeout(60); await touch('Start', (x, y, 14))
-        for i in (1, 2, 3): await touch('Move', (x - 30 * i, y, 14)); await p.wait_for_timeout(20)
-        await touch('End'); await p.wait_for_timeout(180); await tap(x, y); assert await page() == '' and await count('press') == 0, '미끄러진 둘째 다음의 셋째'
+        await settings(); first = await tap(x, y); await p.wait_for_timeout(60)
+        await touch('Start', (x, y, 14), at=first+.06)
+        for i in (1, 2, 3): await touch('Move', (x - 30 * i, y, 14), at=first+.06+i*.02); await p.wait_for_timeout(20)
+        await touch('End', at=first+.14); await p.wait_for_timeout(180); await tap(x, y, begin=first+.32); assert await page() == '' and await count('press') == 0, '미끄러진 둘째 다음의 셋째'
         await p.wait_for_timeout(300); await tap(x, y); assert await count('press') == 1, '두드리기를 마친 다음의 키'
         # 키의 둥근 모서리 밖은 브라우저에게는 빈 데지만 그 키의 자리다. 거기를 빠르게 거듭 눌러도 누를 때마다 일한다.
         l, t = await p.evaluate("()=>{const r=q('[data-cell=\"9\"]').getBoundingClientRect();return [r.left+3,r.top+3]}"); assert await p.evaluate("([x,y])=>document.elementFromPoint(x,y).matches('.keys')&&document.elementFromPoint(x+4,y).matches('.keys')", [l, t])
@@ -3088,6 +3102,50 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await page.close()
         print('만료 회귀 · 확인·기록·기록함·비교 창 만료, 만료된 QR을 새 코드로 교체, 명시적 거절 뒤 닫기 통과')
 
+    async def app_audio():
+        p = await fresh()
+        await p.evaluate("""() => {
+          const song = {gen:7,title:'Example',artist:'Test',playing:true,previous:true,toggle:true,next:true};
+          const mixer = ['Browser','Game','Game'].map((name,i) => ({ref:'ch'+i,name,volume:30+i,muted:false}));
+          window.focusApp = (name,spotify=song,railView='auto') => {
+            const deck = mock.pages.find(d=>d.hostId===s.route.target && d.app?.ref===name);
+            s.deck = {...deck,revision:s.deck.revision+1,app:{...deck.app,ref:'windows:'+name}};
+            s.audio = {...s.audio,spotify,mixer};
+            patch({deck:s.deck,jobs:[],prefs:{...s.prefs,railView},audio:s.audio});
+          };
+          focusApp('spotify')
+        }""")
+        await p.wait_for_timeout(350)
+        play = p.locator('.transport button').nth(1)
+        assert await play.is_visible() and 'Example' in await p.locator('.now-playing').inner_text()
+        await play.tap()
+        assert await p.evaluate("sent('spotify').length===1 && sent('spotify').every(e=>e.gen===7 && e.token===s.audio.token && e.command==='play' && e.on===false)")
+        # 재생 세션이 바뀌는 동안 누른 키를 새 플레이어에 보내지 않는다.
+        await play.hover(); await p.mouse.down()
+        await p.evaluate("patch({audio:{...s.audio,spotify:{...s.audio.spotify,gen:8}}})")
+        await p.mouse.up()
+        assert await p.evaluate("sent('spotify').length===1")
+        await p.evaluate("focusApp('spotify',null)")
+        assert await play.is_disabled() and 'Example' not in await p.locator('.now-playing').inner_text()
+        await p.evaluate("focusApp('spotify',undefined,'performance')")
+        assert not await play.is_visible() and await p.locator('.metrics').is_visible()
+        await p.evaluate("focusApp('chrome',null)")
+        await p.wait_for_timeout(350)
+        await p.locator('.mix-card').tap()
+        rows = p.locator('.mixer-row')
+        await rows.first.wait_for()
+        assert await rows.count()==3 and await rows.locator('strong').all_text_contents()==['Browser','Game 1','Game 2']
+        await p.wait_for_timeout(350)
+        await rows.first.locator('input').press('ArrowRight')
+        await rows.last.locator('button').tap()
+        assert await p.evaluate("""()=>{
+          const [v]=sent('channel.volume'), [m]=sent('channel.mute');
+          return v?.token===s.audio.token && v.ref==='ch0' && v.value===31 && m?.token===s.audio.token && m.ref==='ch2' && m.on
+            && !sent('volume').length && !sent('mute').length;
+        }""")
+        await p.close()
+        print('앱별 소리 회귀 · Spotify 세션 변경과 정지, 성능 고정, 같은 이름의 앱 음량과 음소거 분리 통과')
+
     async def rail():
         p = await fresh()
         await p.evaluate("window.orig=qa('.rail button,.rail .mic-name,.rail .graph,.rail .job,.rail .output-name,.rail .meter,.rail .percent-readout')")
@@ -3281,11 +3339,11 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 연결 상태와 무관하게 주변 장치 확인 단계가 없다.
         await page.evaluate("patch({meta:{...s.meta,view:'overview'},pairing:s.pairing,permissions:[],status:{...s.status,tablet:null,control:'none'}})")
         assert await page.get_by_role('button', name='태블릿 등록', exact=True).is_visible()
-        await page.evaluate("patch({status:{...s.status,control:'here',hub:'unknown'}})")
+        await page.evaluate("patch({status:{...s.status,control:'here'}})")
         assert '전환 확인' not in await page.locator('main').inner_text()
         assert await page.get_by_role('button', name='앱 관리', exact=True).is_visible()
         assert not await page.evaluate(audit)
-        await page.evaluate("patch({status:s.status,devices:s.devices})")
+        await page.evaluate("patch({status:s.status})")
         assert not await page.locator('.equipment').count()
         await page.close()
         print('첫 등록 회귀 · 개요에서 등록 시작, QR과 번호 비교 유지, 등록 후 앱 관리 통과')
@@ -3637,7 +3695,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 assert await p.evaluate("""()=>['.welcome .setup-title','.welcome .note'].every(sel=>{
                   const n=q(sel);
                   return n.offsetHeight<=Math.ceil(2*parseFloat(getComputedStyle(n).lineHeight));
-                })"""), (lang,w,h)
+                })"""), (lang,w,h,await p.evaluate("qa('.welcome .setup-title,.welcome .note').map(e=>[e.textContent,e.offsetHeight,getComputedStyle(e).lineHeight])"))
         await p.evaluate("patch({meta:{...s.meta,product:'Deck A'},prefs:s.prefs})")
         await p.locator('.welcome .primary').tap()
         assert await p.evaluate("sent('pair.scan').length===1 && !sent('pair.open').length")
@@ -4731,7 +4789,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
     async def contract():
         await contract_updates(fresh, audit, proofs)
 
-    await run(results, edit, input_focus, rail, desktop, home_deck, agent_limits)
+    await run(results, edit, input_focus, rail, app_audio, desktop, home_deck, agent_limits)
     await run(host_actions, first_pairing, web_form, export_preview, app_search, shortcuts, scanning, early_scan, theme_choices)
     await run(enrollment, switches, keyboard_height, explored, long_labels)
     await run(match_feedback, sheet_controls, volume_input, slide_positions, follows, host_follows)

@@ -28,7 +28,6 @@ from journey import journey
 from regression import regression
 
 UI = Path(__file__).resolve().parents[1]
-NODE = UI.parents[1] / "tools/apps/node-26.15.1/node-v26.15.1-win-x64/node.exe"
 GRID = json.loads((UI / 'design/grid.json').read_text(encoding='utf8'))
 AUDIT = (UI / "tools/audit.js").read_text(encoding="utf8")
 THEMES = ["light", "dark"]
@@ -329,7 +328,7 @@ async def finish_review(browser, base, directory):
 
 async def fixtures(browser):
     # 고정된 테스트 모듈도 브라우저에서 실행해 네이티브 모의 상태에 실제 PNG를 싣는다.
-    source = subprocess.check_output([str(NODE) if NODE.exists() else shutil.which("node"),
+    source = subprocess.check_output([shutil.which("node") or "node",
         '--input-type=module', '-e', """
         import {buildSync} from 'esbuild';
         const bundle = buildSync({entryPoints:['tools/mock.mjs'],bundle:true,write:false,target:'chrome120'});

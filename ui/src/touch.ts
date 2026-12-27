@@ -159,7 +159,10 @@ export class KeyInput {
 
   private move(e: PointerEvent): void {
     const p = this.guard.pressed();
-    if (p) this.apply(this.guard.move(e.pointerId, this.inside(p.cell, e), e.timeStamp, look(e) === 'doubt'));
+    if (!p || p.id !== e.pointerId) return;
+    // 프레임 사이에 칸을 벗어났다가 돌아온 손은 마지막 좌표만 보면 누름으로 잘못 읽는다.
+    const left = e.getCoalescedEvents?.().find((sample) => !this.inside(p.cell, sample));
+    this.apply(this.guard.move(p.id, !left && this.inside(p.cell, e), left?.timeStamp ?? e.timeStamp, look(e) === 'doubt'));
   }
 
   private up(e: PointerEvent): void {

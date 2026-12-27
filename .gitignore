@@ -13,6 +13,7 @@ node_modules/
 **/.gradle/
 **/.kotlin/
 **/__pycache__/
+**/.pytest_cache/
 *.py[cod]
 **/TestResults/
 **/coverage/

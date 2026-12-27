@@ -52,7 +52,7 @@
       "label": { "ko": "홈", "en": "Home" },
       "link": ["none"],
       "pages": [
-        { "lead": 4, "cells": ["agent:claude|folder", "agent:codex|search", "agent:gemini|lock", "windows", "program:1", "program:2", "program:3", "program:4", "program:5", "program:6", "program:7", "program:8"] },
+        { "lead": 4, "cells": ["agent:claude|folder", "agent:codex|search", "agent:gemini|lock", "windows", "program:1", "program:2|spaceLeft", "program:3|spaceRight", "program:4|last", "program:5|desktop", "program:6|previous", "program:7|play", "program:8|next"] },
         { "lead": null, "cells": ["folder", "search", "lock", "windows", "record", "dictate", null, "last", "desktop", "previous", "play", "next"] }
       ]
     },

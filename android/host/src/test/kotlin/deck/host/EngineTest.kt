@@ -97,7 +97,8 @@ class EngineTest {
         assertEquals(listOf("blender", "resolve", "chrome", "+"), w.launch, "쓰기로 한 앱과, 깔려 있고 배열이 준비된 앱. 파일 관리자와 모르는 앱은 저절로 놓지 않는다")
         assertTrue(d.slots.filter { it.actionId?.startsWith(Compose.OPEN) == true }.all { it.state == "ready" && it.picture != null && it.legend.kind == "host" })
         assertEquals(SPARE, w.top, "사용량을 읽을 컴퓨터가 없으면 그 자리에 다른 키가 온다")
-        assertEquals("empty", d.slots[8].state, "채울 앱이 없는 자리는 비어 있다")
+        assertEquals(listOf("common.desktop", "common.previous", "common.play", "common.next"),
+            d.slots.takeLast(4).map { it.actionId }, "남은 자리에 바탕 화면과 재생 키가 놓인다")
         w.ui("mode", "id" to "edit"); w.run(50); assertEquals("no_window", w.screen.slot("common.copy").reason?.code); w.refused(w.tap("common.copy"), "no_window"); assertTrue(w.actions().isEmpty())
         w.ui("mode", "id" to "home"); w.run(50); w.sent(w.tap("open:windows:chrome")); w.run(400)
         assertEquals("Chrome", w.screen.deck.app!!.name.ko); assertNull(w.screen.deck.home, "연 앱을 따라간다")
@@ -232,10 +233,10 @@ class EngineTest {
     @Test fun `사용량 칸은 옮기고 지울 수 있지만 다른 누르기나 이름을 얹을 수는 없다`() {
         val w = ready(); w.bare(); w.usage(w.desk, agent("claude"), agent("codex"), agent("gemini")); w.ui("edit.begin")
         assertEquals(TRIO, w.top); assertEquals(listOf("Claude", "Codex", "Gemini"), w.screen.edit.actions.filter { it.group.ko == "에이전트" }.map { it.label.ko }); assertTrue(w.screen.edit.actions.filter { it.group.ko == "에이전트" }.all { it.state == "ready" })
-        w.ui("edit.swap", "a" to 1, "b" to 12); w.ui("edit.assign", "cell" to 2, "actionId" to null); w.ui("edit.assign", "cell" to 9, "actionId" to "agent:nobody"); w.ui("edit.assign", "cell" to 3, "actionId" to "common.copy"); w.ui("edit.assign", "cell" to 10, "actionId" to "agent:gemini")
+        w.ui("edit.swap", "a" to 1, "b" to 12); w.ui("edit.assign", "cell" to 2, "actionId" to null); w.ui("edit.assign", "cell" to 9, "actionId" to "agent:nobody"); w.ui("edit.assign", "cell" to 11, "actionId" to null); w.ui("edit.assign", "cell" to 3, "actionId" to "common.copy"); w.ui("edit.assign", "cell" to 10, "actionId" to "agent:gemini")
         w.ui("edit.gesture", "cell" to 12, "hold" to "common.copy", "double" to "common.paste"); w.ui("edit.gesture", "cell" to 3, "hold" to "agent:claude", "double" to "agent:codex"); w.ui("edit.style", "cell" to 12, "label" to "다른 이름", "icon" to "star")
         w.ui("edit.commit"); w.run(300); val d = w.screen.deck.slots
-        assertEquals(listOf("agent:claude", "agent:gemini", "common.copy", null, null), listOf(12, 10, 3, 2, 9).map { d[it - 1].actionId }); assertEquals(listOf("Claude", "usage"), d[11].let { listOf(it.label.ko, it.icon) })
+        assertEquals(listOf("agent:claude", "agent:gemini", "common.copy", null, "common.desktop", null), listOf(12, 10, 3, 2, 9, 11).map { d[it - 1].actionId }); assertEquals(listOf("Claude", "usage"), d[11].let { listOf(it.label.ko, it.icon) })
         assertTrue(listOf(12, 3).all { d[it - 1].hold == null && d[it - 1].double == null }); w.refused(w.press(12), null)
         // 앱의 배열에도 놓을 수 있고, 내보냈다가 가져와도 남는다.
         w.desk.change { open(app("chrome")) }; w.run(300); w.ui("edit.begin"); w.ui("edit.assign", "cell" to 9, "actionId" to "agent:claude"); w.ui("edit.commit"); w.run(200); assertEquals("agent:claude" to "ready", w.screen.deck.slots[8].let { it.actionId to it.state })

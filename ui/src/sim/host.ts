@@ -82,14 +82,13 @@ export function initial(id: string, params = new URLSearchParams(location.search
     status: {
       computer: mac ? 'MacBook' : 'Windows', control: missing || id === 'firewall' || id === 'firewallPartly' || id === 'permissions' || id === 'offline' ? 'none' :
         id === 'paused' ? 'paused' : id === 'elsewhere' ? 'elsewhere' : 'here', reason: null,
-      tablet: missing ? null : { name: tablet, link: id === 'offline' || id === 'firewallPartly' ? 'down' : 'up' }, hub: 'unknown',
+      tablet: missing ? null : { name: tablet, link: id === 'offline' || id === 'firewallPartly' ? 'down' : 'up' },
       network: id === 'firewall' ? 'blocked' : id === 'offline' ? 'offline' : 'ready'
     },
     // macOS 27.3부터 보이는 가장 긴 안내. 아무것도 허용하지 않았을 때와 일부 앱만 골랐을 때
     permissions: id === 'permissions' ? [{ id: 'accessibility', state: 'missing', title: named('overrideTitle'), why: named('overrideWhy'), required: true }]
       : id === 'chosenApps' ? [{ id: 'accessibility', state: 'missing', title: named('overrideTitle'), why: named('overrideSome'), required: false }]
       : id === 'firewallPartly' ? [{ id: 'firewall', state: 'missing', title: named('firewallTitle'), why: named('firewallPartly'), required: false }] : [],
-    devices: [],
     pairing: { step: id === 'pairFailed' ? 'failed' : pairOpen ? 'open' : code ? 'compare' : 'closed', qr: pairOpen ? qr : null, expiresInMs: pairOpen ? 120000 : code ? 60000 : null, tablet: code ? tablet : null, code, matched, reason: id === 'pairFailed' ? { code: 'pair_expired' } : null },
     tablets: missing ? [] : id === 'oneTablet' ? [registered(tablet, 'control')] : [registered(tablet, 'control'), { ...registered('iPad mini', 'observe'), link: 'down', lastSeenAt: Date.now() - 8200000 }],
     apps: (id === 'manyApps' ? Array.from({ length: 200 }, (_, i) => words.app![lang] + ' ' + (i + 1))
@@ -98,7 +97,7 @@ export function initial(id: string, params = new URLSearchParams(location.search
       state: i >= 4 && id === 'apps' ? 'available' : i === 3 ? 'excluded' : 'active', running: i < 3, support: i < 2 ? 'linked' : 'keys', customKeys: custom.filter(k => k.ref === String(i)).length
     })),
     links: integrationScene(id), shortcuts: custom,
-    approvals: view === 'apps' && id !== 'approvals' && id !== 'apps' && id !== 'shortcutConflict' ? [] : [{ id: 'a', app: 'Blender', label: words.sampleAction!.ko, legend: chord }, { id: 'b', app: 'Chrome', label: words.sampleFind!.ko, legend: { kind: 'keys', keys: mac ? ['⌘', 'F'] : ['Ctrl', 'F'] } }]
+    approvals: missing || view === 'apps' && id !== 'approvals' && id !== 'apps' && id !== 'shortcutConflict' ? [] : [{ id: 'a', app: 'Blender', label: words.sampleAction!.ko, legend: chord }, { id: 'b', app: 'Chrome', label: words.sampleFind!.ko, legend: { kind: 'keys', keys: mac ? ['⌘', 'F'] : ['Ctrl', 'F'] } }]
       .map((a, i) => ({ ...a, label: words[i ? 'sampleFind' : 'sampleAction']![lang], legend: a.legend as typeof chord })),
     recorder: ['recorder', 'captured', 'rejected'].includes(id) ? {
       app: 'Blender', label: words.sampleFind![lang], state: id === 'recorder' ? 'waiting' : id === 'captured' ? 'captured' : 'rejected',

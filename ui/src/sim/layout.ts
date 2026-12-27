@@ -130,8 +130,9 @@ export function layout(ctx: Context, cause: Deck['cause']): Deck {
     const [seat, spare] = entry?.startsWith('agent:') ? entry.split('|') as [string, string] : [null, entry];
     const agent = seat ? agentActions(ctx.agents).find(a => a.id === seat) : undefined;
     const name = agent ? null : spare;
-    const program = name?.startsWith('program:') ? programs[Number(name.slice(8)) - 1] : undefined;
-    const id = name?.startsWith('program:') ? null : name;
+    const appSeat = name?.startsWith('program:') ? name.slice(8).split('|') : null;
+    const program = appSeat ? programs[Number(appSeat[0]) - 1] : undefined;
+    const id = appSeat ? (program ? null : appSeat[1] ?? null) : name;
     const a = id ? resolveAction(p, id) : undefined;
     const key = saved?.[i];
     const result: Slot = key ? structuredClone(key) : {

@@ -7,7 +7,7 @@
   --lists  판의 목록만 만진다. 손가락 넷까지 겹쳐 밀고 쉬고 이어받고 던진다
 
 엔진과 두 컴퓨터는 android/dev가 이 PC에서 돌린다. 태블릿 앱과 같은 엔진이고 컴퓨터는 흉내 낸 것이라 이 PC에는 아무 키도 들어가지 않는다.
-여러 손가락과 손바닥, 자판, 화면 읽기 프로그램, 뒤로 가기가 화면 아무 데나 닿는 동안 컴퓨터의 앱과 모드, 허브, 네트워크, OBS가 함께 바뀐다.
+여러 손가락과 손바닥, 자판, 화면 읽기 프로그램, 뒤로 가기가 화면 아무 데나 닿는 동안 컴퓨터의 앱과 모드, 연결 대상, 네트워크, OBS가 함께 바뀐다.
 
 언제나 지켜야 하는 것(storm.js가 그 자리에서 가린다)
   - 나가는 키는 손이 닿은 순간 거기 적혀 있던 바로 그 키다. 벗어난 손, 거둔 손, 잠긴 키에서는 아무것도 나가지 않는다.
@@ -38,7 +38,7 @@ RAIL = {'volume': 'host.volume', 'mute': 'host.mute', 'mic': 'host.mic', 'output
 SCENES = ['대기 화면', '게임', '카메라', '화면 공유', '마무리']
 # 세상에서 일어나는 일과 그 무게. 앞의 묶음은 판을 열어 둔 채로도 일어난다. 제어권이 흔들리면 판은 닫힌다.
 WORLD = dict(app=30, mode=14, desk=4, typing=7, lock=5, obs=8, sound=8, usage=4, jobs=6, pref=5)
-ROUTE = dict(hub=12, net=4, trouble=5, screen=3, key=6, file=3)
+ROUTE = dict(select=12, net=4, trouble=5, screen=3, key=6, file=3)
 # 판과 그것을 여는 단추
 SHEETS = {'library': '[data-opens=library]', 'settings': '[data-opens=settings]', 'history': '[data-opens=history]', 'agents': '.cap.agent', 'monitor': '.metrics', 'output': '.rail .output'}
 # 그 판에 적힌 것을 바꾸는 일. 판을 열어 둔 동안에는 이것이 절반이다.
@@ -71,10 +71,9 @@ class Brain:
 
     def say(self, t, **more): self.ask('ui', intent={'t': t, **more})
     def now(self, part): return self.ask('state').get(part)
-    def hub(self, os_):
-        for o in ('windows', 'macos'):
-            if o != os_: self.ask('hub', os=o, on=False)
-        if os_: self.ask('hub', os=os_, on=True)
+    def select_pc(self, os_):
+        host = next((h for h in self.now('hosts') if h['os'] == os_ and h['link'] == 'up'), None)
+        if host: self.say('route.pick', hostId=host['id'])
 
     def register(self, os_):
         step = lambda: self.now('setup')['pairing']['step']
@@ -82,14 +81,10 @@ class Brain:
         self.say('pair.scan'); until('카메라', lambda: step() == 'scanning')
         self.ask('scan', text=self.ask('invite', os=os_)); until('등록', lambda: step() == 'done', 20)
 
-    def calibrate(self):
-        now = lambda: self.now('setup')['calibration']
-        self.hub('windows'); until('두 컴퓨터가 이어짐', lambda: [h['link'] for h in self.now('hosts')] == ['up', 'up']); self.say('cal.open'); until('전환 확인', lambda: now()['step'] == 'ready'); self.say('cal.start'); until('시작', lambda: now()['step'] not in ('ready', 'idle'))
-        for leg in range(6):
-            away, here = (('windows', 'macos'), ('macos', 'windows'))[leg % 2]
-            self.ask('hub', os=away, on=False); time.sleep(.35); self.ask('hub', os=here, on=True)
-            until(f'{leg + 1}번째 걸음', lambda: len(now()['legs']) > leg or now()['step'] in ('passed', 'failed'))
-        until('전환 확인 통과', lambda: now()['step'] == 'passed', 5); self.say('cal.cancel'); self.say('pair.cancel')
+    def paired(self):
+        self.say('pair.cancel')
+        until('두 컴퓨터 연결', lambda: [h['link'] for h in self.now('hosts')] == ['up', 'up'])
+        self.select_pc('windows')
 
     def close(self):
         try: self.p.stdin.close(); self.p.wait(10)
@@ -252,11 +247,9 @@ class Storm:
         elif kind == 'desk': self.note(f'바탕 화면 {os_}'); self.world[os_] = None; ask('pc', os=os_, front=None)
         elif kind == 'typing': on = r.random() < .5; self.note(f'글자 {os_} {on}'); ask('pc', os=os_, text=on, ime=r.random() < .3, held=['Shift'] if r.random() < .2 else [])
         elif kind == 'lock': lock = r.choice([None, 'dialog_open', 'elevated_window']); self.note(f'막힘 {os_} {lock}'); ask('pc', os=os_, lock=lock)
-        elif kind == 'hub':
-            to = r.choice(['windows', 'macos']); self.note(f'허브 → {to}')
-            for o in ('windows', 'macos'):
-                if o != to: ask('hub', os=o, on=False)
-            self.later(r.choice([.1, .35, .35, .9, 3.5]), lambda: ask('hub', os=to, on=True))
+        elif kind == 'select':
+            to = r.choice(['windows', 'macos']); self.note(f'컴퓨터 선택 → {to}')
+            self.later(r.choice([.1, .35, .35, .9, 3.5]), lambda: self.brain.select_pc(to))
         elif kind == 'obs':
             on = r.random() < .8; names = r.sample(SCENES, r.randint(1, 5)); self.note(f'OBS {os_} {on} {len(names)}장면'); ask('obs', os=os_, scenes=names, running=on)
         elif kind == 'sound':
@@ -362,9 +355,9 @@ class Storm:
             self.back(); time.sleep(.2)
         r = self.r; ask = self.brain.ask
         # 사정은 잇달아 달라지기도 한다. 같은 단계에 머무는 채 까닭만 바뀐 것도 화면이 따라가야 한다.
-        for still in r.sample(['그대로', '허브 없음', '네트워크 없음', '글자', '대화상자', '바탕 화면', '잠긴 화면'], r.choice([1, 1, 2, 3])):
+        for still in r.sample(['그대로', '대상 변경', '네트워크 없음', '글자', '대화상자', '바탕 화면', '잠긴 화면'], r.choice([1, 1, 2, 3])):
             os_ = r.choice(['windows', 'macos']); self.note(f'여기서 견준다: {still} {os_}')
-            if still == '허브 없음': self.brain.hub(None)
+            if still == '대상 변경': self.brain.select_pc(os_)
             elif still == '네트워크 없음': ask('net', on=False)
             elif still == '글자': ask('pc', os=os_, text=True)
             elif still == '대화상자': ask('pc', os=os_, lock='dialog_open')
@@ -389,7 +382,7 @@ class Storm:
 
     def still(self):
         """제어권과 배열이 1.2초 동안 그대로면 세상이 멈춘 것이다."""
-        def view(): now = self.brain.ask('state'); return json.dumps([[now['route'][k] for k in ('phase', 'target', 'expected', 'reason')], now['deck'], now['setup']['pairing']['step'], now['setup']['calibration']['step'], now.get('run'), now['edit'], now['prefs']])
+        def view(): now = self.brain.ask('state'); return json.dumps([[now['route'][k] for k in ('phase', 'target', 'expected', 'reason')], now['deck'], now['setup']['pairing']['step'], now.get('run'), now['edit'], now['prefs']])
         last, since, end = view(), time.monotonic(), time.monotonic() + 9
         while time.monotonic() - since < 1.2 and time.monotonic() < end:
             time.sleep(.1)
@@ -413,10 +406,13 @@ class Storm:
         self.home(); self.finish()
 
     def sway(self, kinds):
-        """판을 열어 둔 동안 이음이 끊겼다 돌아온다. 고치는 중에는 허브가 떠났다 돌아오거나 다른 컴퓨터로 가도 판이 남는다."""
+        """판을 열어 둔 동안 이음이 끊겼다 돌아온다. 편집 중에 컴퓨터를 바꾸려 해도 판은 유지된다."""
         r = self.r; ask = self.brain.ask; kind = r.choice(kinds); wait = r.choice([.1, .4, 1.2, 3.4]); at = {h['id']: h['os'] for h in self.brain.now('hosts')}.get(self.brain.now('route').get('target')) or 'windows'; self.note(f'흔들린다 {kind} {at} {wait}')
         if kind == 'net': ask('net', on=False); time.sleep(wait); ask('net', on=True)
-        else: ask('hub', os=at, on=False); time.sleep(wait); ask('hub', os=at if kind == 'hub' else 'macos' if at == 'windows' else 'windows', on=True)
+        else:
+            self.brain.select_pc('macos' if at == 'windows' else 'windows')
+            time.sleep(wait)
+            if kind == 'return': self.brain.select_pc(at)
         self.count['흔들림'] += 1
 
     def editing(self):
@@ -431,7 +427,7 @@ class Storm:
         cell = r.randint(1, 12); self.note(f'{cell}번 칸의 편집 판을 열어 둔다'); until('편집에 닿음', lambda: self.js("lab.now.edit.active&&document.querySelector('main.deck').matches('.editing')"), 2); self.js(self.CELL, cell); until('편집 판', lambda: self.js(self.WHERE) == 'edit', 2); run = self.js(self.STEPS)
         for _ in range(r.randint(1, 5)):
             if run and r.random() < .5: change(cell, ['steps', 'steps', 'style'])
-            elif r.random() < .25: self.sway(['net', 'hub', 'move'])
+            elif r.random() < .25: self.sway(['net', 'return', 'move'])
             else: self.event(dict(obs=1) if r.random() < .3 else {k: n for k, n in WORLD.items() if k != 'pref'}); time.sleep(r.choice([.03, .2]))       # 장면의 목록은 고를 것의 목록이다
         self.still(); self.quiet(self.page); self.check()
         if (now := self.js(self.WHERE)) != 'edit': raise Wrong(f'열어 둔 편집 판이 {now or "닫힌 화면"}(으)로 바뀌었다')
@@ -456,8 +452,8 @@ class Storm:
         have = {h['os'] for h in self.brain.now('hosts')}
         for os_ in ('windows', 'macos'):
             if os_ not in have: self.note(f'{os_}를 다시 등록한다'); self.brain.register(os_); self.brain.say('pair.cancel'); self.count['다시 등록'] += 1
-        if have != {'windows', 'macos'}: self.brain.calibrate()
-        os_ = self.r.choice(['windows', 'macos']); self.brain.hub(os_); id_ = next(h['id'] for h in self.brain.now('hosts') if h['os'] == os_)
+        until('두 컴퓨터 연결', lambda: [h['link'] for h in self.brain.now('hosts')] == ['up', 'up'])
+        os_ = self.r.choice(['windows', 'macos']); self.brain.select_pc(os_); id_ = next(h['id'] for h in self.brain.now('hosts') if h['os'] == os_)
         until(f'{os_}로 돌아오기', lambda: (n := self.brain.now('route'))['phase'] == 'controlling' and n['target'] == id_, 20)
         blocked = self.brain.now('deck')
         if blocked['blocked']: self.brain.say('app.restore', hostId=blocked['hostId'], ref=(blocked['app'] or {}).get('ref') or blocked['unregistered']['appRef']); until('막은 앱을 풀기', lambda: not self.brain.now('deck')['blocked'], 4)
@@ -545,6 +541,7 @@ class Storm:
         for os_, host in (('windows', 'host-desk'), ('macos', 'host-book')):
             for e in self.brain.ask('sent', os=os_): ran[(host, e['action'], e.get('ref') or '' if e['action'] == 'host.open' or e['action'].startswith('obs.') else '')] += 1
         # 키가 아닌 단추로 시킨 것. 그때 제어하던 컴퓨터에서만 실행된다.
+        for host, ref in self.js('lab.opened'): asked[(host, 'host.open', ref)] += 1
         for order, n in self.js('lab.orders').items():
             t, host = order.split(' ')
             if t in RAIL: most[(host, RAIL[t])] += n
@@ -558,7 +555,7 @@ class Storm:
         self.brain = Brain()
         try:
             for os_ in ('windows', 'macos'): self.brain.register(os_)
-            self.brain.calibrate(); self.world_begin(); self.open(browser); self.note('시작')
+            self.brain.paired(); self.world_begin(); self.open(browser); self.note('시작')
             if self.explored: self.brain.ask('explore', on=True)
             end = time.monotonic() + self.seconds
             while time.monotonic() < end: self.blow(self.r.uniform(3, 8)); self.rest()

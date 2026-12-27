@@ -72,10 +72,13 @@ class Layout(val pack: Pack, val cells: Map<String, Cell>, private val fill: Fil
 
     private fun preset(place: Place): Cell? {
         val name = mode(place.mode).takeIf { it.id == place.mode }?.pages?.getOrNull(place.page)?.cells?.getOrNull(place.cell - 1) ?: return null
-        if (name.startsWith(PROGRAM)) return program(name.removePrefix(PROGRAM).toInt() - 1)
         if (':' !in name) return cell(Packs.full(pack, name))
         // 사용량을 읽을 컴퓨터가 없거나 그만큼 만든 장면이 없으면 | 뒤에 적은 동작이 대신 온다.
         val seat = name.substringBefore('|'); val spare = name.substringAfter('|', "").ifEmpty { null }
+        if (seat.startsWith(PROGRAM)) {
+            val n = seat.removePrefix(PROGRAM).toInt() - 1
+            return program(n) ?: spare?.let { cell(Packs.full(pack, it)) }
+        }
         val id = if (Agents.cell(seat)) seat.takeIf { it.removePrefix(Agents.CELL) in fill.agents } else fill.lists[pack.id]?.getOrNull(seat.substringAfter(':').toInt() - 1)?.let { Packs.full(pack, seat.substringBefore(':')) + ":" + it.ref }
         return (id ?: spare?.let { Packs.full(pack, it) })?.let(::cell)
     }
@@ -87,7 +90,7 @@ class Layout(val pack: Pack, val cells: Map<String, Cell>, private val fill: Fil
     /** 이 동작을 놓은 칸 */
     fun cell(id: String) = Cell(id, hold = Packs.hold(id), name = Packs.choice(id).let { ref -> if (ref != null) fill.lists[id.substringBefore('.')]?.firstOrNull { it.ref == ref }?.name else if (told(id)) fill.name(id) else null })
 
-    /** 채울 앱이 떨어진 첫 자리에는 앱을 더 고르는 키가 선다. 그 뒤는 빈 칸이다. */
+    /** 채울 앱이 떨어진 첫 자리에는 앱을 더 고르는 키가 선다. 그 뒤는 팩이 정한 공통 키를 쓴다. */
     private fun program(n: Int): Cell? = fill.programs?.let { all -> all.getOrNull(n)?.let { cell(Compose.OPEN + it) } ?: Cell(Compose.ADD).takeIf { n == all.size } }
 
     /** 강조할 칸. 사용자가 바꾼 칸은 강조하지 않는다. */

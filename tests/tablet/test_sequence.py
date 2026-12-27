@@ -58,7 +58,7 @@ STOPS = {
     '다시 누른다': (lambda a, pcs: a.key(8), 'run_stopped', []),
     '앞의 창으로 가는 다른 키를 누른다': (lambda a, pcs: a.key(1), 'run_key', ['blender.move']),
     '다른 앱이 앞에 온다': (lambda a, pcs: pcs.front('chrome'), 'run_window', []),
-    '허브가 떠난다': (lambda a, pcs: pcs.hub('macos'), 'route_lost', []),
+    '다른 컴퓨터를 고른다': (lambda a, pcs: a.select_pc('macos'), 'prior_release', []),
     '화면을 끈다': (lambda a, pcs: sh('input keyevent 26'), 'released', []),
     '키 편집에 들어간다': (lambda a, pcs: a.press('키 편집'), 'run_stopped', []),
 }

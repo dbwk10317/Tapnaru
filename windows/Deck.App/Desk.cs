@@ -39,7 +39,7 @@ internal sealed class Desk : IDesk
 
     // 알림으로 아는 상태
     private long sessionsAt;
-    private bool locked, dark, connected, typing, measuring;
+    private bool locked, dark, connected, typing, measuring, watchingSessions;
     /// <summary>
     /// 절전에 들어간다는 알림을 받았다. 실제로 잠들기까지 몇 초가 걸리는데, 그사이에 다시 붙은 태블릿이 누른 것을 받지 않는다.
     /// 깨어난 알림이 오면 풀린다. 잠들지 못했을 때를 위해, 깨어 있는 채로 이 박자가 지나도 풀린다. 잠든 동안에는 박자가 뛰지 않는다.
@@ -124,7 +124,7 @@ internal sealed class Desk : IDesk
         quota.Look(measuring, setup.Now.Metrics);
         var busy = connected || Shown;
         if (programs.MenuDue(now) || now - cataloguedAt >= (busy ? CatalogEvery : 4 * CatalogEvery)) { cataloguedAt = lookedAt = now; programs.Look(catalog: true); }
-        if (connected && host?.Paused == false && !locked && !dark && now >= sessionsAt)
+        if (watchingSessions && !locked && !dark && now >= sessionsAt)
         {
             sessionsAt = now + 1500;
             sound.Poll(host?.Saved.Apps.GetValueOrDefault("windows:spotify") == "active");
@@ -149,8 +149,14 @@ internal sealed class Desk : IDesk
     {
         this.host = host;
         var on = host.Connected; var ahead = foreground.App;
-        if (on != connected) { connected = on; if (!on) sound.Forget(); if (on) { lookedAt = Environment.TickCount64; programs.Look(catalog: false); scoutedAt = long.MinValue / 2; if (!locked) Scout(lookedAt); } }
+        if (on != connected) { connected = on; if (on) { lookedAt = Environment.TickCount64; programs.Look(catalog: false); scoutedAt = long.MinValue / 2; if (!locked) Scout(lookedAt); } }
         foreach (var l in links) l.Watch(on || Shown, ahead);
+        if (watchingSessions != host.WatchSessions)
+        {
+            watchingSessions = host.WatchSessions;
+            if (watchingSessions) sessionsAt = 0;
+            else sound.Forget();
+        }
         measuring = host.Measuring; typing = host.Typing;
         if (typing) Peek();
     }

@@ -275,12 +275,16 @@ public sealed class TraceTests
         (n, nonce) = Open();
         var hello = Say(n, new JsonObject { ["t"] = "hello", ["v"] = new JsonArray(1, 0), ["tablet"] = "tablet-new", ["name"] = "새 태블릿", ["app"] = "1.0.0", ["proof"] = Sign(key, "deck.1 hello", id, "tablet-new", nonce, spki) }.ToJsonString());
         Assert.AreEqual("welcome", hello[0].Text("t")); Assert.AreEqual("control", hello[0].Text("role"));
+        Assert.IsFalse(host.WatchSessions, "등록만으로 다른 PC의 소리 세션을 읽었다");
         var asked = Say(n, """{"t":"lease.request","epoch":7,"basis":"single"}""").Single(m => m.Text("t").StartsWith("lease", StringComparison.Ordinal));
         if (asked.Text("t") == "lease.refused") { Assert.AreEqual("hub_left", asked.Text("code"), asked.ToJsonString()); return; }
         Say(n, new JsonObject { ["t"] = "lease.answer", ["epoch"] = 7, ["nonce"] = asked.Text("nonce") }.ToJsonString());
         var focus = hello.Last(m => m.Text("t") == "context")["focus"]!;
         var result = Say(n, new JsonObject { ["t"] = "action", ["id"] = 1, ["epoch"] = 7, ["nonce"] = asked.Text("nonce"), ["action"] = "host.output.open" }.ToJsonString());
         Assert.AreEqual("done", result.Last(m => m.Text("t") == "result").Text("state"), focus.ToJsonString());
+        Assert.IsTrue(host.WatchSessions);
+        Say(n, """{"t":"lease.release","epoch":7}""");
+        Assert.IsFalse(host.WatchSessions, "제어가 끝난 PC의 소리 세션을 계속 읽는다");
     }
 
     [TestMethod(DisplayName = "손으로 고친 설정으로도 켜지고 등록할 수 있다")]

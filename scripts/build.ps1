@@ -57,7 +57,7 @@ if ($made.Count -ne 1 -or $made[0].VersionInfo.ProductVersion -notlike "$($produ
 Move-Item $made[0].FullName (Join-Path $stage "$name-Windows.exe"); Remove-Item "$stage\windows" -Recurse
 
 # ── 고지: 손으로 쓴 앞부분에, 지금 쓴 .NET에 딸린 고지와 글꼴의 라이선스를 붙인다.
-$runtime = Join-Path ($place.NUGET_PACKAGES ?? "$HOME\.nuget\packages") 'microsoft.netcore.app.runtime.win-x64'
+$runtime = Join-Path ($place.NUGET_PACKAGES ?? $env:NUGET_PACKAGES ?? "$HOME\.nuget\packages") 'microsoft.netcore.app.runtime.win-x64'
 $dotnetNotice = Get-ChildItem $runtime -Recurse -Filter THIRD-PARTY-NOTICES.TXT | Sort-Object { [version] $_.Directory.Name } | Select-Object -Last 1
 $rule = '=' * 78
 $notice = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'notices.txt')).TrimEnd()

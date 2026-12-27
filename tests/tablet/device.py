@@ -208,6 +208,13 @@ class App:
 
     def ready(self, limit=30): until('제어', lambda: self.phase == 'controlling', limit)
 
+    def select_pc(self, os_):
+        host = until('컴퓨터가 연결됨', lambda: next((h for h in self.now('hosts') if h['os'] == os_ and h['link']=='up'), None), 20)
+        here = lambda: self.phase == 'controlling' and self.now('route')['target'] == host['id']
+        if not here(): self.press(host['name'], '.ports')
+        until('컴퓨터 선택', here)
+        until('선택한 덱 표시', lambda: self.now('deck')['hostId']==host['id'] and not self.now('deck')['pending'])
+
     # 보이는 것을 찾아 손가락으로 누른다. 가려진 것은 찾지 못한다.
     def find(self, name, inside='body'):
         return f'''(()=>{{const t={json.dumps(name)},all=[...document.querySelectorAll({json.dumps(inside + ' button')})].filter(b=>{{const r=b.getBoundingClientRect();
@@ -308,7 +315,6 @@ class Computers:
             return json.loads(self.said.get(timeout=20))['r']
 
     def invite(self, os_): return self.ask('invite', os=os_).replace('127.0.0.1', '10.0.2.2')      # 태블릿에서 이 PC를 부르는 주소
-    def hub(self, os_): self.ask('hub', os={'windows': 'macos', 'macos': 'windows'}[os_], on=False); self.ask('hub', os=os_, on=True)
     def sent(self, os_='windows'): return [e['action'] for e in self.ask('sent', os=os_)]
 
     def front(self, name, mode=None, os_='windows', window=None):

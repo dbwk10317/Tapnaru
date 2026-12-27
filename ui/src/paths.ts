@@ -41,7 +41,6 @@ export const glyphs: Record<string, Glyph> = {
   monitorSwitch: [screen + foot + 'M7 8H16L14 6M17 13H8L10 14.5'],
   tablet: [r(4, 2, 16, 20, 3) + 'M10 19H14'],
   mouse: [r(5, 2, 14, 20, 7) + 'M12 6V10'],
-  hub: ['M12 7V12M5 16V14Q5 12 7 12H17Q19 12 19 14V16', r(8, 2, 8, 6, 1.5) + r(1, 16, 8, 6, 2) + r(15, 16, 8, 6, 2)],
   cable: ['M2 12H6M18 12H22M9 10H12M9 14H12', r(5, 7, 4, 10, 1.5) + r(15, 7, 4, 10, 1.5)],
   keyboard: [r(2, 5, 20, 14, 2.5) + 'M8 16H16', slots(8.5) + slots(12)],
   key: [r(3, 4, 18, 16, 3.5) + 'M8 15H16'],

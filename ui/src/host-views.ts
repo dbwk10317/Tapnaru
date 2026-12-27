@@ -1,5 +1,6 @@
+import logo from '../design/windows-48.svg';
 import { HOST_LIMITS, type HostIntent, type HostState, type HostView, type Permission, type Tablet } from '../../contract/host-ui.ts';
-import { bold, btn, check, confirmRow, div, el, field, heading, named, note, put, row, select, span, stack } from './dom.ts';
+import { badge, bold, btn, check, confirmRow, div, el, field, heading, named, note, put, row, select, span, stack } from './dom.ts';
 import { refreshBody } from './focus.ts';
 import { keyed } from './fresh.ts';
 import { icon } from './icons.ts';
@@ -31,7 +32,7 @@ function nextAction(s: HostState, send: Send) {
   return problem(title, tx(p.why) + (p.state === 'restart' ? ' ' + tr('restart') : ''), p.id);
 }
 
-function overview(s: HostState, send: Send) {
+function overview(s: HostState, send: Send, layouts: () => void) {
   const st = s.status, tablet = st.tablet, paused = st.control === 'paused';
   const fix = nextAction(s, send);
   const status = paused ? 'inputPaused' : st.control === 'none' ? 'noControl' :
@@ -44,13 +45,36 @@ function overview(s: HostState, send: Send) {
   const action = tablet
     ? btn(tr(paused ? 'resumeInput' : 'pause'), () => send({ t: 'control.pause', on: !paused }), paused ? 'run' : 'pause', paused && !fix ? 'solid' : '')
     : btn(tr('pairTablet'), pair, 'plus', fix ? '' : 'solid');
+  const intro = !tablet && !s.tablets.length && !fix;
   const state = div('host-status', div('grow', el('h2', '', tr(tablet ? status : 'hostWelcome')),
     span('source', tablet ? tablet.name + ' · ' + tr(tablet.link) : tr('setupPC').replace('{product}', () => s.meta.product))), action,
     st.reason && note(why(st.reason, true)), !tablet && s.tablets.length > 0 && note(tr('tabletLimit')));
   state.dataset.control = st.control;
-  return stack(fix, state, tablet && line(
-    textBlock(tr('activeApps'), tr('appsGuide')),
-    btn(tr('manageApps'), () => send({ t: 'view', view: 'apps' }))));
+  if (intro) {
+    const brand = el('img', 'pair-brand');
+    brand.alt = s.meta.product;
+    brand.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logo);
+    state.prepend(brand);
+    state.classList.add('pair-start');
+    return stack(state);
+  }
+  if (!tablet) return stack(fix, state);
+  state.classList.add('paired-pc');
+  const enabled = s.apps.filter(a => a.state === 'active');
+  const sample = div('app-preview');
+  for (const a of enabled.slice(0, 5)) {
+    const item = badge(a.name, a.icon);
+    item.title = a.name;
+    sample.append(item);
+  }
+  if (enabled.length > 5) sample.append(span('extra-apps', '+' + (enabled.length - 5)));
+  const manage = btn(tr('manageApps'), layouts);
+  const preview = div('line overview-apps',
+    div('grow', bold(tr('activeApps')), enabled.length ? sample : note(tr('appsGuide'))), manage);
+  const approvals = s.approvals.length && !fix ? div('line pending-keys',
+    div('grow', bold(tr('approvals') + ' · ' + s.approvals.length), note([...new Set(s.approvals.map(a => a.app))].join(', '))),
+    btn(tr('reviewKeys'), () => send({ t: 'view', view: 'apps' }))) : null;
+  return stack(fix, state, approvals, preview);
 }
 
 function mountTablets(body: HTMLElement, s: HostState, send: Send, simulate?: () => void) {
@@ -149,7 +173,7 @@ function mountLog(body: HTMLElement, s: HostState, send: Send) {
   };
 }
 export const views: Record<HostView, string> = { overview: 'dashboard', tablets: 'tablet', apps: 'grid', monitor: 'scopes', settings: 'settings', log: 'clock' };
-export function mountHostView(body: HTMLElement, s: HostState, send: Send, simulate?: () => void) {
+export function mountHostView(body: HTMLElement, s: HostState, send: Send, layouts: () => void, simulate?: () => void) {
   body.replaceChildren();
   switch (s.meta.view) {
     case 'apps': return mountApps(body, s, send);
@@ -157,6 +181,6 @@ export function mountHostView(body: HTMLElement, s: HostState, send: Send, simul
     case 'log': return mountLog(body, s, send);
     case 'tablets': return mountTablets(body, s, send, simulate);
     case 'settings': return () => refreshBody(body, settings(s, send), false);
-    default: return () => refreshBody(body, overview(s, send), false);
+    default: return () => refreshBody(body, overview(s, send, layouts), false);
   }
 }

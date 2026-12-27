@@ -102,7 +102,6 @@
 .large .preferences .segments{font-size:var(--small)}
 .large .preferences .segments>button{padding-inline:10px}
 .large .gate{padding:16px}
-.large .evidence>.stack{gap:8px}
 .large .gate>.stack{gap:10px}
 .large .gate .note{font-size:var(--small)}
 .large .gate .gate-glyph{width:44px;height:44px}
@@ -228,9 +227,8 @@
   .sheet-body .segments>button{padding-inline:8px}
   .sheet-body .line>input,.sheet-body .line>select{max-width:100%;width:100%;flex-basis:100%}
   .sheet-body .line>.spacer{display:none}
-  .sheet .versions,.observations,.evidence{grid-template-columns:minmax(0,1fr)}
+  .sheet .versions,.observations{grid-template-columns:minmax(0,1fr)}
   .sheet .draft-view{padding:12px}
-  .evidence>.stack{padding:14px}
   .notice,.toast{top:112px;width:100%}
   .top:not(:has(>.run-dock:not([hidden]))):has(.notice:not(:empty),.toast:not([hidden])) .navigation{visibility:hidden}
   .top:not(:has(>.run-dock:not([hidden]))) :is(.notice,.toast){top:0;right:0;max-width:100%;grid-area:3/1}
@@ -238,7 +236,6 @@
   .gate{min-height:380px}
   .gate h2,.sheet-header h2{font-size:var(--name)}
   .gate .row{gap:8px}
-  .gate .confirmation{flex-wrap:wrap}
   .app-catalog .line .grow{flex-basis:6rem}
   .app-catalog .line>.badge{width:34px;height:34px}
 }

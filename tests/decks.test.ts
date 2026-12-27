@@ -31,7 +31,10 @@ const live = (a: PackAction) => a.scope === 'host' && a.link === true;
 function cell(pack: Pack, name: string | null, n: number, lead: boolean): string {
   const said = () => {
     if (name === null) return '–';
-    if (name.startsWith('program:')) return `앱 ${name.slice(8)}`;
+    if (name.startsWith('program:')) {
+      const [index, fallback] = name.slice(8).split('|');
+      return '앱 ' + index + (fallback ? ' (기본 ' + find(pack, fallback).label.ko + ')' : '');
+    }
     if (name.startsWith('agent:')) { const [id, other] = name.slice(6).split('|'); return `${agents.get(id!)} 사용량 (없으면 ${find(pack, other!).label.ko})`; }
     const made = choice(name);
     if (made) return `${find(pack, made[1]!).label.ko} ${made[2]}${made[3] ? ` (없으면 ${find(pack, made[3]).label.ko})` : ''}`;

@@ -699,10 +699,12 @@ def check_pdf(path, expected, contents):
                     refs_external += 1
         require(jumps>=len(contents)+len(packs()) and refs_external, '빠진 PDF 링크')
         require(len(pdf.pages[0].Annots)==len(contents),'표지의 차례가 모두 연결되지 않았습니다.')
-    tools = next((WS/'tools/apps').glob('poppler-*/**/pdffonts.exe')).parent
+    local = next((WS/'tools/apps').glob('poppler-*/**/pdffonts.exe'), None)
 
     def inspect(tool,*options):
-        return subprocess.check_output([tools/(tool+'.exe'), *options], encoding='utf-8',
+        exe = local.with_name(tool+'.exe') if local else shutil.which(tool)
+        require(exe, f'Poppler의 {tool}을 찾을 수 없습니다. PATH에 Poppler 실행 폴더를 추가하세요.')
+        return subprocess.check_output([exe, *options], encoding='utf-8',
                                        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
     faces = inspect('pdffonts',path).splitlines()[2:]

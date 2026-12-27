@@ -84,6 +84,8 @@ public sealed class Host
     public bool Typing => Connected && sheets.Values.Any(s => s.Rev == focus.Map && s.Typing);
     /// <summary>등록한 태블릿이 붙어 있는가</summary>
     public bool Connected => sessions.Any(s => s.Ready);
+    // 두 컴퓨터에 동시에 연결해도 선택한 쪽에서만 앱별 소리와 곡 정보를 확인한다.
+    internal bool WatchSessions => !Paused && screen == "ready" && Control()?.Tablet is { } t && LeaseOf(t.Id)?.Holding is not null;
     /// <summary>앱이 하는 일과 지켜보는 장비. AgeMs는 지금 이 순간의 값이다.</summary>
     public void Observed(IReadOnlyList<Job> jobs, IReadOnlyList<Node> nodes)
     {
@@ -368,14 +370,15 @@ public sealed class Host
                     Send(new FromHost.ActionMap(name.Length == 0 ? null : name, s.Rev, s.Items));
                 }
             var old = full ? null : sent;
+            var audio = host.audio?.ForTablet(Tablet?.Role, host.WatchSessions);
             var usb = host.Usb.Usb;
             var c = new FromHost.Context(
                 0, full, probe,
                 probe is not null || usb != old?.Usb ? usb : null, probe is not null || host.screen != old?.Screen ? host.screen : null,
                 host.Paused != old?.Paused ? host.Paused : null, host.focus != old?.Focus ? host.focus : null, host.input != old?.Input ? host.input : null,
-                Equals(host.audio, old?.Audio) ? null : host.audio);
+                Equals(audio, old?.Audio) ? null : audio);
             if (!full && probe is null && c is { Usb: null, Screen: null, Paused: null, Focus: null, Input: null, Audio: null }) return;
-            sent = new FromHost.Context(0, true, null, usb, host.screen, host.Paused, host.focus, host.input, host.audio);
+            sent = new FromHost.Context(0, true, null, usb, host.screen, host.Paused, host.focus, host.input, audio);
             Send(c with { Seq = ++seq });
         }
         internal void Apps()
@@ -681,6 +684,7 @@ public sealed class Host
             if (holder is not null) Note("control", "end", name: Named(holder), code: leases.GetValueOrDefault(holder)?.Ended);
             if (held is not null) Note("control", "begin", name: Named(held));
             holder = held;
+            if (audio is { Mixer: not null } or { Spotify: not null }) Publish();
         }
         var confirming = leases.FirstOrDefault(l => l.Value.Confirming).Key;
         Ask? next = Window is { Theirs: not null } w ? new Ask.Compare(w.Tablet!.Name, CodeOf(w))

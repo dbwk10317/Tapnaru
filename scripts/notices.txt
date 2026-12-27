@@ -18,14 +18,13 @@ Windows 프로그램 / Windows program
   .NET Runtime — .NET Foundation and Contributors — MIT License [4]. Notices for the software inside .NET are in [6]
   Microsoft Edge WebView2 SDK — Microsoft Corporation — [5]
 
-맥 프로그램 / Mac program
-  글꼴 말고는 없다. 맥에 있는 Swift와 AppKit을 쓴다.
-  Nothing besides the font. It uses the Swift runtime and AppKit that come with macOS.
-
 Blender 애드온 / Blender add-on
-  이 제품의 일부다. GNU General Public License 3.0 이상으로 배포한다. 소스는 맥 설치 묶음의 addons/blender에 있고 전문은 그 안의 LICENSE에 있다.
-  Part of this product, distributed under the GNU General Public License, version 3 or later. The source and the full license text are in
-  addons/blender inside the Mac package, and next to each other in the add-on that Blender installs.
+  Blender 애드온은 GNU General Public License 3.0 이상으로 배포합니다.
+  Windows 프로그램에 포함된 애드온의 소스와 LICENSE는 Blender에 설치한 애드온 폴더와
+  이 프로젝트의 addons/blender 폴더에 있습니다.
+  The Blender add-on is distributed under the GNU General Public License, version 3 or later.
+  The Windows app includes the add-on's source and LICENSE. Both are available in the installed
+  Blender extension directory and under addons/blender in this project.
 
 
 ==============================================================================

@@ -107,6 +107,7 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
     }
     private JsonArray Devices()
     {
+        if (!host.LegacyDevices) return [];
         static JsonObject One(string role, bool? present, bool basis) => new() { ["role"] = role, ["present"] = present, ["basis"] = basis };
         if (host.Usb.Boundary is not { } b) return [One("hub", null, false), One("keyboard", null, false)];
         var a = new JsonArray();

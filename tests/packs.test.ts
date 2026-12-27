@@ -19,7 +19,7 @@ const agent = (c: string | null) => c !== null && c.startsWith('agent:');
 const choice = (c: string | null) => c !== null && /^[a-zA-Z0-9]+:\d+(\||$)/.test(c) && !program(c);
 const spare = (c: string) => c.split('|')[1];
 /** 팩에 적힌 칸들에 실제로 올 수 있는 동작의 이름 */
-const real = (cells: (string | null)[]) => cells.flatMap((c) => (c === null || program(c) ? [] : agent(c) ? [spare(c)!] : choice(c) ? [c.split(':')[0]!, ...(spare(c) ? [spare(c)!] : [])] : [c]));
+const real = (cells: (string | null)[]) => cells.flatMap((c) => (c === null ? [] : program(c) ? (spare(c) ? [spare(c)!] : []) : agent(c) ? [spare(c)!] : choice(c) ? [c.split(':')[0]!, ...(spare(c) ? [spare(c)!] : [])] : [c]));
 /** 떨어져서 조종하는 동작 */
 const live = (a: PackAction) => a.scope === 'host' && a.link === true;
 
@@ -118,7 +118,7 @@ test('리뷰 P0-4: 연타하는 칸에 길게 누르기 없이 무거운 동작�
 test('앱이 들어갈 자리는 기본 덱에만 있고 차례대로 이어진다', () => {
   for (const { pack } of packs) {
     const all = pack.modes.flatMap((m) => m.pages.flatMap((p) => p.cells.filter(program)));
-    assert.deepEqual(all, all.map((_, i) => `program:${i + 1}`), pack.id);
+    assert.deepEqual(all.map(c => c!.split('|')[0]), all.map((_, i) => `program:${i + 1}`), pack.id);
     assert.equal(all.length > 0, pack.id === 'common', pack.id);
   }
 });

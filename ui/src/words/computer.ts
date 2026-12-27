@@ -4,9 +4,6 @@ import type { Text } from '../../../contract/deck-ui.ts';
 export const computer: Record<string, Text> = {
   newQR: { ko: '새 QR 코드', en: 'New QR code' },
   hostApps: { ko: '앱', en: 'Apps' },
-  stillHere: { ko: '허브와 키보드가 {host}에 그대로 있습니다.', en: 'The hub and keyboard are still on {host}.' },
-  hubHere: { ko: '이 컴퓨터에 연결됨', en: 'Connected here' },
-  hubAway: { ko: '이 컴퓨터에 연결되지 않음', en: 'Not connected here' },
   manualHere: { ko: '이 컴퓨터를 직접 골라 제어 중', en: 'Controlling this computer manually' },
   metricsPrivacy: { ko: '끄면 이 컴퓨터에서 이 정보를 조회하지 않습니다.', en: 'When off, this computer stops checking these readings.' },
   manyApps: { ko: '앱 200개', en: '200 apps' },

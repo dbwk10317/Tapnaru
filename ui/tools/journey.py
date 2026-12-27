@@ -152,6 +152,9 @@ async def journey(browser, errors, proofs=None):
         async def click(label):
             await page.get_by_text(label,exact=True).first.click()
         await scene(page,'overview',True)
+        await click('앱 관리')
+        assert await page.locator('.layouts').evaluate('n=>n.getBoundingClientRect().top < innerHeight / 2')
+        await click('개요')
         await click('태블릿 입력 잠시 멈추기')
         await click('태블릿 입력 다시 받기')
         await click('태블릿')

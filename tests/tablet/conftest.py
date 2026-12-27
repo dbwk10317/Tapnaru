@@ -1,4 +1,4 @@
-"""앱을 새로 넣고, 흉내 낸 두 컴퓨터를 QR로 등록하고, 전환 확인을 마친 자리에서 시험을 시작한다."""
+"""앱을 새로 넣고, 흉내 낸 두 컴퓨터를 QR로 등록하고, 상단에서 컴퓨터를 선택한 자리에서 시험을 시작한다."""
 import time
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -57,28 +57,23 @@ def app(tablet, pcs, request, figure):
     request.addfinalizer(a.disconnect)
     a.install(apk); a.clear(); a.start()
     pairing = lambda: a.now('setup')['pairing']['step']
-    for n, (os_, button) in enumerate((('windows', '시작'), ('macos', '두 번째 컴퓨터 등록'))):
-        a.press(button); until('등록 방법 고르기', lambda: pairing() == 'choose'); time.sleep(.3)
-        device.poster(pcs.invite(os_), tablet); a.press('QR'); since = time.monotonic()
-        until(f'{n + 1}번째 등록', lambda: pairing() == 'done', 45); figure.note(f'{n + 1}번째 컴퓨터를 카메라로 등록: {time.monotonic() - since:.1f}초(카메라가 걸어가는 시간 포함)'); time.sleep(.5)
-    calibrate(a, pcs, figure); a.press('마치기'); a.ready()
+    for n, os_ in enumerate(('windows', 'macos')):
+        if n:
+            a.press('설정', '.tools'); a.press('컴퓨터 등록', '.sheet')
+            until('등록 방법 고르기', lambda: pairing() == 'choose')
+        device.poster(pcs.invite(os_), tablet)
+        a.press('QR 코드 스캔'); since = time.monotonic()
+        until(f'{n + 1}번째 등록', lambda: pairing() == 'done', 45)
+        figure.note(f'{n + 1}번째 컴퓨터를 카메라로 등록: {time.monotonic() - since:.1f}초')
+        until('연결 완료', lambda: len(a.now('hosts')) == n+1 and all(h['link'] == 'up' for h in a.now('hosts')))
+        a.press('마치기', '.paired')
+        until('등록 닫기', lambda: pairing() == 'idle')
+        a.ready()
+    until('두 컴퓨터 연결', lambda: [h['link'] for h in a.now('hosts')] == ['up', 'up'])
+    for os_ in ('windows','macos','windows'):
+        a.select_pc(os_)
     yield a
     assert a.js('lab.errors') == []
-
-
-def calibrate(a, pcs, figure):
-    """모니터의 버튼을 여섯 번 누른 것처럼 허브를 옮긴다."""
-    now = lambda: a.now('setup')['calibration']
-    pcs.hub('windows'); a.press('전환 확인'); time.sleep(.6)
-    if now()['step'] in ('ready', 'idle'): a.press('시작')
-    until('전환 확인 시작', lambda: now()['step'] not in ('ready', 'idle'))
-    for leg in range(6):
-        away, here = (('windows', 'macos'), ('macos', 'windows'))[leg % 2]
-        pcs.ask('hub', os=away, on=False); time.sleep(.35); pcs.ask('hub', os=here, on=True)
-        until(f'{leg + 1}번째 걸음', lambda: len(now()['legs']) > leg or now()['step'] in ('passed', 'failed'), 15)
-        assert now()['step'] != 'failed', now()
-    until('전환 확인 통과', lambda: now()['step'] == 'passed', 5)
-    figure('허브가 옮겨 옴 → 자리를 잡음', [leg['ms'] for leg in now()['legs']])
 
 
 @pytest.fixture(scope='session')
@@ -91,10 +86,10 @@ def finger(tablet):
 @pytest.fixture
 def deck(app, pcs):
     """Windows를 제어하고 있고, 아무 판도 열려 있지 않고, Resolve가 앞에 있는 자리."""
-    pcs.hub('windows'); app.ready()
     if app.now('edit')['active']: app.say('edit.discard')
     if app.now('incoming'): app.say('import.cancel')
     for _ in range(3):
         if app.sheet(): app.back(); time.sleep(.35)
+    app.select_pc('windows')
     bring(app, pcs, 'resolve', 'edit')
     return app

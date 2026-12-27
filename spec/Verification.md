@@ -5,7 +5,7 @@
 Windows x64, PowerShell 7 기준이다. 스크립트는 프로젝트와 나란히 있는 `tools` 폴더를 먼저 확인하고 시스템에 설치된 도구를 찾는다. [도구 경로](../scripts/common.ps1)를 확인한다.
 
 - Node.js 24와 .NET SDK 10, JDK 21, Android SDK를 준비한다. JDK와 Android SDK가 없다면 [설치 스크립트](../scripts/setup-toolchain.ps1)를 읽고 약관을 확인한다. 가상 기기 시험에는 `-Tablet`도 필요하다.
-- Python 3.12 이상, Chrome과 Playwright를 준비한다. 화면·인쇄 검사는 Pillow, NumPy, fonttools, pikepdf와 Poppler가 필요하다. 설치 및 가상 기기 시험은 pytest와 OpenCV도 사용한다.
+- Python 3.12 이상, Chrome과 Playwright를 준비한다. 화면·인쇄 검사는 Pillow, NumPy, fonttools, pikepdf와 Poppler가 필요하다. 설명서 PDF 검사에는 Poppler의 `pdffonts`와 `pdftotext`가 필요하다. 도구 폴더에 없으면 PATH에서 찾는다. 설치 및 가상 기기 시험은 pytest와 OpenCV도 사용한다.
 - `npm ci --prefix ui`로 잠금 파일의 도구를 설치한다. Android는 포함된 Gradle 래퍼를 사용한다.
 
 ## 변경한 뒤
@@ -23,6 +23,9 @@ Windows x64, PowerShell 7 기준이다. 스크립트는 프로젝트와 나란�
 | `android` | 태블릿 엔진, 모의 PC, 끊김과 재접속, 저장, 린트 |
 | `screens` | 합성된 표면의 실제 글자 대비, 작은 화면과 확대 글자, 등록과 터치 |
 | `pc` | 이 PC의 실제 장치와 실행 중인 앱 정보를 읽는 시험 |
+| `blender` | 별도 데스크톱에서 임시 설정으로 Blender 5.3 애드온 연결과 재시작 확인 |
+| `storm` | 임의의 터치와 앱 변경을 섞어 실행 요청, 포커스, 목록 위치 대조 |
+| `tablet` | 전용 가상 태블릿에 배포 APK를 설치해 등록, 터치, 연결 복구, 화면 켜짐 확인 |
 
 [시험 스크립트](../scripts/test.ps1)의 `install`은 설치·제거를 수행한다. `hands`는 실제 키를 보낸다. 둘 다 다른 작업이 없는 전용 환경에서만 실행한다. `tablet`은 실제 사용자 기기와 분리된 가상 태블릿을 사용한다. 사용자가 작업 중인 앱에 시험용 키나 소리 조작을 보내지 않는다.
 

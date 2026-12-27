@@ -36,6 +36,18 @@ def screen_state():
         return owns('mCurrentFocus='), owns('mHoldScreenWindow=')
 
 
+def await_display(what, expected):
+    last = []
+    def ready():
+        state = screen_state()
+        if not last or state != last[-1]: last.append(state)
+        return state == expected
+    try: until(what, ready)
+    except AssertionError as e:
+        top = sh('dumpsys activity activities | grep -m1 topResumedActivity')
+        raise AssertionError(f'{what}: {last}, {top}') from e
+
+
 def test_screen(deck):
     """화면을 켜 두는 창의 주인을 Android에서 직접 확인한다."""
     assert deck.now('prefs')['dimAfterMin'] == 0
@@ -44,10 +56,10 @@ def test_screen(deck):
     try:
         try:
             sh('input keyevent KEYCODE_HOME')
-            until('백그라운드에서 해제', lambda: screen_state() == (False, False))
+            await_display('백그라운드에서 해제', (False, False))
         finally:
             sh(f'am start -W -n {APP}/deck.app.MainActivity')
-        until('복귀하면 다시 켜 두기', lambda: screen_state() == (True, True))
+        await_display('복귀하면 다시 켜 두기', (True, True))
     finally:
         deck.connect()
     deck.ready()
@@ -108,7 +120,11 @@ def test_pinned(deck, pcs):
     shut = lambda: int(re.search(r'mDisabled1=0x([0-9a-f]+)', sh('dumpsys statusbar'))[1], 16) & 0x50000 == 0x50000      # 알림창과 뜨는 알림
     front = lambda: sh('dumpsys activity activities | grep -m1 topResumedActivity')
     try:
-        sh(f"am task lock {re.search(r' t([0-9]+)', front())[1]}"); until('고정', lambda: state() == 'PINNED' and shut(), 8); time.sleep(.6); works(deck, pcs)
+        sh(f"am task lock {re.search(r' t([0-9]+)', front())[1]}")
+        try: until('고정', lambda: state() == 'PINNED' and shut(), 8)
+        except AssertionError as e:
+            raise AssertionError((state(), shut(), front(), sh('dumpsys statusbar | grep mDisabled1 | head -3'))) from e
+        time.sleep(.6); works(deck, pcs)
         bring(deck, pcs, 'resolve', 'edit'); bring(deck, pcs, 'blender', 'OBJECT'); deck.back(); time.sleep(.6); assert APP in front(); works(deck, pcs)
         menu(deck, '내보내기')
         # topResumedActivity는 창 전환 도중 먼저 바뀐다. 파일 선택기가 실제 입력을 받은 뒤 취소한다.
