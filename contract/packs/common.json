@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "id": "common",
+  "version": "1.0.0",
+  "name": { "ko": "기본 덱", "en": "Home Deck" },
+  "match": { "windows": [], "macos": [] },
+  "support": "keys",
+  "palette": "silver",
+  "checked": { "windows": "Windows 11", "macos": "macOS 26" },
+  "groups": {
+    "edit":   { "ko": "편집", "en": "Edit", "tone": 1 },
+    "window": { "ko": "창", "en": "Windows", "tone": 1 },
+    "host":   { "ko": "컴퓨터", "en": "Computer", "tone": 2 },
+    "media":  { "ko": "미디어", "en": "Media", "tone": 3 }
+  },
+  "actions": {
+    "windows":    { "label": { "ko": "창 보기", "en": "All Windows" }, "icon": "windows", "group": "window", "scope": "host", "host": "windows.overview" },
+    "last":       { "label": { "ko": "직전 창", "en": "Last Window" }, "icon": "window-last", "group": "window", "scope": "host", "host": "window.last" },
+    "left":       { "label": { "ko": "왼쪽 반", "en": "Left Half" }, "icon": "window-left", "group": "window", "scope": "foreground", "host": "window.left" },
+    "right":      { "label": { "ko": "오른쪽 반", "en": "Right Half" }, "icon": "window-right", "group": "window", "scope": "foreground", "host": "window.right" },
+    "maximize":   { "label": { "ko": "최대화", "en": "Maximize" }, "icon": "maximize", "group": "window", "scope": "foreground", "host": "window.maximize" },
+    "minimize":   { "label": { "ko": "최소화", "en": "Minimize" }, "icon": "window-minimize", "group": "window", "scope": "foreground", "host": "window.minimize" },
+    "desktop":    { "label": { "ko": "바탕 화면", "en": "Show Desktop" }, "icon": "desktop-show", "group": "window", "tone": 2, "scope": "host", "host": "windows.desktop" },
+    "spaceLeft":  { "label": { "ko": "이전 데스크톱", "en": "Previous Desktop" }, "icon": "desktop-prev", "group": "window", "tone": 2, "scope": "host", "host": "desktop.previous" },
+    "spaceRight": { "label": { "ko": "다음 데스크톱", "en": "Next Desktop" }, "icon": "desktop-next", "group": "window", "tone": 2, "scope": "host", "host": "desktop.next" },
+    "folder":     { "label": { "ko": "작업 폴더", "en": "Work Folder" }, "icon": "folder", "group": "host", "scope": "host", "host": "folder.work" },
+    "lock":       { "label": { "ko": "화면 잠금", "en": "Lock Screen" }, "icon": "lock", "group": "host", "scope": "host", "host": "screen.lock", "gesture": "hold" },
+    "emoji":      { "label": { "ko": "이모지", "en": "Emoji" }, "icon": "emoji", "group": "host", "scope": "host", "host": "emoji.open" },
+    "capture":    { "label": { "ko": "영역 캡처", "en": "Capture Area" }, "icon": "capture", "group": "host", "scope": "host", "host": "capture.region" },
+    "record":     { "label": { "ko": "화면 녹화", "en": "Record Screen" }, "icon": "screen-record", "group": "host", "scope": "host", "host": "capture.video" },
+    "search":     { "label": { "ko": "검색", "en": "Search" }, "icon": "find", "group": "host", "scope": "host", "host": "search.open" },
+    "clipboard":  { "label": { "ko": "클립보드 기록", "en": "Clipboard History" }, "icon": "clipboard", "group": "host", "scope": "host", "host": "clipboard.history", "os": "windows" },
+    "dictate":    { "label": { "ko": "받아쓰기", "en": "Dictation" }, "icon": "dictation", "group": "host", "scope": "host", "host": "dictation.start" },
+    "play":       { "label": { "ko": "재생·일시정지", "en": "Play or Pause" }, "icon": "play-pause", "group": "media", "scope": "host", "host": "media.toggle" },
+    "previous":   { "label": { "ko": "이전 곡", "en": "Previous Track" }, "icon": "track-prev", "group": "media", "scope": "host", "host": "media.previous" },
+    "next":       { "label": { "ko": "다음 곡", "en": "Next Track" }, "icon": "track-next", "group": "media", "scope": "host", "host": "media.next" },
+    "copy":       { "label": { "ko": "복사", "en": "Copy" }, "icon": "copy", "group": "edit", "scope": "foreground", "win": "Ctrl+C", "mac": "Cmd+C" },
+    "paste":      { "label": { "ko": "붙여넣기", "en": "Paste" }, "icon": "paste", "group": "edit", "scope": "foreground", "win": "Ctrl+V", "mac": "Cmd+V" },
+    "pastePlain": { "label": { "ko": "글자만 붙여넣기", "en": "Paste as Text" }, "icon": "paste-plain", "group": "edit", "scope": "foreground", "win": "Ctrl+Shift+V", "mac": "Opt+Shift+Cmd+V" },
+    "cut":        { "label": { "ko": "잘라내기", "en": "Cut" }, "icon": "cut", "group": "edit", "scope": "foreground", "win": "Ctrl+X", "mac": "Cmd+X" },
+    "selectAll":  { "label": { "ko": "모두 선택", "en": "Select All" }, "icon": "select-all", "group": "edit", "scope": "foreground", "win": "Ctrl+A", "mac": "Cmd+A" },
+    "find":       { "label": { "ko": "찾기", "en": "Find" }, "icon": "find", "group": "edit", "scope": "foreground", "win": "Ctrl+F", "mac": "Cmd+F" },
+    "new":        { "label": { "ko": "새로 만들기", "en": "New" }, "icon": "new-window", "group": "edit", "scope": "foreground", "win": "Ctrl+N", "mac": "Cmd+N" },
+    "open":       { "label": { "ko": "열기", "en": "Open" }, "icon": "open", "group": "edit", "scope": "foreground", "win": "Ctrl+O", "mac": "Cmd+O" },
+    "save":       { "label": { "ko": "저장", "en": "Save" }, "icon": "save", "group": "edit", "scope": "foreground", "win": "Ctrl+S", "mac": "Cmd+S" },
+    "undo":       { "label": { "ko": "되돌리기", "en": "Undo" }, "icon": "undo", "group": "edit", "tone": 0, "scope": "foreground", "win": "Ctrl+Z", "mac": "Cmd+Z" },
+    "redo":       { "label": { "ko": "다시 실행", "en": "Redo" }, "icon": "redo", "group": "edit", "tone": 0, "scope": "foreground", "win": "Ctrl+Y", "mac": "Shift+Cmd+Z" }
+  },
+  "modes": [
+    {
+      "id": "home",
+      "label": { "ko": "홈", "en": "Home" },
+      "link": ["none"],
+      "pages": [
+        { "lead": 4, "cells": ["agent:claude|folder", "agent:codex|search", "agent:gemini|lock", "windows", "program:1", "program:2", "program:3", "program:4", "program:5", "program:6", "program:7", "program:8"] },
+        { "lead": null, "cells": ["folder", "search", "lock", "windows", "record", "dictate", null, "last", "desktop", "previous", "play", "next"] }
+      ]
+    },
+    {
+      "id": "window",
+      "label": { "ko": "창", "en": "Windows" },
+      "pages": [
+        { "lead": 2, "cells": ["left", "maximize", "right", "windows", "minimize", "spaceLeft", "spaceRight", "last", "desktop", "previous", "play", "next"] }
+      ]
+    },
+    {
+      "id": "edit",
+      "label": { "ko": "편집", "en": "Edit" },
+      "link": ["app"],
+      "pages": [
+        { "lead": 6, "cells": ["selectAll", "emoji", "find", "new", "copy", "paste", "cut", "last", "undo", "redo", "play", "save"] }
+      ]
+    }
+  ]
+}

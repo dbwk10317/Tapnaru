@@ -1,0 +1,14 @@
+{
+  "name": "tapnaru-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\" \"../tests/*.test.ts\"",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

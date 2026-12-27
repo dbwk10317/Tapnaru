@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "files",
+  "version": "1.0.0",
+  "name": { "ko": "파일", "en": "Files" },
+  "match": { "windows": ["explorer.exe"], "macos": ["com.apple.finder"] },
+  "support": "keys",
+  "always": true,
+  "palette": "blue",
+  "checked": { "windows": "Windows 11", "macos": null },
+  "groups": {
+    "go":   { "ko": "이동", "en": "Go", "tone": 2 },
+    "item": { "ko": "파일", "en": "Items", "tone": 1 },
+    "view": { "ko": "보기", "en": "View", "tone": 3 }
+  },
+  "actions": {
+    "back":      { "label": { "ko": "뒤로", "en": "Back" }, "icon": "back", "group": "go", "win": "Alt+Left", "mac": "Cmd+LBracket" },
+    "forward":   { "label": { "ko": "앞으로", "en": "Forward" }, "icon": "forward", "group": "go", "win": "Alt+Right", "mac": "Cmd+RBracket" },
+    "up":        { "label": { "ko": "상위 폴더", "en": "Enclosing Folder" }, "icon": "folder-up", "group": "go", "win": "Alt+Up", "mac": "Cmd+Up" },
+    "newTab":    { "label": { "ko": "새 탭", "en": "New Tab" }, "icon": "new-tab", "group": "go", "win": "Ctrl+T", "mac": "Cmd+T" },
+    "newFolder": { "label": { "ko": "새 폴더", "en": "New Folder" }, "icon": "folder-new", "group": "item", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N" },
+    "rename":    { "label": { "ko": "이름 바꾸기", "en": "Rename" }, "icon": "rename", "group": "item", "win": "F2", "mac": "Enter" },
+    "path":      { "label": { "ko": "경로 복사", "en": "Copy Path" }, "icon": "copy-path", "group": "item", "win": "Ctrl+Shift+C", "mac": "Opt+Cmd+C" },
+    "info":      { "label": { "ko": "정보", "en": "Info" }, "icon": "info", "group": "view", "win": "Alt+Enter", "mac": "Cmd+I" },
+    "preview":   { "label": { "ko": "미리보기", "en": "Preview" }, "icon": "preview", "group": "view", "win": "Alt+P", "mac": "Cmd+Y" }
+  },
+  "common": {
+    "save":       null,
+    "pastePlain": null
+  },
+  "modes": [
+    {
+      "id": "files",
+      "label": { "ko": "파일", "en": "Files" },
+      "pages": [
+        { "lead": 6, "cells": ["back", "forward", "up", "newFolder", "common.copy", "common.paste", "path", "rename", "common.undo", "newTab", "preview", "info"] }
+      ]
+    }
+  ]
+}

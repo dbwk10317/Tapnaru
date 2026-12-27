@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "outlookmac",
+  "version": "1.0.0",
+  "name": { "ko": "Outlook", "en": "Outlook" },
+  "match": { "windows": [], "macos": ["com.microsoft.Outlook"] },
+  "support": "template",
+  "palette": "blue",
+  "checked": { "windows": null, "macos": "Microsoft 365 for Mac" },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "find": { "mac": "Opt+Cmd+F" },
+    "redo": { "mac": "Cmd+Y" }
+  },
+  "modes": []
+}

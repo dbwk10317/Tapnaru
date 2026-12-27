@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "hancell",
+  "version": "1.0.0",
+  "name": { "ko": "한셀", "en": "Hancell" },
+  "match": { "windows": ["hcell.exe"], "macos": [] },
+  "support": "template",
+  "palette": "green",
+  "checked": { "windows": "한컴오피스 한셀 2022", "macos": null },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "new":  null,
+    "redo": null,
+    "pastePlain": null
+  },
+  "modes": []
+}

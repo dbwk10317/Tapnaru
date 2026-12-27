@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 알림 영역에 사는 프로그램. 판단은 Deck.Core가 하고 여기서는 Windows에 묻고 부탁한다. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>Deck</AssemblyName>
+    <RootNamespace>Deck.Pc</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets/app.ico')">Assets/app.ico</ApplicationIcon>
+    <UseWindowsForms>false</UseWindowsForms>
+    <UseWPF>false</UseWPF>
+    <TieredPGO>true</TieredPGO>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <!-- 켤 때 Windows 10 2004 이상인지 확인한다. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <EventSourceSupport>false</EventSourceSupport>
+  </PropertyGroup>
+  <!-- 배포본: dotnet publish -c Release -r win-x64. .NET이 없는 컴퓨터에서도 한 파일로 돈다. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Web.WebView2" />
+    <ProjectReference Include="../Deck.Core/Deck.Core.csproj" />
+    <InternalsVisibleTo Include="Deck.Lab" />
+    <InternalsVisibleTo Include="Deck.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../ui/dist/host/**/*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/*.bin" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="../../contract/product.json" LogicalName="product.json" />
+    <EmbeddedResource Include="../../contract/native-text.json" LogicalName="native-text.json" />
+    <EmbeddedResource Include="../../addons/blender/*.py;../../addons/blender/*.toml;../../addons/blender/LICENSE" LogicalName="blender/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../addons/resolve/watch.lua" LogicalName="resolve.lua" />
+  </ItemGroup>
+</Project>

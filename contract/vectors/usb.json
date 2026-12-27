@@ -1,0 +1,279 @@
+{
+  "about": [
+    "공유 장치가 지금 이 컴퓨터에 있는지, 교정에서 무엇이 함께 움직였는지 판정하는 기준. 두 컴퓨터의 프로그램이 모두 이 표를 통과해야 한다.",
+    "at은 단조 시계의 ms. seen은 그 순간 새로 읽은 장치 목록 전체, again은 목록은 같아 보여도 그 사이 떨어졌다 다시 붙은 장치다.",
+    "begin·mark·end는 태블릿의 교정 요청, tick은 조용해졌는지 확인할 때다.",
+    "report는 그 단계에서 마지막으로 보낸 cal.report. 개수는 [hub, keyboard, mouse, speaker, other] 순서이고 moves는 true인 것, null이면 아직 모른다. 허브는 그 아래 키보드까지 함께 움직였을 때만 센다. report가 false면 보내지 않아야 한다.",
+    "changed는 usb가 달라졌는지다. 적힌 값만 비교한다. boundary는 저장한 기준이고 only는 자리가 달라져도 알아보는 장치다."
+  ],
+  "nodes": {
+    "monitor":      { "id": "1-4:HA",       "parent": null,       "product": "HA",  "kinds": ["hub"] },
+    "monitorFast":  { "id": "2-4:HAS",      "parent": null,       "product": "HAS", "kinds": ["hub"] },
+    "desk":         { "id": "1-4.2:HB",     "parent": "1-4:HA",   "product": "HB",  "kinds": ["hub"] },
+    "receiver":     { "id": "1-4.2.1:KB",   "parent": "1-4.2:HB", "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "speaker":      { "id": "1-4.2.2:SP",   "parent": "1-4.2:HB", "product": "SP",  "kinds": ["speaker"] },
+    "tablet":       { "id": "1-4.2.3:TB",   "parent": "1-4.2:HB", "product": "TB",  "kinds": ["tablet"] },
+    "lan":          { "id": "2-4.1:LAN",    "parent": "2-4:HAS",  "product": "LAN", "kinds": [] },
+    "inner":        { "id": "1-9:IK",       "parent": null,       "product": "IK",  "kinds": ["keyboard"] },
+    "camera":       { "id": "1-7:CM",       "parent": null,       "product": "CM",  "kinds": [] },
+    "stick":        { "id": "1-8:ST",       "parent": null,       "product": "ST",  "kinds": [] },
+    "ownHub":       { "id": "1-3:HX",       "parent": null,       "product": "HX",  "kinds": ["hub"] },
+    "ownKeyboard":  { "id": "1-3.1:KX",     "parent": "1-3:HX",   "product": "KX",  "kinds": ["keyboard"] },
+    "twinReceiver": { "id": "1-6:KB",       "parent": null,       "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "twinHub":      { "id": "1-5:HA",       "parent": null,       "product": "HA",  "kinds": ["hub"] },
+    "monitor2":     { "id": "3-1:HA",       "parent": null,       "product": "HA",  "kinds": ["hub"] },
+    "desk2":        { "id": "3-1.2:HB",     "parent": "3-1:HA",   "product": "HB",  "kinds": ["hub"] },
+    "receiver2":    { "id": "3-1.2.1:KB",   "parent": "3-1.2:HB", "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "speaker2":     { "id": "3-1.2.2:SP",   "parent": "3-1.2:HB", "product": "SP",  "kinds": ["speaker"] },
+    "receiverMoved":{ "id": "1-4.2.4:KB",   "parent": "1-4.2:HB", "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "receiverOut":  { "id": "1-6:KB",       "parent": null,       "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "bareReceiver": { "id": "1-2:KB",       "parent": null,       "product": "KB",  "kinds": ["keyboard", "mouse"] },
+    "bareSpeaker":  { "id": "1-1:SP",       "parent": null,       "product": "SP",  "kinds": ["speaker"] }
+  },
+  "groups": {
+    "own":    ["inner", "camera"],
+    "shared": ["monitor", "monitorFast", "desk", "receiver", "speaker", "tablet", "lan"],
+    "docked": ["monitor2", "desk2", "receiver2", "speaker2"]
+  },
+  "boundaries": {
+    "hub": { "cal": "c0", "basis": "hub", "hub": "monitor", "keyboards": ["receiver"], "speakers": ["speaker"], "only": ["monitor", "receiver", "speaker"] },
+    "twin": { "cal": "c0", "basis": "hub", "hub": "monitor", "keyboards": ["receiver"], "speakers": [], "only": [] },
+    "keyboard": { "cal": "c0", "basis": "keyboard", "hub": null, "keyboards": ["bareReceiver"], "speakers": ["bareSpeaker"], "only": ["bareReceiver", "bareSpeaker"] }
+  },
+  "cases": [
+    {
+      "name": "세 차례 왕복으로 통째로 움직이는 허브를 찾는다",
+      "saved": null,
+      "steps": [
+        { "at": 0,     "seen": ["own", "shared"], "changed": true, "usb": { "cal": null, "gen": 1, "hub": "unknown", "keyboard": "unknown" }, "report": false },
+        { "at": 10,    "begin": "c1", "report": false },
+        { "at": 20,    "mark": 1, "report": { "leg": 1, "settled": true, "gained": [0,0,0,0,0], "lost": [0,0,0,0,0], "moves": null } },
+        { "at": 5000,  "seen": ["own", "monitorFast", "lan"], "report": { "leg": 1, "settled": false, "gained": [0,0,0,0,0], "lost": [2,1,1,1,1], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 5040,  "seen": ["own"], "report": { "leg": 1, "settled": false, "gained": [0,0,0,0,0], "lost": [3,1,1,1,2] }, "wake": 5740 },
+        { "at": 5739,  "tick": true, "report": false },
+        { "at": 5740,  "tick": true, "report": { "leg": 1, "settled": true, "lost": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] }, "wake": null },
+        { "at": 5800,  "mark": 2, "report": { "leg": 2, "settled": true, "gained": [0,0,0,0,0], "lost": [0,0,0,0,0] } },
+        { "at": 9000,  "seen": ["own", "monitor", "desk"], "report": { "leg": 2, "settled": false, "gained": [2,0,0,0,0], "lost": [0,0,0,0,0], "moves": [] } },
+        { "at": 9300,  "seen": ["own", "shared"], "report": { "leg": 2, "settled": false, "gained": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 10000, "tick": true, "report": { "leg": 2, "settled": true, "gained": [3,1,1,1,2] } },
+        { "at": 10010, "mark": 3 }, { "at": 12000, "seen": ["own"] },           { "at": 12700, "tick": true, "report": { "leg": 3, "settled": true, "lost": [3,1,1,1,2] } },
+        { "at": 12710, "mark": 4 }, { "at": 14000, "seen": ["own", "shared"] }, { "at": 14700, "tick": true, "report": { "leg": 4, "settled": true, "gained": [3,1,1,1,2] } },
+        { "at": 14710, "mark": 5 }, { "at": 16000, "seen": ["own"] },           { "at": 16700, "tick": true, "report": { "leg": 5, "settled": true, "lost": [3,1,1,1,2] } },
+        { "at": 16710, "mark": 6 }, { "at": 18000, "seen": ["own", "shared"] }, { "at": 18700, "tick": true, "report": { "leg": 6, "settled": true, "gained": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 18800, "end": "hub", "changed": true, "usb": { "cal": "c1", "hub": "present", "keyboard": "on_path" }, "speaker": true, "report": false,
+          "boundary": { "cal": "c1", "basis": "hub", "hub": "monitor", "keyboards": ["receiver"], "speakers": ["speaker"], "only": ["monitor", "receiver", "speaker"] } },
+        { "at": 20000, "seen": ["own"], "changed": true, "usb": { "cal": "c1", "hub": "absent", "keyboard": "absent" }, "speaker": false, "report": false }
+      ]
+    },
+    {
+      "name": "허브 없이 수신기만 옮기는 배선",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["inner"], "usb": { "gen": 1 } }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1, "report": { "leg": 1, "settled": true, "moves": null } },
+        { "at": 1000, "seen": ["inner", "bareReceiver", "bareSpeaker"], "usb": { "gen": 2 } }, { "at": 1700, "tick": true, "report": { "settled": true, "gained": [0,1,1,1,0], "moves": ["keyboard", "speaker"] } },
+        { "at": 1800, "mark": 2 }, { "at": 3000, "seen": ["inner"] }, { "at": 3700, "tick": true, "report": { "leg": 2, "settled": true, "lost": [0,1,1,1,0], "moves": ["keyboard", "speaker"] } },
+        { "at": 3800, "end": "keyboard", "changed": true, "usb": { "cal": "c1", "hub": "unknown", "keyboard": "absent" }, "speaker": false,
+          "boundary": { "cal": "c1", "basis": "keyboard", "hub": null, "keyboards": ["bareReceiver"], "speakers": ["bareSpeaker"], "only": ["bareReceiver", "bareSpeaker"] } },
+        { "at": 5000, "seen": ["inner", "bareReceiver", "bareSpeaker"], "changed": true, "usb": { "hub": "unknown", "keyboard": "on_path" }, "speaker": true }
+      ]
+    },
+    {
+      "name": "움직이는 허브가 없으면 허브를 기준으로 삼을 수 없다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["inner"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["inner", "bareReceiver"] }, { "at": 1700, "tick": true, "report": { "settled": true, "moves": ["keyboard"] } },
+        { "at": 1800, "end": "hub", "changed": false, "usb": { "cal": null, "hub": "unknown", "keyboard": "unknown" }, "boundary": null }
+      ]
+    },
+    {
+      "name": "한 구간에서만 움직인 장치는 빼고, 늘 있는 키보드는 처음부터 세지 않는다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["inner", "ownHub", "ownKeyboard", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["inner"] }, { "at": 1700, "tick": true, "report": { "settled": true, "lost": [4,2,1,1,2] } },
+        { "at": 1800, "mark": 2 }, { "at": 2500, "seen": ["inner", "shared"] }, { "at": 3200, "tick": true, "report": { "settled": true, "gained": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 3300, "end": "hub", "boundary": { "hub": "monitor", "keyboards": ["receiver"], "only": ["monitor", "receiver", "speaker"] } }
+      ]
+    },
+    {
+      "name": "공유 장치가 떠날 때마다 나타나는 장치는 공유 장치가 아니다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["stick", "bareSpeaker"] }, { "at": 1700, "tick": true, "report": { "settled": true, "gained": [0,0,0,1,1], "lost": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 1800, "mark": 2 }, { "at": 2500, "seen": ["shared"] }, { "at": 3200, "tick": true, "report": { "settled": true, "gained": [3,1,1,1,2], "lost": [0,0,0,1,1] } },
+        { "at": 3300, "end": "hub", "speaker": true, "boundary": { "hub": "monitor", "keyboards": ["receiver"], "speakers": ["speaker"], "only": ["monitor", "receiver"] } }
+      ]
+    },
+    {
+      "name": "다음 전환이 일찍 시작돼도 앞 구간과 섞이지 않는다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["own", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["own"] }, { "at": 1700, "tick": true, "report": { "leg": 1, "settled": true } },
+        { "at": 1750, "seen": ["own", "monitor"], "report": { "leg": 1, "settled": false } },
+        { "at": 1760, "mark": 2, "report": { "leg": 2, "settled": false, "gained": [1,0,0,0,0], "lost": [0,0,0,0,0] } },
+        { "at": 2000, "seen": ["own", "shared"] }, { "at": 2700, "tick": true, "report": { "leg": 2, "settled": true, "gained": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } },
+        { "at": 2800, "end": "hub", "boundary": { "hub": "monitor", "keyboards": ["receiver"] } }
+      ]
+    },
+    {
+      "name": "연결이 끊겼다 이어져 같은 구간을 다시 물으면 견주는 모습을 바꾸지 않는다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["own", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["own"] },
+        { "at": 1100, "mark": 1, "report": { "leg": 1, "settled": false, "lost": [3,1,1,1,2] } },
+        { "at": 1900, "mark": 1, "report": { "leg": 1, "settled": true, "lost": [3,1,1,1,2], "moves": ["hub", "keyboard", "speaker", "tablet"] } }
+      ]
+    },
+    {
+      "name": "이미 지난 구간 번호는 되돌리지 않는다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["own", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["own"] }, { "at": 1700, "tick": true }, { "at": 1800, "mark": 2 },
+        { "at": 1900, "mark": 1, "report": { "leg": 2, "settled": true, "lost": [0,0,0,0,0] } }
+      ]
+    },
+    {
+      "name": "통과하지 못한 교정은 쓰던 기준을 바꾸지 않는다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,    "seen": ["own", "shared"], "changed": true, "usb": { "cal": "c0", "gen": 1, "hub": "present", "keyboard": "on_path" } },
+        { "at": 0,    "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["own"], "usb": { "cal": "c0", "gen": 2, "hub": "absent", "keyboard": "absent" } }, { "at": 1700, "tick": true },
+        { "at": 1800, "end": null, "changed": false, "usb": { "cal": "c0", "hub": "absent" }, "boundary": null },
+        { "at": 1900, "mark": 2, "report": false }
+      ]
+    },
+    {
+      "name": "모르는 교정 번호는 무시한다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "shared"] }, { "at": 0, "begin": "c1" },
+        { "at": 10,  "mark": 1, "run": "c9", "report": false },
+        { "at": 20,  "end": "hub", "run": "c9", "changed": false, "usb": { "cal": "c0" }, "boundary": null },
+        { "at": 30,  "mark": 1, "report": { "leg": 1, "settled": true } }
+      ]
+    },
+    {
+      "name": "끝났다는 말이 없던 교정은 15분 뒤 놓는다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,      "seen": ["own", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 900001, "seen": ["own"], "changed": true, "usb": { "cal": "c0", "hub": "absent" }, "report": false }
+      ]
+    },
+    {
+      "name": "노트북의 다른 포트에 꽂아도 알아본다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own"], "usb": { "cal": "c0", "gen": 0, "hub": "absent", "keyboard": "absent" }, "speaker": false },
+        { "at": 100, "seen": ["own", "docked"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "on_path" }, "speaker": true }
+      ]
+    },
+    {
+      "name": "허브가 먼저 보이고 수신기가 늦게 붙는 동안 다른 포트의 허브는 아직 모른다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own"] },
+        { "at": 100, "seen": ["own", "monitor2", "desk2"], "changed": false, "usb": { "gen": 0, "hub": "absent", "keyboard": "absent" } },
+        { "at": 200, "seen": ["own", "docked"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "on_path" } }
+      ]
+    },
+    {
+      "name": "교정한 포트의 허브는 수신기가 없어도 있는 것으로 본다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own"] },
+        { "at": 100, "seen": ["own", "monitor"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "absent" }, "speaker": false },
+        { "at": 200, "seen": ["own", "shared"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "on_path" }, "speaker": true }
+      ]
+    },
+    {
+      "name": "나중에 산 같은 허브에 속지 않는다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "shared"] },
+        { "at": 100, "seen": ["own", "twinHub"], "changed": true, "usb": { "gen": 2, "hub": "absent", "keyboard": "absent" } }
+      ]
+    },
+    {
+      "name": "같은 제품이 따로 있던 컴퓨터에서는 자리까지 같아야 한다",
+      "saved": "twin",
+      "steps": [
+        { "at": 0,   "seen": ["twinReceiver", "docked"], "usb": { "hub": "absent", "keyboard": "absent" }, "speaker": null },
+        { "at": 100, "seen": ["twinReceiver", "shared"], "changed": true, "usb": { "hub": "present", "keyboard": "on_path" }, "speaker": null }
+      ]
+    },
+    {
+      "name": "교정할 때 같은 수신기가 하나 더 꽂혀 있었다",
+      "saved": null,
+      "steps": [
+        { "at": 0,    "seen": ["twinReceiver", "shared"] }, { "at": 0, "begin": "c1" }, { "at": 0, "mark": 1 },
+        { "at": 1000, "seen": ["twinReceiver"] }, { "at": 1700, "tick": true, "report": { "settled": true, "lost": [3,1,1,1,2] } },
+        { "at": 1800, "end": "hub", "boundary": { "hub": "monitor", "keyboards": ["receiver"], "speakers": ["speaker"], "only": ["monitor", "speaker"] },
+          "usb": { "hub": "absent", "keyboard": "absent" } }
+      ]
+    },
+    {
+      "name": "수신기를 뽑으면 허브는 그대로이고 키보드만 없다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "shared"], "usb": { "gen": 1 } },
+        { "at": 100, "seen": ["own", "monitor", "monitorFast", "desk", "speaker", "tablet", "lan"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "absent" } },
+        { "at": 200, "seen": ["own", "monitor", "monitorFast", "desk", "speaker", "tablet", "lan", "receiverOut"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "off_path" } },
+        { "at": 300, "seen": ["own", "monitor", "monitorFast", "desk", "speaker", "tablet", "lan", "receiverMoved"], "changed": true, "usb": { "gen": 1, "hub": "present", "keyboard": "on_path" } }
+      ]
+    },
+    {
+      "name": "허브가 떠나고 수신기만 이 컴퓨터에 바로 꽂혀 있으면 공유 장치가 온 것이 아니다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "receiverOut"], "usb": { "gen": 0, "hub": "absent", "keyboard": "absent" } }
+      ]
+    },
+    {
+      "name": "상관없는 장치는 번호를 올리지 않는다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "shared"], "usb": { "gen": 1 } },
+        { "at": 100, "seen": ["own", "shared", "stick"], "changed": false, "usb": { "gen": 1 } },
+        { "at": 200, "seen": ["own", "shared", "ownHub", "ownKeyboard"], "changed": false, "usb": { "gen": 1 } },
+        { "at": 300, "seen": ["own", "shared", "ownHub", "ownKeyboard"], "again": ["ownHub"], "changed": false, "usb": { "gen": 1 } },
+        { "at": 400, "seen": ["own", "shared", "ownHub", "ownKeyboard"], "changed": false, "usb": { "gen": 1 } }
+      ]
+    },
+    {
+      "name": "눈 깜짝할 사이 떨어졌다 붙은 것도 놓치지 않는다",
+      "saved": "hub",
+      "steps": [
+        { "at": 0,   "seen": ["own", "shared"], "usb": { "gen": 1 } },
+        { "at": 100, "seen": ["own", "shared"], "again": ["monitor", "desk", "receiver"], "changed": true, "usb": { "gen": 2, "hub": "present", "keyboard": "on_path" } }
+      ]
+    },
+    {
+      "name": "교정하기 전에는 허브나 키보드가 바뀔 때만 번호가 오른다",
+      "saved": null,
+      "steps": [
+        { "at": 0,   "seen": ["own"], "changed": true, "usb": { "gen": 1 } },
+        { "at": 100, "seen": ["own", "stick"], "changed": false, "usb": { "gen": 1 } },
+        { "at": 200, "seen": ["own", "stick", "bareReceiver"], "changed": true, "usb": { "gen": 2 } },
+        { "at": 300, "seen": ["own", "stick", "bareReceiver"], "again": ["bareReceiver"], "changed": true, "usb": { "gen": 3 } },
+        { "at": 400, "seen": ["own", "stick", "bareReceiver"], "again": ["stick"], "changed": false, "usb": { "gen": 3 } }
+      ]
+    },
+    {
+      "name": "키보드 기준에서는 키보드가 붙고 떨어질 때 번호가 오른다",
+      "saved": "keyboard",
+      "steps": [
+        { "at": 0,   "seen": ["own"], "usb": { "gen": 0, "hub": "unknown", "keyboard": "absent" } },
+        { "at": 100, "seen": ["own", "bareReceiver"], "changed": true, "usb": { "gen": 1, "hub": "unknown", "keyboard": "on_path" }, "speaker": false },
+        { "at": 200, "seen": ["own", "bareReceiver", "ownHub"], "changed": false, "usb": { "gen": 1 } },
+        { "at": 300, "seen": ["own"], "changed": true, "usb": { "gen": 2, "keyboard": "absent" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+.rail{
+  grid-area:1/2;display:grid;grid-template:calc(var(--grid-meter-height) * var(--u)) calc(var(--grid-job-height) * var(--u)) minmax(0,1fr) repeat(2,calc(var(--grid-job-height) * var(--u)))/minmax(0,1fr);
+  min-width:0;min-height:0;gap:var(--gap);--rail-in:calc(14 * var(--u));
+}
+.rail button{font-weight:400;letter-spacing:-.012em}
+.rail .metrics,.job-button{
+  display:flex;align-items:stretch;flex-direction:column;justify-content:space-evenly;text-align:start;
+  font-size:var(--sub);border-radius:24px;background:transparent;padding:0 var(--rail-in);gap:4px;width:100%;
+}
+.rail .metrics{grid-row:span 1}
+.metric-head,.metric-bottom,.meter,.job-detail,.job-text .row,.sound-row,.output{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.metric-head{--host-gap:8px}
+.metric-head,.job-text .row{font-size:var(--body)}
+.metric-head .icon,.job .row .icon,.output .icon{width:18px;height:18px;color:var(--ink-2);margin-left:-5px}
+.range-label,.stale-time,.metric-bottom,.temp,.job-title,.job-detail,.muted,.output-reason{font-size:var(--small);color:var(--ink-2)}
+.range-label:empty,.stale-time:empty,.muted:empty{display:none}
+.meter{align-items:baseline;gap:0;line-height:1}
+.meter strong{font-size:var(--number);letter-spacing:-.05em}
+.metric-name,.unit,.percent{font-size:var(--name);font-weight:600}
+.metric-name{margin-right:8px}
+.unit,.percent{margin-left:2px}
+.temp{font-size:var(--body)}
+.metric-bottom,.job-detail{justify-content:space-between}
+.graph{height:calc(52 * var(--u));min-height:14px;flex-shrink:1}
+.no-sample{display:grid;justify-items:center;gap:12px;color:var(--ink-2)}
+.no-sample .icon{width:42px;height:42px}
+.comparisons{display:grid;gap:14px}
+.comparison .graph{height:calc(56 * var(--u))}
+/* 표식, 이름, 값, 나이가 한 줄이다. 가장 긴 'CPU 100% 23시간 전'까지 들어가는 크기. 자리가 모자라면 이름이 물러난다. */
+.rail .metrics{container-type:inline-size}
+.deck .rail .comparison .metric-head,.deck .rail .comparison .metric-head .stale-time{font-size:clamp(15px,min(var(--body),6.8cqi),21px)}
+.comparison .clock-host{flex:1 1 0;min-width:18px}
+.job-button{position:relative;container-type:inline-size}
+/* 가장 긴 'DaVinci Resolve · 상태'가 한 줄에 들어가는 크기 */
+.rail .job-title{font-size:clamp(15px,var(--small),8cqi)}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;align-items:center;min-width:0}
+.job-text{display:grid;gap:3px}
+.percent-readout{font-size:var(--title);line-height:1.1;letter-spacing:-.04em;font-weight:600;color:var(--busy)}
+.percent{font-size:var(--body)}
+.progress{grid-column:1/-1;height:8px;border-radius:10px;background:var(--track);overflow:hidden;color:var(--busy)}
+.progress>span{display:block;width:var(--progress);height:100%;background:currentColor;border-radius:inherit}
+.indefinite .progress{display:none}
+/* 낱말은 다 보이거나 다 가려진다. 자리가 모자라면 장면 수가, 그래도 모자라면 앞의 말(약, 경과)이 밑으로 밀려 가려진다. 시간은 언제나 보인다. */
+.job-detail,.job-time{flex-wrap:wrap-reverse;align-content:flex-end;height:1lh;overflow:hidden}
+.job-detail{grid-column:1/-1}
+.job-time{display:flex;flex:1 1 0;justify-content:flex-end;min-width:min-content}
+.frames[hidden]+.job-time{justify-content:flex-start}
+.job-detail span{white-space:pre}
+.frames{flex:none}
+.job[data-status=done] :is(.percent-readout,.progress){color:var(--good)}
+.job[data-status=failed] :is(.percent-readout,.progress){color:var(--bad)}
+.job:is([data-status=paused],[data-status=stale],[data-status=cancelled]) :is(.percent-readout,.progress){color:var(--ink-2)}
+.job-count:not(:empty){position:absolute;top:6px;right:32%;color:var(--ink-2);font-weight:600}
+.job-button>.row{justify-content:center;color:var(--ink-2);font-size:var(--body)}
+
+.audio{display:contents}
+.sound{display:flex;min-width:0;flex-direction:column;gap:var(--gap);justify-content:center}
+.sound-row{padding-right:var(--rail-in);justify-content:space-between;flex:none}
+.sound .output{justify-content:flex-end;background:none;gap:8px;padding:0;flex:1;font-weight:600;text-align:start}
+.output-text{min-width:0;display:grid}
+.output-name{font-size:var(--body)}
+.output-reason{padding-inline:12px;text-align:center}
+.rail .mute{flex:none;white-space:nowrap;padding:0 16px;font-size:var(--sub);font-weight:600}
+.volume-readout{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:calc(26 * var(--u));clip-path:inset(0 0 0 calc(100% * var(--level)));color:var(--ink);font-size:var(--name);font-weight:600;white-space:nowrap}
+.volume-readout.poured{color:var(--slab-ink);clip-path:inset(0 calc(100% * (1 - var(--level))) 0 0)}
+.volume-readout>.icon{width:calc(44 * var(--u));height:calc(44 * var(--u))}
+.volume-number,.volume-reverse{display:block}
+
+.fader{height:calc(var(--grid-volume-height) * var(--u));min-height:48px;position:relative;cursor:ew-resize;border-radius:calc(var(--grid-volume-radius) * var(--u))}
+.bar,.fader input{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:inherit;pointer-events:none}
+.bar{overflow:hidden;transition:transform var(--rest) var(--curve)}
+.dragging .bar{transition:none}
+.level{position:absolute;inset:0;background:var(--pill-fill)}
+.fader.fixed .volume-readout{color:var(--ink-2)}
+.actual{position:absolute;top:22%;height:56%;width:3px;border-radius:3px;background:var(--base);outline:1px solid var(--ink)}
+.fader.fixed{cursor:default}
+.fader input{opacity:0;padding:0}
+.fader input.explore{pointer-events:auto}
+.fader:focus-within{outline:3px solid var(--hue-ink);outline-offset:3px}
+.audio-buttons,.observed-mics{display:flex;gap:var(--gap);min-width:0}
+.observed-mics{flex:1}
+.mic,.other-mic,.observer,.capture{color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;border-radius:calc(var(--grid-mic-radius) * var(--u));padding:0}
+.mic,.other-mic,.observer{flex-direction:column;min-width:0;text-align:center;flex:1 1 0}
+.other-mic,.observer,.mic:disabled,.capture:disabled{background:none;color:var(--ink-2)}
+.mic-name{display:grid;gap:2px;line-height:1.1}
+.mic-name strong{font-size:var(--body)}
+.mic-title{min-width:0;display:flex;gap:5px;align-items:center;justify-content:center}
+.rail .mic-title .mark{width:10px;height:10px}
+.mic-name>span{font-size:var(--small)}
+.audio-buttons .icon{width:31px;height:31px}
+.capture .icon{width:40px;height:40px}
+.audio-buttons [data-status=live]{color:var(--bad)}
+
+.rail .capture{border-radius:calc(var(--grid-capture-radius) * var(--u));font-size:var(--name);font-weight:600;gap:12px}
+@supports(corner-shape:superellipse(1.45)){.flat .mic,.flat .capture{corner-shape:superellipse(1.45)}}
+
+/* 같은 컴퓨터는 머리 한 줄을 공유한다. 다른 두 대는 시계마다 이름과 표식을 붙인다. */
+.output-clocks{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;container-type:inline-size}
+.output-clocks .metric-head{font-size:clamp(15px,var(--body),19px)}
+.more-jobs{margin-left:auto;font-weight:600;color:var(--ink-2)}
+.output-clock{display:flex;align-items:center;gap:7px;font-size:clamp(15px,min(var(--body),6.6cqi),19px);line-height:1.06;white-space:nowrap}
+.output-clock .icon{width:24px;height:24px;color:var(--bad);flex:none}
+.output-clock>strong{margin-left:auto;letter-spacing:-.045em;font-size:clamp(24px,15cqi,44px);font-variant-numeric:tabular-nums;line-height:1}
+.output-clock.hours>strong{font-size:clamp(18px,11cqi,34px)}
+.dual .output-clock>strong{font-size:clamp(21px,10.5cqi,32px)}
+.clock-state:empty{display:none}
+.output-clock:not([data-status=running]) .clock-kind{display:none}
+.output-clock[data-status=failed]{color:var(--bad)}
+.output-clock[data-status=reconnecting],.output-clock[data-status=reconnecting] .icon{color:var(--warn)}
+.output-clock:is([data-status=cancelled],[data-status=done],[data-status=stale],[data-status=queued],[data-status=paused]) .icon{color:var(--ink-2)}
+/* 이름은 통째로 들어갈 때만 보인다. 자리가 모자라면 둘째 줄로 밀려 가려지고 표식만 남는다. */
+.clock-host{display:flex;flex-wrap:wrap;gap:0 var(--host-gap,5px);align-items:center;height:1lh;line-height:1.3;overflow:hidden}
+.clock-host::before{content:'';height:1lh;margin-right:calc(-1 * var(--host-gap,5px))}
+.separate .clock-kind,.separate .metric-head .icon{display:none}
+/* 두 줄은 한 표다. 표식, 아이콘, 상태, 시간이 저마다 세로로 맞고 이름도 함께 보이거나 함께 가려진다. */
+.separate{grid-template-columns:minmax(12px,1fr) auto auto auto;column-gap:0}
+.separate>*{grid-column:1/-1}
+.separate .output-clock{display:grid;grid-template-columns:subgrid;gap:0}
+.separate .output-clock>.icon{grid-column:2;margin-left:6px}
+.separate .clock-state{grid-column:3;margin-left:6px}
+.separate .output-clock>strong{grid-column:4;margin-left:7px;justify-self:end}
+.separate .output-clock>strong,.hours:lang(en)>strong{font-size:clamp(17px,9cqi,29px)}
+@container (max-width:245px){
+  .output-clock{font-size:15px;gap:4px}
+  .clock-state{letter-spacing:-.03em}
+  .output-clock .icon{width:20px;height:20px}
+  .separate .output-clock>.icon{margin-left:3px}
+  .separate :is(.clock-state,.output-clock>strong){margin-left:4px}
+  .hours:lang(en)>strong,.separate .hours>strong{font-size:clamp(16px,8.5cqi,24px)}
+}
+@media(max-height:725px) and (orientation:landscape){
+  .output-clocks{gap:2px}
+  .output-clocks .metric-head{font-size:15px}
+}
+
+/* 공통 위젯과 같은 열을 사용한다. 재생 단추는 상태가 바뀌어도 움직이지 않는다. */
+.rail .context-panel,.rail .summary,.rail .mix-card,.now-playing{min-width:0;min-height:0}
+.rail .context-panel{container-type:inline-size}
+.rail .now-playing,.rail .mix-card,.rail .summary{height:100%;width:100%;border-radius:22px;background:none;display:flex;text-align:start;padding:0 var(--rail-in)}
+.rail .now-playing,.rail .mix-card{flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:3px}
+.now-playing .service,.mix-card> .row:first-child{font-weight:650;font-size:var(--sub);color:var(--hue-ink)}
+.now-playing strong,.now-playing .artist,.mix-card .row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-playing strong{font-size:min(var(--name),8.4cqi);line-height:1.13;letter-spacing:-.025em}
+@media (min-height:740px) {
+  .now-playing strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+}
+.now-playing .artist,.mix-card .row,.summary span{font-size:var(--sub);color:var(--ink-2)}
+.now-playing :is(.artist,strong):empty,.summary span:empty{display:none}
+.transport{display:grid;grid-template-columns:1fr 1.32fr 1fr;gap:10px;min-height:48px;height:36%;max-height:76px}
+.rail .transport button{min-width:0;min-height:48px;padding:0;border-radius:100px;color:var(--ink)}
+.rail .transport button:disabled{opacity:.42}
+.rail .transport button .icon{width:min(32px,12cqi);height:min(32px,12cqi)}
+.rail .transport button:nth-child(2){color:var(--hue-ink)}
+.rail .summary{align-items:center;justify-content:space-between;font-size:var(--body);container-type:inline-size}
+.rail .summary,.rail .mix-card{padding-inline:clamp(14px,1.45vw,24px)}
+.summary>div{min-width:0;display:grid;gap:5px}
+.summary span{white-space:nowrap;font-size:min(var(--sub),7.45cqi);font-variant-numeric:tabular-nums}
+.rail .summary .icon,.mix-card .icon{width:18px;height:18px;color:var(--ink-2)}
+.rail .mix-item .row{justify-content:space-between;flex-wrap:nowrap}
+.mix-item .row>span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.mix-line{margin-top:6px;height:6px;background:var(--fill);border-radius:6px;overflow:hidden}
+.mix-line span{display:block;width:var(--level);height:100%;border-radius:inherit;background:var(--hue-ink)}
+.deck .rail.wide-chart .metrics{grid-row:span 2}
+.rail:has(.run-dock:not([hidden]))>.context-panel{display:none}
+@media (orientation:portrait),(max-width:959px){
+  .deck .stage .rail :is(.context-panel,.metrics){grid-area:1/1/3/2}
+  .deck .stage .rail.wide-chart .metrics{grid-area:1/1/4/2}
+  .rail .summary{grid-area:3/1}
+}
+@media(max-width:670px){
+  .rail .context-panel{height:200px}
+  .rail .summary{min-height:86px}
+}

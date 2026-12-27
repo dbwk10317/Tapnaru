@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 밝고 어두움은 기기나 사용자가 고른 대로 안드로이드가 정한다. 시작 화면도 그것을 따른다. -->
+<resources>
+    <style name="Deck" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowSplashScreenBackground">@color/ground</item>
+    </style>
+</resources>

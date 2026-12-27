@@ -1,0 +1,19 @@
+schema_version = "1.0.0"
+
+id = "deck_link"
+version = "1.0.0"
+name = "Deck Link"
+tagline = "Run tablet buttons right inside Blender"
+maintainer = "Deck"
+type = "add-on"
+tags = ["System", "User Interface"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+platforms = ["windows-x64", "windows-arm64", "macos-arm64", "macos-x64"]
+
+[permissions]
+network = "Talk to the Deck program on this computer only"
+files = "Read where that program is listening"
+
+[build]
+paths = ["__init__.py", "acts.py", "render.py", "wire.py", "LICENSE"]

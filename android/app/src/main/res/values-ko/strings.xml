@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_title">Android System WebView를 업데이트해 주세요</string>
+    <string name="old_body">이 화면은 Android System WebView로 그리는데, 이 태블릿에 있는 버전이 너무 오래되었습니다.\n업데이트한 뒤 앱을 다시 열어 주세요.</string>
+    <string name="old_open">업데이트 페이지 열기</string>
+</resources>

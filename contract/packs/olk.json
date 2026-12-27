@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "olk",
+  "version": "1.0.0",
+  "name": { "ko": "Outlook(새 버전)", "en": "Outlook (new)" },
+  "match": { "windows": ["olk.exe"], "macos": [] },
+  "support": "template",
+  "palette": "blue",
+  "checked": { "windows": "Outlook for Windows", "macos": null },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "find":       { "win": "Ctrl+E" },
+    "redo":       null,
+    "open":       null,
+    "pastePlain": null
+  },
+  "modes": []
+}

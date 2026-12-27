@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "terminal",
+  "version": "1.0.0",
+  "name": { "ko": "터미널", "en": "Terminal" },
+  "match": { "windows": ["windowsterminal.exe"], "macos": ["com.apple.Terminal"] },
+  "support": "template",
+  "palette": "silver",
+  "checked": { "windows": "Windows Terminal 1.23", "macos": "macOS 27" },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "copy":       { "win": "Ctrl+Insert" },
+    "paste":      { "win": "Shift+Insert" },
+    "selectAll":  { "win": "Ctrl+Shift+A" },
+    "find":       { "win": "Ctrl+Shift+F" },
+    "new":        { "win": "Ctrl+Shift+T", "mac": "Cmd+T" },
+    "cut":        null,
+    "undo":       null,
+    "redo":       null,
+    "open":       null,
+    "save":       null,
+    "pastePlain": null
+  },
+  "modes": []
+}

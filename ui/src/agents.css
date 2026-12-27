@@ -1,0 +1,46 @@
+/* 한 자리에서 세 값을 읽을 수 있도록 기준선을 고정한다. 숫자·눈금·시각 순서다. */
+.keys .agent-face{
+  --inset:calc(22 * var(--u));--copy:clamp(15px,var(--sub),calc(19 * var(--u)));
+  display:grid;grid-template-rows:16% 36% 12% 23% 13%;align-items:center;
+  padding:calc(19 * var(--u)) var(--inset) calc(24 * var(--u));text-align:left;
+  font-size:var(--copy);letter-spacing:-.01em;line-height:1.14;
+}
+.agent-top{display:flex;align-items:center;justify-content:space-between}
+.agent-top>.icon{display:none;width:var(--name);height:var(--name);max-height:23px}
+.agent-face[data-level=near] .agent-top>.icon{display:block}
+.agent-name{font-size:clamp(17px,var(--name),calc(26 * var(--u)));font-weight:600}
+.agent-reading{display:flex;align-items:baseline;line-height:1;letter-spacing:-.04em;font-size:min(var(--number),calc(49 * var(--u)));font-weight:600}
+.agent-unit{font-size:calc(28 * var(--u));margin-left:.08em;font-weight:500}
+.agent-gauge{display:block;height:max(6px,calc(8 * var(--u)));background:color-mix(in srgb,currentColor 20%,transparent);border-radius:20px}
+.agent-gauge>span{display:block;background:currentColor;border-radius:inherit;height:100%;position:relative}
+.agent-cycle{font-weight:500;text-wrap:balance;word-break:keep-all}
+.agent-other{display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:400;color:var(--detail)}
+.agent-other>span:empty{display:none}
+.agent-face.old :is(.agent-reading,.agent-gauge,.agent-cycle){color:var(--ink-2)}
+.agent-face.old .agent-other{font-size:clamp(15px,calc(17 * var(--u)),var(--copy))}
+.agent-face.old .agent-age{color:var(--ink);font-weight:600}
+.agent-face:is([data-level=near],[data-level=full]) .agent-gauge>span{color:var(--warn)}
+.agent-face[data-level=full] .agent-reading{font-size:min(var(--number),calc(45 * var(--u)));white-space:nowrap}
+.agent-face[data-level=full] .agent-unit{font-size:clamp(15px,calc(17 * var(--u)),var(--sub));font-weight:500;letter-spacing:-.03em}
+html:lang(en) .agent-face[data-level=full] .agent-reading{font-size:calc(41 * var(--u))}
+html:lang(en) .agent-face[data-level=full] .agent-unit{order:-1;margin:0 .35em 0 0}
+.agent-face[data-level=unknown] .agent-reading,.agent-face[data-level=full] .agent-reading:has(.agent-unit:empty){font-size:clamp(17px,var(--name),calc(24 * var(--u)));letter-spacing:-.02em;line-height:1.23}
+.agent-face[data-level=unknown] .agent-gauge{visibility:hidden}
+.agent-list .agent-heading{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;padding:4px 18px 0}
+.agent-list .agent-heading h3{font-size:var(--name);color:var(--ink);padding:0}
+.agent-list .line{display:grid;grid-template-columns:1fr 4em 1.5fr 1.2fr;gap:12px}
+.agent-list .line strong{text-align:end;font-size:var(--name)}
+.agent-list .agent-reset{text-align:end}
+.agent-list .at-limit strong{color:var(--warn)}
+.agent-list .line .note{text-align:end}
+@media (max-width:1100px),(max-height:710px){
+  .keys .agent-face{--inset:calc(17 * var(--u));padding-block:calc(14 * var(--u)) calc(18 * var(--u));grid-template-rows:16% 33% 10% 27% 14%}
+}
+@media (max-width:959px),(orientation:portrait){
+  .agent-list .line{grid-template-columns:1fr auto;gap:4px 12px}
+  .agent-list .agent-reset{text-align:start;font-size:var(--small)}
+}
+@media (forced-colors:active){
+  .agent-gauge{outline:1px solid ButtonText}
+  .agent-gauge>span{forced-color-adjust:none;background:ButtonText}
+}

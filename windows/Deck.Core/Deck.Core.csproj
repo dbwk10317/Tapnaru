@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 운영체제와 무관한 판단. 기준은 android/host의 Kotlin 구현이고 contract/vectors로 같음을 확인한다. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../contract/packs.json" LogicalName="packs.json" />
+    <EmbeddedResource Include="../../contract/packs/*.json" LogicalName="packs/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../contract/keys.json" LogicalName="keys.json" />
+    <EmbeddedResource Include="../../contract/reasons.json" LogicalName="reasons.json" />
+    <EmbeddedResource Include="../../contract/agents.json" LogicalName="agents.json" />
+    <EmbeddedResource Include="../../contract/host-text.json" LogicalName="host-text.json" />
+    <InternalsVisibleTo Include="Deck" />
+    <InternalsVisibleTo Include="Deck.Lab" />
+    <InternalsVisibleTo Include="Deck.Tests" />
+  </ItemGroup>
+</Project>

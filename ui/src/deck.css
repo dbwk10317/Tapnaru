@@ -1,0 +1,45 @@
+@import "./header.css";
+@import "./board.css";
+@import "./rail.css";
+@import "./sheets.css";
+
+/* 태블릿의 글자 배율은 태블릿 안의 rem 길이에만 적용한다. */
+:root{font-size:var(--body)}
+/* 웹 엔진에는 어떤 손짓도 맡기지 않는다. 넘치는 상자를 미는 일은 flow.ts가 하고, 까닭도 거기에 있다. */
+:root,:root *{touch-action:none}
+.deck{
+  --left:max(env(safe-area-inset-left),var(--inset-left,0px));
+  --right:max(env(safe-area-inset-right),var(--inset-right,0px));
+  --safe-top:max(env(safe-area-inset-top),var(--inset-top,0px));
+  --safe-bottom:max(env(safe-area-inset-bottom),var(--inset-bottom,0px));
+  --u:min((100dvw - var(--left) - var(--right))/var(--grid-width),(100dvh - var(--safe-top) - var(--safe-bottom))/var(--grid-height));
+  --gap:calc(var(--grid-gap) * var(--u));--round:calc(var(--grid-radius) * var(--u));--key:calc(var(--grid-key) * var(--u));--rail:calc(var(--grid-rail) * var(--u));
+  --sheet-round:calc(var(--grid-sheet-radius) * var(--u));
+  --glyph:calc(72 * var(--u) / var(--scale));
+  display:grid;height:100%;width:100%;position:relative;
+  grid-template:max(48px,var(--grid-head) * var(--u)) calc(var(--grid-stage) * var(--u))/calc(var(--grid-board) * var(--u)) var(--rail);
+  gap:calc(var(--grid-head-gap) * var(--u)) var(--gap);place-content:center;
+  padding:var(--safe-top) var(--right) calc(var(--safe-bottom) + var(--grid-offset) * var(--u)) var(--left);
+}
+.viewport{grid-area:2/1/3/-1;min-height:0;min-width:0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:var(--gap);height:100%}
+.bottom{display:none}
+.editing .bottom{grid-area:2/2;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding:18px;z-index:1}
+.editing .rail{display:none}
+.editing .keys .cap{cursor:grab}
+
+.editing .vacant .key-face{visibility:visible}
+.deck.editing .cap::after{inset:8% auto auto 8%;width:16px;height:16px;border:3px solid var(--ink-2);background:none;border-radius:50%;opacity:1}
+.deck.editing .cap.vacant::after{display:none}
+.editing .cap:not(.vacant) .chord{display:block}
+.editing .bottom .row{gap:12px}
+.editing .bottom .row button{background:var(--fill);width:auto;flex:1}
+.editing .bottom .row button:disabled{background:none}
+.editing .bottom .safety{font-weight:600;color:var(--warn)}
+.editing .bottom{padding:14px 6px 4px;gap:14px}
+.editing .bottom .note{color:var(--ink-2);margin:0 0 12px}
+.open.editing .bottom{visibility:hidden}
+.open.editing .selected::after{background:var(--hue-ink);border:0}
+.editing .selected,.editing .drop{outline:4px solid var(--hue-ink);outline-offset:-4px}
+
+.deck.setting-up{grid-template-columns:minmax(0,1fr);padding:var(--safe-top) var(--right) var(--safe-bottom) var(--left)}

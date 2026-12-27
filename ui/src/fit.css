@@ -1,0 +1,307 @@
+/* 머리띠에서 길어질 수 있는 부분만 따로 흐른다. 키가 밀려나지 않는다. */
+.top{grid-template-rows:minmax(0,1fr);--host-space:max(218px,var(--key));--tool-space:max(277px,var(--rail))}
+.deck .top{grid-template-columns:var(--host-space) minmax(0,1fr) var(--tool-space)}
+.top:has(.exit-demo){--tool-space:340px}
+.top:has(.aliases){--host-space:max(294px,var(--key))}
+.app-header{height:100%;min-height:48px;container-type:inline-size}
+.app-id,.lock-reason{flex-shrink:0;white-space:nowrap}
+.app-header .app-id{padding-left:2px}
+.app-header .home-mark{flex:none}
+.app-header .tool:focus,.keyboard .app-header button:focus,.keyboard .rail :focus,.keyboard .bottom button:focus{outline-offset:-3px}
+.app-header .navigation{min-width:0}
+@media (min-width:671px){
+  /* 단추가 아닌 모드 이름의 여백부터 줄인다. 그래도 좁으면 앱 그림 옆의 중복 이름만 걷는다. */
+  @container (max-width:650px){
+    .readings .mode-name{padding-inline:6px}
+  }
+  @container (max-width:416px){
+    .app-context:has(+.navigation:not([hidden]) .tabs:not(:empty)) .app-id:has(.badge) .app-title:not(:has(.flag)){
+      position:absolute;clip-path:inset(50%);pointer-events:none;max-width:100%
+    }
+    .app-context:has(+.navigation:not([hidden]) .tabs:not(:empty)) .app-id:has(.badge){margin:0;padding:0}
+  }
+}
+.ports .host-label{max-height:40px;overflow:auto;scrollbar-width:none}
+.ports .host{min-width:0}
+.aliases .host{padding-inline:6px}
+.aliases .host-label{line-height:1.12}
+.aliases .host-label strong{font-size:var(--small)}
+.aliases .host-label strong,.aliases .control{overflow-wrap:anywhere}
+.keys.unknown-app .cap:not(.agent) .key-face{visibility:hidden}
+.app-header .lock-reason{padding-inline:4px;white-space:normal;min-width:125px;flex-shrink:1;font-size:clamp(15px,var(--body),19px);text-wrap:balance;line-height:1.15}
+.top:has(.toast:not([hidden]),.notice:not(:empty)) .lock-reason{visibility:hidden}
+.app-header:has(.lock-reason.partial) .navigation{order:1}
+.app-header .lock-reason.partial{font-size:var(--small);max-width:15em;line-height:1.18}
+@container (width < 610px){.app-header .lock-reason.partial{display:none}}
+.control:not(.sr){line-height:1}
+.job-text .row,.metric-head{line-height:1.08}
+.rail .metric-head strong,.job-text strong,.mic-name strong{min-width:0;overflow:auto;scrollbar-width:none;white-space:nowrap;max-width:100%}
+.mic-name{max-width:94%}
+.metric-head .range-label,.metric-head .stale-time:not(:empty),.metric-head>b,.meter>*{white-space:nowrap}
+.output-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.15}
+.output-name.lengthy,.output.is-muted .output-name,.output.has-details .output-name{font-size:var(--small)}
+.output-name.lengthy{word-break:normal}
+.muted{line-height:1}
+.sound:has(.is-muted) .lengthy{-webkit-line-clamp:1}
+.sound:has(.output.has-details){gap:4px}
+.sound:has(.output.has-details) .fader{margin-top:4px}
+.sound:has(.output.has-details) .output-reason{font-size:var(--small)}
+.output-reason{line-height:1.15;text-wrap:balance}
+.output-routes{gap:8px}
+.output-routes>.line+.line::before{display:none}
+.output-routes .line{border-radius:20px}
+.rail:has(.output.has-details),.rail:has(.output-name.lengthy),:is(.medium,.large) .rail{
+  grid-template-rows:minmax(0,1.65fr) minmax(0,1.05fr) auto minmax(88px,1fr) minmax(56px,.84fr)
+}
+.rail:has(.output.has-details,.output-name.lengthy) .metrics{grid-row:span 1}
+.rail:has(.output.has-details,.output-name.lengthy) .graph{min-height:12px;flex-shrink:1}
+
+:is(.medium,.large) .top{--body:calc(15px * var(--scale));--host-space:max(var(--key),calc(199px * var(--scale)));--tool-space:max(292px,var(--rail))}
+:is(.medium,.large) .top:has(.exit-demo){--tool-space:356px}
+:is(.medium,.large) .top:has(.aliases){--host-space:max(310px,var(--key))}
+:is(.medium,.large) .app-header{padding-left:0;gap:8px}
+:is(.medium,.large) .tabs>:is(button,span){padding-inline:8px}
+:is(.medium,.large) .app-title h1{font-size:var(--body)}
+:is(.medium,.large) .target .host-label:has(.control:not(.sr)){line-height:1}
+:is(.medium,.large) .target .host-label:has(.control:not(.sr)) strong,
+:is(.medium,.large) .control:not(.sr){font-size:clamp(15px,var(--small),19px)}
+:is(.medium,.large) .ports{flex:1 1 auto}
+:is(.medium,.large) .rail{--body:calc(15.5px * var(--scale));--sub:calc(15px * var(--scale));--rail-in:10px}
+:is(.medium,.large) .rail .metric-bottom{gap:4px}
+:is(.medium,.large) .rail .job{gap:5px 4px}
+:is(.medium,.large) .rail .graph{min-height:12px;flex-shrink:1}
+:is(.medium,.large) .mic-name{max-width:100%}
+.large .mic-title:not([hidden]) + span .mic-word{display:none}
+.large .rail .mic-name span{line-height:1}
+.large .rail .mic-name strong{max-width:100%}
+.large .rail .volume-readout{font-size:var(--name)}
+.large .rail .mute{padding-inline:10px;font-size:var(--small)}
+:is(.medium,.large) .rail .fader,.rail:has(.output.has-details,.output-name.lengthy) .fader{height:calc(86 * var(--u))}
+.rail .sound:has(.has-details) .fader{height:calc(72 * var(--u))}
+.large .rail .sound:has(.has-details) .fader{height:calc(62 * var(--u))}
+.large .rail .meter strong{font-size:calc(38px * var(--scale))}
+.large .rail .metric-name,.large .rail .unit{font-size:var(--body)}
+.large .rail .metric-name{margin-right:5px}
+.large .rail .job-text .row{gap:6px}
+.large .rail .job-text{gap:2px}
+.large .rail .job-title{line-height:1.1}
+/* 이름은 비율 밑까지 쓴다. 긴 프로그램 이름도 한 줄에 들어간다. */
+.large .rail .job-text{display:contents}
+.large .rail .percent-readout{grid-area:1/2;font-size:var(--name)}
+.large .rail .job-title{grid-column:1/-1}
+.large .rail .job-detail{font-size:calc(15px * min(var(--scale),1.2))}
+.large .label{margin-top:calc(.036 * var(--key));line-height:1.1}
+.large .detail{margin-top:3px;font-size:var(--small);line-height:1.1}
+.large .key-art{margin-top:calc(var(--key) * .36 - var(--glyph) / 2)}
+.large .cap:not(.vacant) .chord{top:5%;right:9%}
+.large .key-face{padding-inline:4%}
+:is(.medium,.large) .cap{--shift:2.5%}
+.large .key-face.long-reason .detail{font-size:calc(15px * min(var(--scale),1.2))}
+.large .key-face.long-reason{padding-inline:3%}
+.large .sheet .line{padding-inline:14px}
+.large .preferences .segments{font-size:var(--small)}
+.large .preferences .segments>button{padding-inline:10px}
+.large .gate{padding:16px}
+.large .evidence>.stack{gap:8px}
+.large .gate>.stack{gap:10px}
+.large .gate .note{font-size:var(--small)}
+.large .gate .gate-glyph{width:44px;height:44px}
+.large .gate .pair{font-size:var(--small)}
+@media (max-width:1200px),(max-height:750px){
+  .cap{--shift:4.5%}
+  .key-face{--glyph:calc(72 * var(--u) / var(--scale))}
+  .key-art{margin-top:calc(var(--key) * .37 - var(--glyph) / 2)}
+  .label{margin-top:calc(.04 * var(--key));line-height:1.1}
+  .detail{line-height:1.14;margin-top:4px}
+}
+@media (max-width:1170px),(max-height:730px){
+  .deck{--name:calc(17px * var(--scale));--body:calc(15.5px * var(--scale))}
+  .deck .app-header{padding:0}
+  .app-header .tabs button,.app-header .mode-name{padding-inline:6px}
+  .app-header .app-id{gap:5px;margin:0}
+  .app-header .badge{width:30px;height:30px}
+  .ports .host{gap:4px}
+  .ports .mark{width:10px;height:10px}
+  .rail{--rail-in:8px}
+  .deck .rail{grid-template-rows:minmax(0,1.85fr) minmax(0,1fr) auto minmax(82px,1fr) minmax(54px,.83fr)}
+  .deck .rail .metrics{grid-row:span 1;gap:2px}
+  .rail .graph{min-height:10px;flex-shrink:1}
+  .deck .rail .job{gap:clamp(2px,calc(2px + (100dvh - 600px) * .05),4px) 4px}
+  .rail .job-detail{gap:2px}
+  .rail .job-text .row{gap:5px}
+  .rail .job-text{display:contents}
+  .rail .percent-readout{grid-area:1/2;font-size:var(--name);line-height:1}
+  .rail .job-title{grid-column:1/-1;line-height:1.1}
+  .sound-row{padding-right:2px}
+  .deck .rail .sound .fader{height:calc(94 * var(--u))}
+  .large .deck .rail .sound .fader,.deck .rail .sound:has(.has-details) .fader{height:calc(74 * var(--u))}
+  .large .deck .rail .sound:has(.has-details) .fader{height:48px}
+  .deck .rail .sound .fader .bar{height:100%}
+  .deck .rail .mute{padding-inline:10px}
+  .rail .volume-readout>.icon{width:32px;height:32px}
+  .mic,.observer,.other-mic{gap:4px}
+  .audio-buttons .icon{width:24px;height:24px}
+  .rail .metric-bottom,.rail .job-detail{line-height:1.1}
+  .rail .metric-head{--host-gap:5px;gap:5px}
+  .rail .metric-head .icon,.job .row .icon{margin-left:-3px}
+  .large .rail .meter strong{font-size:var(--title)}
+  :is(.medium,.large) .deck .rail{--rail-in:5px;--small:calc(15px * min(var(--scale),1.16));--body:calc(15px * min(var(--scale),1.28))}
+  :is(.medium,.large) .rail .metric-head{--host-gap:4px;gap:4px}
+  .large .deck .rail .metric-bottom,:is(.medium,.large) .deck .rail .job-detail{font-size:15.5px}
+  .large .deck .rail .range-label,.large .deck .rail .stale-time{font-size:var(--small)}
+  .large .deck .rail .percent-readout{font-size:var(--name)}
+  .large .deck .key-face{--glyph:calc(72 * var(--u) / var(--scale))}
+  .large .deck .key-art{margin-top:calc(var(--key) * .335 - var(--glyph) / 2)}
+  .large .deck .key-face.long-reason .detail{font-size:15.5px}
+  .large .deck .key-face .detail{font-size:calc(15px * min(var(--scale),1.2))}
+  .large .deck :is(.detail,.label){line-height:1.08}
+  .large .deck .chord{font-size:calc(15px * min(var(--scale),1.2))}
+  .sheet .line{gap:8px}
+}
+@media (orientation:portrait),(max-width:959px){
+  .deck:not(.setting-up){
+    --margin:max(12px,2vw);--gap:12px;
+    --board:calc(100dvw - var(--left) - var(--right) - 2 * var(--margin));
+    --key:calc((var(--board) - 3 * var(--gap)) / 4);--u:calc(var(--key) / var(--grid-key));
+    padding-inline:calc(var(--left) + var(--margin)) calc(var(--right) + var(--margin));
+    padding-bottom:calc(var(--safe-bottom) + var(--margin));
+    grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:13px var(--gap);
+    /* 그늘 5px을 뺀 뒤에도 스크롤 중 서로 다른 조작의 접촉 간격은 8px. */
+    padding-top:calc(var(--safe-top) + var(--margin) + var(--gap) - 13px);
+  }
+  .deck:not(.setting-up) .top{grid-template: auto auto / minmax(0,1fr) auto;gap:8px 12px}
+  .top .tools{grid-area:1/2;min-width:280px}
+  .ports{max-width:380px}
+  .app-header{grid-area:2/1/3/-1;height:auto}
+  /* 첫 줄과 양 끝의 유리 그늘까지 보인다. 키의 시작 좌표와 스크롤 범위는 그대로 둔다. */
+  .deck .viewport{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;margin:-5px;padding:5px;scroll-padding:5px}
+  .deck .stage{height:auto;display:flex;flex-direction:column;gap:18px}
+  .keys{grid-auto-rows:var(--key);grid-template-rows:repeat(3,var(--key))}
+  .deck .stage .rail{display:grid;grid-template:repeat(3,minmax(106px,auto))/repeat(2,minmax(0,1fr));gap:12px 24px}
+  .deck .stage .rail .metrics{grid-area:1/1/3/2}
+  .rail .job-button{grid-area:3/1}
+  .deck .stage .rail .sound{grid-area:1/2}
+  .rail .audio-buttons{grid-area:2/2}
+  .rail .capture{grid-area:3/2}
+  .deck .stage .rail .graph{height:64px}
+  .deck .stage .rail .sound .fader{height:80px}
+  .deck .stage .rail .volume-readout{padding-inline:20px}
+  .deck .stage .rail .comparison .graph{height:52px}
+  .deck.open:not(.setting-up) .viewport,.deck.open .bottom,.deck.editing .stage .rail{display:none}
+  .deck .sheet:not([data-page=setup]),.deck .departure{grid-area:2/1;width:100%}
+  .deck.editing:not(.open){grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:calc(var(--safe-bottom) + var(--margin) + var(--gap) - 13px)}
+  .deck.editing .bottom{grid-area:3/1;flex-direction:row;flex-wrap:wrap;align-items:center;padding:0;gap:8px;max-height:30dvh}
+  .bottom .row{min-width:112px}
+  .bottom .note{display:none}
+  .notice,.toast{right:var(--page-room,0px);max-width:calc(100% - var(--page-room,0px));top:56px}
+  .gate{position:relative;min-height:calc(3 * var(--key) + 2 * var(--gap))}
+  .covered .keys{position:absolute;inset:0;pointer-events:none}
+  .app-header .app-id{padding-inline-start:8px}
+  .large .deck .key-face:not(.long-reason) .detail{font-size:var(--body)}
+}
+@media (max-width:670px){
+  .deck:not(.setting-up){--key:calc((var(--board) - var(--gap)) / 2);--gap:10px;--u:min(1px,var(--key) / var(--grid-key))}
+  .deck:not(.setting-up) .top{grid-template:auto auto auto / minmax(0,1fr);gap:8px}
+  .top .tools{grid-area:2/1;width:100%;justify-content:space-between}
+  .top .tools .demo{flex:0 1 auto;margin-right:auto}
+  .top .app-header{grid-area:3/1;flex-wrap:wrap;gap:8px;min-width:0}
+  .app-header .app-id{flex-shrink:1;white-space:normal;flex:1;min-width:90px}
+  .app-header .app-id .flag{font-size:var(--small)}
+  .top .app-header .app-context{width:100%}
+  .app-header .navigation{width:100%;min-height:48px;justify-content:flex-end;gap:8px}
+  .app-header .mode-window{margin-inline:auto}
+  .app-header .navigation:has(.tabs:empty,.tabs[hidden]):has(.pages button[hidden]){display:none}
+  .app-header .lock-reason{white-space:normal;justify-content:center;width:100%}
+  .top .target{justify-content:center}
+  .top .ports{max-width:none}
+  .keys{grid-template:repeat(6,minmax(var(--key),auto))/repeat(2,minmax(0,1fr))}
+  .deck .stage .rail{display:flex;flex-direction:column;gap:14px}
+  .deck .rail .metrics{min-height:180px;gap:8px}
+  .deck .rail .job-button{min-height:104px}
+  .deck .rail :is(.capture,.audio-buttons){min-height:92px}
+  .sheet,.gate,.departure{padding:10px;gap:8px}
+  .sheet-header{padding-left:6px}
+  .sheet-body{padding:5px}
+  .sheet-body .line{padding-inline:12px}
+  .sheet-body .line .grow{flex-basis:5rem}
+  .sheet-body .segments{font-size:var(--small);flex-wrap:wrap;border-radius:22px}
+  .sheet-body .segments>button{padding-inline:8px}
+  .sheet-body .line>input,.sheet-body .line>select{max-width:100%;width:100%;flex-basis:100%}
+  .sheet-body .line>.spacer{display:none}
+  .sheet .versions,.observations,.evidence{grid-template-columns:minmax(0,1fr)}
+  .sheet .draft-view{padding:12px}
+  .evidence>.stack{padding:14px}
+  .notice,.toast{top:112px;width:100%}
+  .top:not(:has(>.run-dock:not([hidden]))):has(.notice:not(:empty),.toast:not([hidden])) .navigation{visibility:hidden}
+  .top:not(:has(>.run-dock:not([hidden]))) :is(.notice,.toast){top:0;right:0;max-width:100%;grid-area:3/1}
+  .top:has(.tabs:not(:empty)) :is(.notice,.toast) .grow{max-height:5lh}
+  .gate{min-height:380px}
+  .gate h2,.sheet-header h2{font-size:var(--name)}
+  .gate .row{gap:8px}
+  .gate .confirmation{flex-wrap:wrap}
+  .app-catalog .line .grow{flex-basis:6rem}
+  .app-catalog .line>.badge{width:34px;height:34px}
+}
+@media (max-height:550px) and (orientation:landscape){
+  .deck.open:not(.setting-up){display:block;padding:8px;--u:.8px}
+  .deck.open :is(.top,.viewport,.bottom){display:none}
+  .deck.open .sheet:not([data-page=setup]){height:100%;width:100%;padding:10px}
+}
+
+@media (orientation:landscape) and (min-width:960px) and (max-width:1180px){
+  .large .deck .top{--body:calc(15px * min(var(--scale),1.2));--host-space:238px;--tool-space:280px}
+  .large .deck .top:has(.exit-demo){--tool-space:336px}
+  .large .top .control:not(.sr),.large .tools .demo{font-size:var(--body)}
+  .large .top .app-actions button:not(.tool){font-size:var(--body);padding-inline:8px}
+  .large .top .crossing strong{font-size:var(--body)}
+  .large .deck .bottom{gap:9px;padding-block:8px}
+  .large .deck .bottom h2{font-size:var(--name)}
+  .large .deck .bottom .note{font-size:var(--body);line-height:1.25}
+  .large .top .app-id .flag{font-size:var(--body)}
+  .app-header .app-title h1{white-space:normal;max-width:132px}
+  .top .app-header .home-mark{width:30px}
+  .top .app-header .tabs button{padding-inline:8px}
+  .top .app-header .tabs{gap:8px}
+  .deck .top:has(.aliases){--host-space:278px}
+}
+@media (orientation:landscape) and (min-width:1181px){
+  .large .metric-bottom{font-size:calc(15px * min(var(--scale),1.27))}
+}
+@media (max-width:670px){
+  .top .tools .demo{font-size:var(--body)}
+  .top .target .host-label strong,.top .target .control:not(.sr){font-size:clamp(15px,var(--body),18px)}
+}
+
+/* 사용자 이름은 24자까지 온다. 긴 이름 한 개 때문에 서로 다른 줄에서 기호가 흔들리지 않게 한다. */
+.deck .keys.roomy .key-art{--glyph:calc(48 * var(--u));margin-top:calc(51 * var(--u))}
+.deck .keys.roomy .label{margin-top:calc(9 * var(--u));line-height:1.08}
+.deck .keys.roomy .extended{padding-inline:4%}
+.deck .keys.roomy .extended .label{font-size:clamp(15px,calc(var(--key) / 13.25),var(--name));word-break:normal;overflow-wrap:anywhere}
+.deck .keys.roomy .extended .detail{font-size:15px;line-height:1.05;margin-top:3px}
+.deck .keys.roomy .extended .chord{inset:5% 7% auto;font-size:15px;line-height:1.05;white-space:normal;text-align:right}
+@media (max-width:370px){
+  .top .target .host-label strong,.top .target .control:not(.sr){font-size:15px}
+  .deck .keys.roomy .key-art{--glyph:calc(32 * var(--u));margin-top:calc(62 * var(--u))}
+  .deck .keys.roomy .extended .chord{inset:3% 4% auto}
+}
+
+@media (min-width:960px) and (max-width:1024px) and (orientation:landscape){
+}
+@media (min-width:960px) and (orientation:landscape){
+  .deck:not(.setting-up) .top:not(:has(.tools .demo,.exit-demo)){--tool-space:216px}
+}
+
+/* 작은 창에서는 사진이 없을 때도 상태 표식과 기호 사이를 띄운다. */
+@media (max-width:1200px),(max-height:750px){
+  .deck .keys :is(.scene,.output-on,.powered) .key-face:not([data-view]) .key-art{
+    margin-top:max(46px,calc(var(--key) * .37 - var(--glyph) / 2))
+  }
+}
+@media (max-width:370px),(min-width:671px) and (max-width:735px){
+  .deck .keys,.deck .keys.roomy{grid-template-rows:repeat(3,max(174px,var(--key)))}
+  .deck .keys .key-face:not(.extended) .label{font-size:min(21px,var(--name))}
+  .deck .keys .key-face:not(.extended) .detail{font-size:min(16px,var(--sub))}
+}
+@media (max-width:370px){
+  .deck .keys,.deck .keys.roomy{grid-template-rows:repeat(6,max(174px,var(--key)))}
+}

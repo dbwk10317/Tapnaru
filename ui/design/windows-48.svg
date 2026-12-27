@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<defs>
+<clipPath id="trim"><path d="M13 0L35 0C44.23 0 48 3.77 48 13L48 35C48 44.23 44.23 48 35 48L13 48C3.77 48 0 44.23 0 35L0 13C0 3.77 3.77 0 13 0Z"/></clipPath>
+<linearGradient id="teal" gradientUnits="userSpaceOnUse" x1="4.8" y1="0" x2="24.96" y2="48"><stop offset="0" stop-color="#87e0d3"/><stop offset="0.38" stop-color="#18626b"/><stop offset="0.75" stop-color="#0b424e"/><stop offset="1" stop-color="#176773"/></linearGradient>
+<linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="30" y1="7" x2="48" y2="48"><stop offset="0" stop-color="#2b7981"/><stop offset="0.35" stop-color="#105561"/><stop offset="0.59" stop-color="#12636e"/><stop offset="0.87" stop-color="#63d4c9"/><stop offset="1" stop-color="#228a90"/></linearGradient>
+<linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="7" y1="7" x2="33" y2="33"><stop offset="0" stop-color="#ffffff"/><stop offset="0.24" stop-color="#e2fff9"/><stop offset="0.56" stop-color="#93e4dc"/><stop offset="1" stop-color="#69c8c6"/></linearGradient>
+<linearGradient id="refract" gradientUnits="userSpaceOnUse" x1="9.2" y1="7" x2="22.6" y2="33"><stop offset="0" stop-color="#72c2bd"/><stop offset="0.41" stop-color="#226b76"/><stop offset="0.75" stop-color="#154f5f"/><stop offset="1" stop-color="#55bcb6"/></linearGradient>
+<linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="7" y1="7" x2="33" y2="33"><stop offset="0" stop-color="#e0fffa" stop-opacity="0.5"/><stop offset="1" stop-color="#93e5da" stop-opacity="0"/></linearGradient>
+<radialGradient id="cast" gradientUnits="userSpaceOnUse" cx="30" cy="30.6" r="15.4125"><stop offset="0" stop-color="#00282f" stop-opacity="0.8"/><stop offset="0.73" stop-color="#002632" stop-opacity="0.54"/><stop offset="1" stop-color="#012e39" stop-opacity="0"/></radialGradient>
+<linearGradient id="milk" gradientUnits="userSpaceOnUse" x1="30" y1="18.75" x2="30" y2="41.25"><stop offset="0" stop-color="#ffffff"/><stop offset="0.58" stop-color="#fafffe"/><stop offset="0.9" stop-color="#d6fff6"/><stop offset="1" stop-color="#a8e5dd"/></linearGradient>
+</defs>
+<g clip-path="url(#trim)">
+<path fill="url(#teal)" d="M-25 -25L125 -25L125 125L-25 125Z"/>
+<path fill="url(#fold)" d="M0 42C15 40 30 9 48 12L48 48L0 48Z"/>
+<path fill="url(#glass)" d="M14.8 7L25.2 7C29.88 7 33 10.12 33 14.8L33 25.2C33 29.88 29.88 33 25.2 33L14.8 33C10.12 33 7 29.88 7 25.2L7 14.8C7 10.12 10.12 7 14.8 7Z"/>
+<path fill="url(#refract)" d="M15.108 9.2L24.892 9.2C28.4368 9.2 30.8 11.5632 30.8 15.108L30.8 24.892C30.8 28.4368 28.4368 30.8 24.892 30.8L15.108 30.8C11.5632 30.8 9.2 28.4368 9.2 24.892L9.2 15.108C9.2 11.5632 11.5632 9.2 15.108 9.2Z"/>
+<path fill="url(#arc)" d="M9.2 25.72Q20.26 23.12 30.8 18.18Q20.26 14.02 9.2 25.72Z"/>
+<path fill="url(#cast)" d="M-25 -25L125 -25L125 125L-25 125Z"/>
+<path fill="url(#milk)" d="M30 18.75C36.2132 18.75 41.25 23.7868 41.25 30C41.25 36.2132 36.2132 41.25 30 41.25C23.7868 41.25 18.75 36.2132 18.75 30C18.75 23.7868 23.7868 18.75 30 18.75Z"/>
+</g>
+</svg>

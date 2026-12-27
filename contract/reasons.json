@@ -1,0 +1,532 @@
+{
+  "format": 1,
+  "note": "잠금·취소·실패의 이유. short는 한 줄, long은 무엇을 하면 풀리는지. {host} {app} {key} {name}은 Reason.params로, {product}는 meta.product로 채운다. 모르는 코드는 unknown으로 표시한다.",
+  "codes": {
+    "unknown": {
+      "short": { "ko": "이유를 확인하지 못했습니다", "en": "Reason unavailable" },
+      "long": { "ko": "양쪽 앱이 최신 버전인지 확인하세요.", "en": "Check that both apps are up to date." }
+    },
+
+    "observing": {
+      "short": { "ko": "상태를 읽는 중", "en": "Reading status" },
+      "long": null
+    },
+    "hub_left": {
+      "short": { "ko": "키보드가 옮겨 가는 중", "en": "Keyboard is moving" },
+      "long": null
+    },
+    "hub_not_found": {
+      "short": { "ko": "공유 키보드를 찾고 있습니다", "en": "Looking for the shared keyboard" },
+      "long": { "ko": "키보드가 어느 컴퓨터에서도 보이지 않습니다. 모니터 전원과 USB 허브 연결을 확인하세요. 다시 보이면 저절로 이어집니다.", "en": "Neither computer sees the keyboard. Check the monitor's power and the USB hub. Control resumes by itself once it is back." }
+    },
+    "both_present": {
+      "short": { "ko": "두 컴퓨터가 모두 키보드를 보고 있습니다", "en": "Both computers report the keyboard" },
+      "long": { "ko": "키보드로 글자가 입력되는 컴퓨터를 직접 고르거나 모니터 버튼을 한 번 더 누르세요.", "en": "Pick the computer that receives your typing, or press the monitor button once more." }
+    },
+    "keyboard_off_path": {
+      "short": { "ko": "키보드 수신기가 공유 허브에 없습니다", "en": "Keyboard receiver is not on the shared hub" },
+      "long": { "ko": "수신기를 공유 허브에 다시 꽂거나 전환 확인을 다시 하세요.", "en": "Plug the receiver back into the shared hub, or run the switch check again." }
+    },
+    "other_unreachable": {
+      "short": { "ko": "{host} 응답을 기다립니다", "en": "Waiting for {host}" },
+      "long": { "ko": "{host}의 전원과 네트워크를 확인하세요. 꺼 둔 상태라면 지금 쓰는 컴퓨터를 직접 고를 수 있습니다.", "en": "Check that {host} is on and connected. If it is off on purpose, pick the computer you are using." }
+    },
+    "target_unreachable": {
+      "short": { "ko": "{host}에 연결할 수 없습니다", "en": "Can't reach {host}" },
+      "long": { "ko": "{host}에서 프로그램이 켜져 있는지, 태블릿과 같은 네트워크인지 확인하세요.", "en": "Check that the app is running on {host} and that both are on the same network." }
+    },
+    "host_locked": {
+      "short": { "ko": "{host} 화면이 잠겨 있습니다", "en": "{host} is locked" },
+      "long": { "ko": "잠금을 풀면 바로 이어집니다.", "en": "Unlock it and control resumes right away." }
+    },
+    "host_asleep": {
+      "short": { "ko": "{host} 화면이 꺼져 있습니다", "en": "{host} is asleep" },
+      "long": { "ko": "키보드를 눌러 깨우세요.", "en": "Press a key on the keyboard to wake it." }
+    },
+    "host_paused": {
+      "short": { "ko": "{host}에서 잠시 멈췄습니다", "en": "Paused on {host}" },
+      "long": { "ko": "{host}의 {product} 창에서 다시 켤 수 있습니다.", "en": "Resume it from the {product} window on {host}." }
+    },
+    "observe_only": {
+      "short": { "ko": "{host}에서 이 태블릿을 보기 전용으로 두었습니다", "en": "{host} set this tablet to view only" },
+      "long": { "ko": "{host}의 {product} 창에서 제어 태블릿으로 바꿀 수 있습니다.", "en": "Make it the control tablet in the {product} window on {host}." }
+    },
+    "prior_release": {
+      "short": { "ko": "{host} 제어를 마치는 중", "en": "Releasing {host}" },
+      "long": null
+    },
+    "link_delayed": {
+      "short": { "ko": "{host} 응답이 늦습니다", "en": "{host} is slow to respond" },
+      "long": null
+    },
+    "wifi_off": {
+      "short": { "ko": "태블릿이 네트워크에 연결되지 않았습니다", "en": "This tablet is offline" },
+      "long": { "ko": "Wi-Fi를 켜고 컴퓨터와 같은 네트워크에 연결하세요.", "en": "Turn on Wi-Fi and join the same network as your computers." }
+    },
+    "not_calibrated": {
+      "short": { "ko": "전환 확인을 먼저 해 주세요", "en": "Run the switch check first" },
+      "long": { "ko": "모니터 버튼을 여섯 번 눌러 이 배선에서 자동 전환이 되는지 확인합니다. 1분쯤 걸립니다.", "en": "Press the monitor button six times to confirm that automatic switching works with your wiring. It takes about a minute." }
+    },
+    "manual_only": {
+      "short": { "ko": "이 배선에서는 직접 골라야 합니다", "en": "Choose the computer yourself" },
+      "long": { "ko": "공유 장치의 이동을 확실히 구별하지 못했습니다. 배선을 바꿨다면 전환 확인을 다시 하세요.", "en": "The shared devices could not be told apart reliably. If you changed the wiring, run the switch check again." }
+    },
+    "unpaired": {
+      "short": { "ko": "{host}에서 이 태블릿 등록을 해제했습니다", "en": "{host} removed this tablet" },
+      "long": { "ko": "다시 쓰려면 {host}에서 새 QR을 열어 등록하세요.", "en": "To use it again, open a new QR code on {host}." }
+    },
+    "update_host": {
+      "short": { "ko": "{host} 프로그램을 업데이트하세요", "en": "Update the app on {host}" },
+      "long": null
+    },
+    "update_tablet": {
+      "short": { "ko": "태블릿 앱을 업데이트하세요", "en": "Update the tablet app" },
+      "long": null
+    },
+
+    "pick_waiting": {
+      "short": { "ko": "{host} 화면에서 {key} 키를 누르세요", "en": "Press {key} on {host}" },
+      "long": { "ko": "공유 키보드가 {host}에 연결되어 있으면 그 키보드로 누르세요. 아니면 {host}의 키보드로 누르면 됩니다.", "en": "If the shared keyboard is connected to {host}, use that one. Otherwise any keyboard on {host} works." }
+    },
+    "pick_expired": {
+      "short": { "ko": "확인 시간이 지났습니다", "en": "Confirmation timed out" },
+      "long": { "ko": "다시 고르면 새로 시작합니다.", "en": "Pick again to start over." }
+    },
+    "pick_denied": {
+      "short": { "ko": "{host}에서 취소했습니다", "en": "Cancelled on {host}" },
+      "long": null
+    },
+    "released": {
+      "short": { "ko": "제어를 내려놓았습니다", "en": "Control released" },
+      "long": null
+    },
+    "replaced": {
+      "short": { "ko": "새 제어 요청으로 바뀌었습니다", "en": "Replaced by a newer request" },
+      "long": null
+    },
+    "manual_released": {
+      "short": { "ko": "직접 고른 제어를 마쳤습니다", "en": "Manual control ended" },
+      "long": null
+    },
+    "manual_device_changed": {
+      "short": { "ko": "공유 장치가 움직여 직접 고르기를 마쳤습니다", "en": "Manual control ended: a shared device moved" },
+      "long": null
+    },
+    "manual_other_active": {
+      "short": { "ko": "{host}에서 입력이 감지되어 직접 고르기를 마쳤습니다", "en": "Manual control ended: {host} is in use" },
+      "long": null
+    },
+
+    "settling": {
+      "short": { "ko": "배열이 막 바뀌었습니다", "en": "Keys just changed" },
+      "long": null
+    },
+    "text_input": {
+      "short": { "ko": "글자를 입력하는 중입니다", "en": "Text is being typed" },
+      "long": { "ko": "입력 칸에서 나오면 열립니다. 문자 키가 문서에 섞이는 것을 막습니다.", "en": "Unlocks when you leave the text field, so letters don't end up in your document." }
+    },
+    "ime_active": {
+      "short": { "ko": "한글 입력 상태입니다", "en": "Korean input is on" },
+      "long": { "ko": "한/영 키로 영문으로 바꾸면 열립니다.", "en": "Switch the keyboard to English to unlock." }
+    },
+    "modifiers_held": {
+      "short": { "ko": "키보드의 {key} 키가 눌려 있습니다", "en": "{key} is held on the keyboard" },
+      "long": null
+    },
+    "elevated_window": {
+      "short": { "ko": "관리자 권한 창에는 보낼 수 없습니다", "en": "Can't send to an administrator window" },
+      "long": { "ko": "Windows가 막습니다. 일반 권한 창으로 옮기면 열립니다.", "en": "Windows blocks this. It unlocks when a normal window is in front." }
+    },
+    "secure_input": {
+      "short": { "ko": "암호를 입력하는 중에는 보내지 않습니다", "en": "Paused during password entry" },
+      "long": null
+    },
+    "dialog_open": {
+      "short": { "ko": "대화상자가 열려 있습니다", "en": "A dialog is open" },
+      "long": null
+    },
+    "app_busy": {
+      "short": { "ko": "앱이 응답하지 않습니다", "en": "App is not responding" },
+      "long": { "ko": "하던 일을 마치면 저절로 열립니다.", "en": "Keys open again when the app responds." }
+    },
+    "permission_denied": {
+      "short": { "ko": "{host}에서 권한을 허용해야 합니다", "en": "Needs permission on {host}" },
+      "long": { "ko": "그 컴퓨터에서 이 프로그램의 창을 열면 무엇을 허용할지 알려 줍니다.", "en": "Open this app's window on that computer to see what to allow." }
+    },
+    "not_approved": {
+      "short": { "ko": "{host}에서 승인하면 열립니다", "en": "Approve it on {host}" },
+      "long": null
+    },
+    "no_project": {
+      "short": { "ko": "{app}에 열린 프로젝트가 없습니다", "en": "No project is open in {app}" },
+      "long": { "ko": "{host}에서 프로젝트를 고르면 열립니다. 프로젝트 관리자가 떠 있으면 닫으세요.", "en": "Open a project on {host}. If the project manager is showing, close it." }
+    },
+    "wrong_mode": {
+      "short": { "ko": "지금 모드에서는 쓸 수 없습니다", "en": "Not available in this mode" },
+      "long": null
+    },
+    "unfinished": {
+      "short": { "ko": "{app}에서 하던 조작을 먼저 마치세요", "en": "Finish the current operation in {app} first" },
+      "long": { "ko": "클릭이나 Enter로 확정하거나 Esc로 취소하면 됩니다.", "en": "Click or press Enter to confirm it, or Esc to cancel." }
+    },
+    "wrong_area": {
+      "short": { "ko": "3D 화면이 보일 때 쓸 수 있습니다", "en": "Needs a visible 3D viewport" },
+      "long": null
+    },
+    "link_lost": {
+      "short": { "ko": "{app} 연동이 끊겼습니다", "en": "{app} link lost" },
+      "long": { "ko": "연동이 돌아오면 저절로 열립니다. 계속되면 {app}에서 애드온이 켜져 있는지 확인하세요.", "en": "Unlocks when the link is back. If it stays, check that the add-on is enabled in {app}." }
+    },
+    "link_needed": {
+      "short": { "ko": "{app} 애드온이 있어야 합니다", "en": "Needs the {app} add-on" },
+      "long": { "ko": "{host}의 {product} 창에서 설치할 수 있습니다.", "en": "Install it from the {product} window on {host}." }
+    },
+    "link_off": {
+      "short": { "ko": "{app} 연동이 꺼져 있습니다", "en": "{app} link is off" },
+      "long": { "ko": "{host}의 {product} 창에서 켤 수 있습니다.", "en": "Turn it on in the {product} window on {host}." }
+    },
+    "app_closed": {
+      "short": { "ko": "{app} 앱이 꺼져 있습니다", "en": "{app} is not running" },
+      "long": { "ko": "{host}에서 켜면 저절로 이어집니다.", "en": "Connects by itself once it opens on {host}." }
+    },
+    "link_closed": {
+      "short": { "ko": "{app}에서 연결을 받지 않습니다", "en": "{app} isn't accepting the link" },
+      "long": { "ko": "{host}의 {product} 창에 고치는 방법이 있습니다.", "en": "The {product} window on {host} shows how to fix it." }
+    },
+    "unsupported_os": {
+      "short": { "ko": "{host}에는 없는 기능입니다", "en": "Not available on {host}" },
+      "long": null
+    },
+    "unsupported_version": {
+      "short": { "ko": "이 버전의 {app}에서는 쓸 수 없습니다", "en": "Not available in this version of {app}" },
+      "long": null
+    },
+    "away": {
+      "short": { "ko": "{app} 창이 앞에 있을 때만 작동합니다", "en": "Works only while {app} is in front" },
+      "long": null
+    },
+    "no_window": {
+      "short": { "ko": "앞에 열린 창이 없습니다", "en": "No window is in front" },
+      "long": { "ko": "쓸 창을 앞에 두면 열립니다.", "en": "Bring a window to the front to use this key." }
+    },
+    "app_blocked": {
+      "short": { "ko": "이 앱에는 아무것도 보내지 않습니다", "en": "Sending to this app is turned off" },
+      "long": { "ko": "앱 보관함에서 다시 켤 수 있습니다.", "en": "Turn it back on in the app library." }
+    },
+    "not_in_app": {
+      "short": { "ko": "{app}에서는 쓸 수 없는 동작입니다", "en": "Not available in {app}" },
+      "long": null
+    },
+
+    "working": {
+      "short": { "ko": "{app}에서 처리하는 중입니다", "en": "{app} is working on it" },
+      "long": null
+    },
+    "not_recording": {
+      "short": { "ko": "녹화 중에 쓸 수 있습니다", "en": "Available while recording" },
+      "long": null
+    },
+    "record_paused": {
+      "short": { "ko": "녹화를 재개하면 쓸 수 있습니다", "en": "Resume recording first" },
+      "long": null
+    },
+    "pause_unavailable": {
+      "short": { "ko": "일시정지할 수 없는 녹화 설정입니다", "en": "These settings don't allow pausing" },
+      "long": { "ko": "{app}의 설정 > 출력에서 녹화 품질을 ‘방송 품질과 동일하게’가 아닌 것으로 바꾸세요. 고급 방식이면 녹화의 비디오 인코더를 따로 고르세요.", "en": "In {app}, open Settings > Output and choose a recording quality other than ‘Same as stream’. In Advanced mode, pick a separate video encoder for recording." }
+    },
+    "replay_off": {
+      "short": { "ko": "리플레이 버퍼를 먼저 시작하세요", "en": "Start the replay buffer first" },
+      "long": null
+    },
+    "replay_unavailable": {
+      "short": { "ko": "리플레이 버퍼를 쓰지 않는 설정입니다", "en": "The replay buffer is not enabled" },
+      "long": { "ko": "{app}의 설정 > 출력에서 ‘리플레이 버퍼 활성화’를 켜세요.", "en": "In {app}, open Settings > Output and turn on ‘Enable Replay Buffer’." }
+    },
+    "studio_off": {
+      "short": { "ko": "스튜디오 모드에서 쓸 수 있습니다", "en": "Available in Studio Mode" },
+      "long": null
+    },
+    "no_camera": {
+      "short": { "ko": "이 장면에는 카메라가 없습니다", "en": "No camera in this scene" },
+      "long": null
+    },
+    "no_source": {
+      "short": { "ko": "{app}에 이 소리 장치가 없습니다", "en": "{app} has no such audio device" },
+      "long": { "ko": "{app}의 설정 > 오디오에서 전역 오디오 장치를 고르세요.", "en": "In {app}, open Settings > Audio and pick a global audio device." }
+    },
+    "camera_unavailable": {
+      "short": { "ko": "가상 카메라가 설치되지 않았습니다", "en": "The virtual camera is not installed" },
+      "long": { "ko": "{app} 설치 파일을 다시 실행하면 함께 설치됩니다.", "en": "Run the {app} installer again to add it." }
+    },
+    "choice_gone": {
+      "short": { "ko": "{app}에 이 장면이 없습니다", "en": "This scene is not in {app}" },
+      "long": { "ko": "지웠거나 다른 장면 모음에 있습니다.", "en": "It was removed, or it belongs to another scene collection." }
+    },
+
+    "focus_changed": {
+      "short": { "ko": "창이 바뀌어 보내지 않았습니다", "en": "Not sent: the window changed" },
+      "long": null
+    },
+    "mode_changed": {
+      "short": { "ko": "모드가 바뀌어 보내지 않았습니다", "en": "Not sent: the mode changed" },
+      "long": null
+    },
+    "keys_changed": {
+      "short": { "ko": "단축키가 바뀌어 보내지 않았습니다", "en": "Not sent: the shortcut changed" },
+      "long": null
+    },
+    "route_lost": {
+      "short": { "ko": "컴퓨터가 바뀌어 보내지 않았습니다", "en": "Not sent: the computer changed" },
+      "long": null
+    },
+    "stale_session": {
+      "short": { "ko": "연결이 새로 시작되어 보내지 않았습니다", "en": "Not sent: the connection restarted" },
+      "long": null
+    },
+    "lease_expired": {
+      "short": { "ko": "제어 확인이 끊겨 보내지 않았습니다", "en": "Not sent: control lapsed" },
+      "long": null
+    },
+    "expired": {
+      "short": { "ko": "늦게 도착해 보내지 않았습니다", "en": "Not sent: arrived too late" },
+      "long": null
+    },
+    "duplicate_mismatch": {
+      "short": { "ko": "같은 번호의 다른 요청이라 거절했습니다", "en": "Rejected: conflicting request" },
+      "long": null
+    },
+    "rate_limited": {
+      "short": { "ko": "너무 빨리 반복되어 보내지 않았습니다", "en": "Not sent: too many at once" },
+      "long": null
+    },
+    "chord_taken": {
+      "short": { "ko": "다른 프로그램의 단축키와 겹칩니다", "en": "Another program uses this shortcut" },
+      "long": { "ko": "{host}에서 이 조합을 누르면 {app} 대신 그 프로그램이 움직입니다. 그 프로그램의 단축키를 바꾸거나 끄면 열립니다.", "en": "On {host}, another program reacts to these keys instead of {app}. Change or turn off its shortcut to unlock." }
+    },
+    "send_blocked": {
+      "short": { "ko": "{host} 운영체제가 입력을 받지 않았습니다", "en": "{host} did not accept the input" },
+      "long": null
+    },
+    "app_refused": {
+      "short": { "ko": "{app}에서 실행할 수 없다고 답했습니다", "en": "{app} declined the action" },
+      "long": null
+    },
+    "not_applied": {
+      "short": { "ko": "{app}에 반영되지 않았습니다", "en": "{app} did not apply it" },
+      "long": { "ko": "{host}에서 {app} 창을 확인하세요. 묻거나 알리는 창이 떠 있을 수 있습니다.", "en": "Check {app} on {host}. A message may be waiting for an answer." }
+    },
+    "app_asking": {
+      "short": { "ko": "{app}에 확인할 창이 떠 있습니다", "en": "{app} is waiting for an answer" },
+      "long": { "ko": "{host}에서 그 창을 확인하고 닫은 뒤에 다시 누르세요.", "en": "Answer it on {host}, then press again." }
+    },
+    "run_window": {
+      "short": { "ko": "앞의 창이 바뀌었습니다", "en": "Another window came to the front" },
+      "long": { "ko": "남은 단계는 보내지 않았습니다. {host}에서 앞에 온 창을 확인한 뒤 다시 누르세요.", "en": "The remaining steps were not sent. Check the front window on {host}, then press again." }
+    },
+    "run_same": {
+      "short": { "ko": "창이 바뀌지 않았습니다", "en": "The window did not change" },
+      "long": { "ko": "다음 단계가 엉뚱한 창으로 가지 않도록 멈췄습니다.", "en": "Stopped so the next step would not reach the wrong window." }
+    },
+    "run_late": {
+      "short": { "ko": "{app} 창이 앞으로 오지 않았습니다", "en": "{app} did not come to the front" },
+      "long": { "ko": "켜지는 데 오래 걸리거나 다른 창 뒤에 열렸을 수 있습니다. {host}에서 확인하세요.", "en": "It may still be starting, or it opened behind another window. Check {host}." }
+    },
+    "run_opening": {
+      "short": { "ko": "{app} 창을 기다리는 중", "en": "Waiting for {app}" },
+      "long": null
+    },
+    "run_linking": {
+      "short": { "ko": "{app} 연동을 기다리는 중", "en": "Waiting for the {app} link" },
+      "long": null
+    },
+    "run_key": {
+      "short": { "ko": "다른 키를 눌렀습니다", "en": "You pressed another key" },
+      "long": null
+    },
+    "run_stopped": {
+      "short": { "ko": "직접 멈췄습니다", "en": "You stopped it" },
+      "long": null
+    },
+    "run_busy": {
+      "short": { "ko": "하던 연속 동작이 끝나지 않았습니다", "en": "Another sequence is still running" },
+      "long": { "ko": "끝나기를 기다리거나 멈춘 뒤에 누르세요.", "en": "Wait for it to finish, or stop it first." }
+    },
+    "step_order": {
+      "short": { "ko": "{app} 창을 여는 단계가 앞에 있어야 합니다", "en": "Add a step that opens {app} first" },
+      "long": null
+    },
+    "app_absent": {
+      "short": { "ko": "{host}에 없는 앱입니다", "en": "This app is not on {host}" },
+      "long": { "ko": "키 편집에서 빼거나 다른 앱으로 바꾸세요.", "en": "Remove it or choose another app in the key editor." }
+    },
+    "layout_off": {
+      "short": { "ko": "전용 배열을 꺼 둔 앱입니다", "en": "This app's own layout is off" },
+      "long": { "ko": "앱 보관함에서 다시 켤 수 있습니다.", "en": "Turn it back on in the app library." }
+    },
+    "output_other": {
+      "short": { "ko": "소리가 다른 장치로 나갑니다", "en": "Sound is going to another device" },
+      "long": { "ko": "{host}의 소리 설정에서 출력 장치를 바꾼 뒤 다시 누르세요.", "en": "Change the output in the sound settings on {host}, then press again." }
+    },
+    "no_chapters": {
+      "short": { "ko": "이 녹화 형식에는 챕터를 넣을 수 없습니다", "en": "This recording format can't hold chapters" },
+      "long": { "ko": "{app}의 설정 > 출력에서 녹화 형식을 하이브리드 MP4나 하이브리드 MOV로 바꾸세요.", "en": "In {app}, open Settings > Output and choose Hybrid MP4 or Hybrid MOV." }
+    },
+    "no_answer": {
+      "short": { "ko": "결과를 확인하지 못했습니다", "en": "Result unconfirmed" },
+      "long": { "ko": "실행됐을 수도 있습니다. 컴퓨터 화면에서 확인하세요. 자동으로 다시 보내지 않습니다.", "en": "It may have run. Check the computer's screen. It is never resent automatically." }
+    },
+
+    "speaker_connecting": {
+      "short": { "ko": "스피커 연결 중", "en": "Speaker connecting" },
+      "long": null
+    },
+    "speaker_absent": {
+      "short": { "ko": "공유 스피커가 보이지 않습니다", "en": "Shared speaker not found" },
+      "long": null
+    },
+    "output_no_volume": {
+      "short": { "ko": "이 출력은 음량을 조절할 수 없습니다", "en": "This output has no volume control" },
+      "long": { "ko": "모니터나 스피커의 버튼으로 조절하세요.", "en": "Use the buttons on the monitor or speaker." }
+    },
+    "output_absent": {
+      "short": { "ko": "소리 출력 장치가 없습니다", "en": "No audio output" },
+      "long": null
+    },
+    "output_switch_unsupported": {
+      "short": { "ko": "출력은 컴퓨터의 소리 설정에서 바꿉니다", "en": "Change the output in system settings" },
+      "long": null
+    },
+    "endpoint_changed": {
+      "short": { "ko": "출력 장치가 바뀌어 조절을 멈췄습니다", "en": "Stopped: the output device changed" },
+      "long": null
+    },
+    "mic_absent": {
+      "short": { "ko": "마이크 없음", "en": "No microphone" },
+      "long": null
+    },
+    "mic_unreadable": {
+      "short": { "ko": "마이크 상태를 확인할 수 없습니다", "en": "Mic state unavailable" },
+      "long": null
+    },
+    "not_target": {
+      "short": { "ko": "{host} 제어 중에만 바꿀 수 있습니다", "en": "Available while controlling {host}" },
+      "long": null
+    },
+
+    "pair_expired": {
+      "short": { "ko": "QR의 유효 시간이 지났습니다", "en": "The QR code expired" },
+      "long": { "ko": "컴퓨터에서 새 QR을 열어 주세요.", "en": "Open a new code on the computer." }
+    },
+    "pair_closed": {
+      "short": { "ko": "컴퓨터의 등록 창이 닫혀 있습니다", "en": "Pairing is closed on the computer" },
+      "long": { "ko": "컴퓨터의 {product} 창에서 ‘태블릿 등록’을 누른 뒤 여기서 다시 고르세요.", "en": "Choose Pair tablet in {product} on the computer, then pick it here again." }
+    },
+    "pair_denied": {
+      "short": { "ko": "컴퓨터에서 등록을 거절했습니다", "en": "Declined on the computer" },
+      "long": null
+    },
+    "pair_unreachable": {
+      "short": { "ko": "컴퓨터에 연결할 수 없습니다", "en": "Can't reach the computer" },
+      "long": { "ko": "태블릿과 컴퓨터가 같은 공유기에 연결되어 있는지, 컴퓨터의 방화벽이 허용되어 있는지 확인하세요.", "en": "Check that both are on the same router and that the computer's firewall allows the connection." }
+    },
+    "pair_limit": {
+      "short": { "ko": "컴퓨터는 두 대까지 등록할 수 있습니다", "en": "You can pair up to two computers" },
+      "long": { "ko": "설정에서 쓰지 않는 컴퓨터를 해제한 뒤 다시 시도하세요.", "en": "Remove one you no longer use in Settings, then try again." }
+    },
+    "pair_untrusted": {
+      "short": { "ko": "컴퓨터의 신원이 등록할 때와 다릅니다", "en": "The computer's identity has changed" },
+      "long": { "ko": "프로그램을 새로 설치했다면 등록을 해제하고 다시 등록하세요. 그런 적이 없다면 연결하지 마세요.", "en": "If you reinstalled the app, remove this computer and pair again. If not, do not connect." }
+    },
+    "camera_denied": {
+      "short": { "ko": "카메라 권한이 필요합니다", "en": "Camera access is needed" },
+      "long": { "ko": "권한 없이도 가까운 컴퓨터 목록에서 등록할 수 있습니다.", "en": "You can also pair from the list of nearby computers without it." }
+    },
+    "qr_invalid": {
+      "short": { "ko": "{product} QR이 아닙니다", "en": "Not a {product} code" },
+      "long": null
+    },
+
+    "cal_no_change": {
+      "short": { "ko": "장치가 움직이지 않았습니다", "en": "Nothing moved" },
+      "long": { "ko": "모니터 버튼이 USB도 함께 바꾸는지 모니터 메뉴에서 확인하세요.", "en": "Check in the monitor's menu that the button also switches USB." }
+    },
+    "cal_unclear": {
+      "short": { "ko": "전환할 때마다 결과가 달랐습니다", "en": "Results differed between switches" },
+      "long": { "ko": "자동 전환을 끄고 직접 고르기로 씁니다. 허브 연결을 바꾼 뒤 다시 확인할 수 있습니다.", "en": "Automatic switching stays off and you choose the computer yourself. Rewire the hub and check again any time." }
+    },
+    "cal_link_lost": {
+      "short": { "ko": "전환 중 {host} 연결이 끊겼습니다", "en": "{host} dropped off during the switch" },
+      "long": { "ko": "{host}에서 모니터를 거친 유선 네트워크만 쓰고 있을 수 있습니다. 그 컴퓨터의 Wi-Fi를 켜세요.", "en": "{host} may be relying on the monitor's wired network. Turn on its Wi-Fi." }
+    },
+    "cal_asleep": {
+      "short": { "ko": "{host} 절전으로 확인을 멈췄습니다", "en": "Stopped: {host} went to sleep" },
+      "long": { "ko": "노트북은 덮개를 열고 전원을 연결하세요. 두 컴퓨터가 모두 켜져 있을 때 처음부터 다시 시작합니다.", "en": "Open the laptop's lid and connect power, then start again with both computers awake." }
+    },
+    "cal_need_two": {
+      "short": { "ko": "컴퓨터 두 대를 먼저 등록하세요", "en": "Pair both computers first" },
+      "long": null
+    },
+
+    "rec_os_combo": {
+      "short": { "ko": "운영체제가 쓰는 조합은 등록할 수 없습니다", "en": "That combination belongs to the system" },
+      "long": null
+    },
+    "rec_modifier_only": {
+      "short": { "ko": "다른 키와 함께 눌러 주세요", "en": "Press it together with another key" },
+      "long": null
+    },
+    "rec_timeout": {
+      "short": { "ko": "입력을 기다리다 닫았습니다", "en": "Closed: no key was pressed" },
+      "long": null
+    },
+    "rec_denied": {
+      "short": { "ko": "{host}에서 취소했습니다", "en": "Cancelled on {host}" },
+      "long": null
+    },
+    "rec_full": {
+      "short": { "ko": "{host}에 단축키를 더 저장할 수 없습니다", "en": "{host} can't store more shortcuts" },
+      "long": { "ko": "{host}의 앱 화면에서 쓰지 않는 단축키를 지우세요.", "en": "Remove shortcuts you don't use on the Apps page on {host}." }
+    },
+
+    "export_failed": {
+      "short": { "ko": "파일로 내보내지 못했습니다", "en": "Couldn't export the file" },
+      "long": { "ko": "다른 폴더를 골라 다시 내보내세요.", "en": "Choose another folder and export again." }
+    },
+    "import_invalid": {
+      "short": { "ko": "읽을 수 없는 파일입니다", "en": "This file can't be read" },
+      "long": { "ko": "지금 설정은 그대로 두었습니다.", "en": "Your current settings are unchanged." }
+    },
+    "import_newer": {
+      "short": { "ko": "더 새로운 버전에서 만든 파일입니다", "en": "Made with a newer version" },
+      "long": { "ko": "태블릿 앱을 업데이트한 뒤 가져오세요.", "en": "Update the tablet app, then import it." }
+    },
+    "import_app": {
+      "short": { "ko": "맞는 앱이 있는 컴퓨터가 없습니다", "en": "No paired computer has this app" },
+      "long": { "ko": "그 앱을 설치하고 컴퓨터를 연결한 뒤 다시 가져오세요.", "en": "Install the app and connect the computer, then import again." }
+    },
+    "import_os": {
+      "short": { "ko": "등록한 {name} 컴퓨터가 없습니다", "en": "No {name} computer is paired" },
+      "long": null
+    },
+    "import_taken": {
+      "short": { "ko": "같은 앱의 다른 배열을 넣습니다", "en": "Another layout for this app is used" },
+      "long": null
+    },
+    "storage_failed": {
+      "short": { "ko": "저장하지 못했습니다", "en": "Couldn't save" },
+      "long": { "ko": "태블릿의 남은 공간을 확인하세요. 마지막으로 저장한 배열은 그대로입니다.", "en": "Check the tablet's free space. The last saved layout is intact." }
+    },
+    "restarted": {
+      "short": { "ko": "문제가 생겨 다시 시작했습니다", "en": "Restarted after a problem" },
+      "long": { "ko": "저장한 배열은 그대로입니다. 저장하지 않은 편집은 사라졌습니다.", "en": "Saved layouts are intact. Unsaved edits were lost." }
+    },
+    "recovered": {
+      "short": { "ko": "마지막 정상 배열로 되돌렸습니다", "en": "Restored the last good layout" },
+      "long": { "ko": "저장 파일이 손상되어 있었습니다.", "en": "The saved file was damaged." }
+    },
+    "host_only": {
+      "short": { "ko": "이 동작은 {host}에서만 됩니다", "en": "Only available on {host}" },
+      "long": null
+    }
+  }
+}

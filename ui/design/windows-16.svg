@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<defs>
+<clipPath id="trim"><path d="M4.4 0L11.6 0C14.724 0 16 1.276 16 4.4L16 11.6C16 14.724 14.724 16 11.6 16L4.4 16C1.276 16 0 14.724 0 11.6L0 4.4C0 1.276 1.276 0 4.4 0Z"/></clipPath>
+<linearGradient id="teal" gradientUnits="userSpaceOnUse" x1="1.6" y1="0" x2="8.32" y2="16"><stop offset="0" stop-color="#87e0d3"/><stop offset="0.38" stop-color="#18626b"/><stop offset="0.75" stop-color="#0b424e"/><stop offset="1" stop-color="#176773"/></linearGradient>
+<linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="10.5" y1="3" x2="16" y2="16"><stop offset="0" stop-color="#2b7981"/><stop offset="0.35" stop-color="#105561"/><stop offset="0.59" stop-color="#12636e"/><stop offset="0.87" stop-color="#63d4c9"/><stop offset="1" stop-color="#228a90"/></linearGradient>
+<linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="11" y2="11"><stop offset="0" stop-color="#ffffff"/><stop offset="0.24" stop-color="#e2fff9"/><stop offset="0.56" stop-color="#93e4dc"/><stop offset="1" stop-color="#69c8c6"/></linearGradient>
+<linearGradient id="refract" gradientUnits="userSpaceOnUse" x1="4.2" y1="3" x2="7.8" y2="11"><stop offset="0" stop-color="#72c2bd"/><stop offset="0.41" stop-color="#226b76"/><stop offset="0.75" stop-color="#154f5f"/><stop offset="1" stop-color="#55bcb6"/></linearGradient>
+<radialGradient id="cast" gradientUnits="userSpaceOnUse" cx="10.5" cy="11.1" r="4.795"><stop offset="0" stop-color="#00282f" stop-opacity="0.8"/><stop offset="0.73" stop-color="#002632" stop-opacity="0.54"/><stop offset="1" stop-color="#012e39" stop-opacity="0"/></radialGradient>
+<linearGradient id="milk" gradientUnits="userSpaceOnUse" x1="10.5" y1="7" x2="10.5" y2="14"><stop offset="0" stop-color="#ffffff"/><stop offset="0.58" stop-color="#fafffe"/><stop offset="0.9" stop-color="#d6fff6"/><stop offset="1" stop-color="#a8e5dd"/></linearGradient>
+</defs>
+<g clip-path="url(#trim)">
+<path fill="url(#teal)" d="M-25 -25L125 -25L125 125L-25 125Z"/>
+<path fill="url(#fold)" d="M0 15C7 12 9 5 16 4L16 16L0 16Z"/>
+<path fill="url(#glass)" d="M5.6 3L8.4 3C9.96 3 11 4.04 11 5.6L11 8.4C11 9.96 9.96 11 8.4 11L5.6 11C4.04 11 3 9.96 3 8.4L3 5.6C3 4.04 4.04 3 5.6 3Z"/>
+<path fill="url(#refract)" d="M5.768 4.2L8.232 4.2C9.1728 4.2 9.8 4.8272 9.8 5.768L9.8 8.232C9.8 9.1728 9.1728 9.8 8.232 9.8L5.768 9.8C4.8272 9.8 4.2 9.1728 4.2 8.232L4.2 5.768C4.2 4.8272 4.8272 4.2 5.768 4.2Z"/>
+<path fill="url(#cast)" d="M-25 -25L125 -25L125 125L-25 125Z"/>
+<path fill="url(#milk)" d="M10.5 7C12.433 7 14 8.567 14 10.5C14 12.433 12.433 14 10.5 14C8.567 14 7 12.433 7 10.5C7 8.567 8.567 7 10.5 7Z"/>
+</g>
+</svg>

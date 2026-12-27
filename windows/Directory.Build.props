@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Deterministic>true</Deterministic>
+    <RootNamespace>Deck</RootNamespace>
+    <!-- 판은 contract/product.json 한 곳에서만 정한다. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../contract/product.json')), '(?&lt;="version":\s*")[0-9.]+'))</Version>
+    <Product>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../contract/product.json')), '(?&lt;="name":\s*")[a-zA-Z0-9]+'))</Product>
+    <Company>$(Product)</Company>
+    <Description>$(Product) · Windows</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- 만든 사람의 폴더 이름이 결과물에 남지 않게 한다. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+</Project>

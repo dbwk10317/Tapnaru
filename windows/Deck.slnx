@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Deck.Core/Deck.Core.csproj" />
+  <Project Path="Deck.App/Deck.App.csproj" />
+  <Project Path="Deck.Lab/Deck.Lab.csproj" />
+  <Project Path="Deck.Tests/Deck.Tests.csproj" />
+</Solution>

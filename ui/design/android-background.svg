@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+<linearGradient id="water" gradientUnits="userSpaceOnUse" x1="24.48" y1="18" x2="84.24" y2="87.84"><stop offset="0" stop-color="#9bede0"/><stop offset="0.22" stop-color="#317d86"/><stop offset="0.39" stop-color="#0f4557"/><stop offset="0.61" stop-color="#28757c"/><stop offset="0.8" stop-color="#145c6b"/><stop offset="1" stop-color="#4ca5a7"/></linearGradient>
+<radialGradient id="north" gradientUnits="userSpaceOnUse" cx="3.6" cy="1.44" r="84.24"><stop offset="0" stop-color="#8be1d5"/><stop offset="0.38" stop-color="#89dbcd" stop-opacity="0.76"/><stop offset="0.56" stop-color="#267e84" stop-opacity="0.64"/><stop offset="0.69" stop-color="#0f4353" stop-opacity="0.93"/><stop offset="0.82" stop-color="#0b3a4b" stop-opacity="0.66"/><stop offset="1" stop-color="#184c56" stop-opacity="0"/></radialGradient>
+<radialGradient id="valley" gradientUnits="userSpaceOnUse" cx="100.8" cy="104.4" r="90"><stop offset="0" stop-color="#89ddcd" stop-opacity="0.15"/><stop offset="0.36" stop-color="#63cdbe" stop-opacity="0.36"/><stop offset="0.45" stop-color="#1f8388"/><stop offset="0.57" stop-color="#104a58"/><stop offset="0.66" stop-color="#0b3b4b" stop-opacity="0.91"/><stop offset="0.74" stop-color="#328e92" stop-opacity="0.63"/><stop offset="0.83" stop-color="#60cab7" stop-opacity="0.8"/><stop offset="0.94" stop-color="#8adfd1" stop-opacity="0.19"/><stop offset="1" stop-color="#8adfd1" stop-opacity="0"/></radialGradient>
+<radialGradient id="tide" gradientUnits="userSpaceOnUse" cx="99.36" cy="31.68" r="73.44"><stop offset="0" stop-color="#207483"/><stop offset="0.31" stop-color="#146470" stop-opacity="0.74"/><stop offset="0.5" stop-color="#0b3745" stop-opacity="0.51"/><stop offset="0.7" stop-color="#18616c" stop-opacity="0.23"/><stop offset="0.83" stop-color="#75d6c3" stop-opacity="0.13"/><stop offset="1" stop-color="#65cbd2" stop-opacity="0"/></radialGradient>
+<radialGradient id="curl" gradientUnits="userSpaceOnUse" cx="32.4" cy="28.8" r="87.84"><stop offset="0" stop-color="#15485e" stop-opacity="0"/><stop offset="0.61" stop-color="#17505b" stop-opacity="0"/><stop offset="0.75" stop-color="#32898d" stop-opacity="0.4"/><stop offset="0.88" stop-color="#76ded0" stop-opacity="0.94"/><stop offset="0.923" stop-color="#a7eede"/><stop offset="0.99" stop-color="#3ca1a3"/><stop offset="1" stop-color="#3ba8aa"/></radialGradient>
+<radialGradient id="skyline" gradientUnits="userSpaceOnUse" cx="42.48" cy="36.72" r="56.16"><stop offset="0" stop-color="#a5f1de" stop-opacity="0.37"/><stop offset="0.46" stop-color="#bfede3" stop-opacity="0.21"/><stop offset="0.7" stop-color="#d7fff7" stop-opacity="0.08"/><stop offset="1" stop-color="#d8fff4" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#water)" d="M0 0L108 0L108 108L0 108Z"/>
+<path fill="url(#north)" d="M0 0L108 0L108 108L0 108Z"/>
+<path fill="url(#valley)" d="M0 0L108 0L108 108L0 108Z"/>
+<path fill="url(#tide)" d="M0 0L108 0L108 108L0 108Z"/>
+<path fill="url(#curl)" d="M0 0L108 0L108 108L0 108Z"/>
+<path fill="url(#skyline)" d="M0 65.52C36 60.48 42.48 15.84 95.04 20.88L108 0L0 0Z"/>
+</svg>

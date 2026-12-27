@@ -1,0 +1,186 @@
+import './base.css';
+import './host.css';
+import type { HostIntent, HostPatch, HostState, HostView } from '../../contract/host-ui.ts';
+import { connectHost } from './bridge.ts';
+import { HostSimulator, scenes } from './sim/host.ts';
+import { btn, chosen, div, el, named, put, row, select, span, tool } from './dom.ts';
+import { icon } from './icons.ts';
+import { localize, tr, tx } from './strings.ts';
+import { mountHostView, views } from './host-views.ts';
+import { cycleFocus, focusFirst } from './focus.ts';
+import { changing, keyed, watchClicks } from './fresh.ts';
+import { countdowns, match, overlay, updateTime } from './overlay.ts';
+
+let demo: HostSimulator | undefined;
+const bridge = connectHost(() => demo = new HostSimulator());
+const send = (i: HostIntent) => bridge.post(i);
+const s = {} as HostState, doc = document.documentElement;
+if (demo) {
+  doc.classList.add('preview');
+  const scale = Number(new URLSearchParams(location.search).get('scale'));
+  if ([1.15, 1.3, 1.5].includes(scale)) doc.style.setProperty('--scale', String(scale));
+}
+watchClicks();
+const root = el('main', 'host');
+const nav = el('nav'), content = div('host-pane'), banner = div('host-notice'), live = div('sr');
+live.setAttribute('aria-live', 'polite');
+live.setAttribute('aria-atomic', 'true');
+document.body.append(root, live);
+let ticker: number | undefined;
+function tick(end: number | null) {
+  window.clearTimeout(ticker);
+  const remaining = end === null ? 0 : end - performance.now();
+  updateTime(end);
+  if (remaining > 0) ticker = window.setTimeout(() => tick(end), remaining % 1000 + 1);
+}
+let switchingScene = false, asked: HostView | undefined;
+let updateView: () => void;
+const clock = countdowns(), body = div('host-view'), heading = el('h1'), info = span('connection');
+const compare = match(s, send);
+function announceComparison(notice?: string) {
+  put(live, [s.pairing.tablet, root.querySelector('.compare h3')?.textContent,
+    root.querySelector('.compare .code')?.getAttribute('aria-label'), notice].filter(Boolean).join('. '));
+}
+const titleBar = div('host-title', heading);
+content.append(titleBar, body);
+banner.hidden = true;
+const cancel = () => {
+  if (s.confirm) send({ t: 'confirm.deny' });
+  else if (s.recorder) send({ t: 'recorder.cancel' });
+  else if (s.pairing.step === 'compare') send({ t: 'pair.match', same: false });
+  else send({ t: 'close' });
+};
+document.addEventListener('keydown', e => {
+  if (s.meta?.window !== 'overlay') return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat) cancel();
+  } else if (s.confirm && e.key === s.confirm.key) {
+    // 확인 키는 네이티브가 받는다. 초점이 있는 버튼이 함께 작동하지 않게 한다.
+    e.preventDefault();
+  } else cycleFocus(root, e);
+}, true);
+const title = (key: string) => tr(key === 'monitor' ? 'monitorSettings' : key === 'apps' ? 'hostApps' : key);
+function showScene(id: string) {
+  if (id === 'webAdd') body.querySelector<HTMLButtonElement>('.web-add')?.click();
+  if (id === 'logPreview') body.querySelector<HTMLButtonElement>('.log-toolbar button')?.click();
+  if (id === 'manyApps') body.querySelector('.layouts')?.scrollIntoView();
+  if (id === 'myShortcuts' || id === 'manyShortcuts') body.querySelector('.shortcuts')?.scrollIntoView();
+}
+function navigation() {
+  const m = s.meta;
+  named(nav, tr('hostMenu'));
+  const head = div('computer', icon(m.os === 'windows' ? 'desktop' : 'laptop'), div('', el('strong', '', s.status.computer), info));
+  nav.replaceChildren(head);
+  for (const id of Object.keys(views) as HostView[]) {
+    const b = chosen(keyed(btn(title(id), () => {
+      if (id === s.meta.view) content.scrollTop = 0; else asked = id;
+      send({ t: 'view', view: id });
+    }, views[id]), 'menu', id), m.view === id);
+    if (id === m.view) b.ariaCurrent = 'page';
+    if (id === 'apps' && s.approvals.length) b.append(span('count', String(s.approvals.length)));
+    if (id === 'overview' && (s.permissions.some(p => p.required) || s.status.network !== 'ready')) b.append(icon('warning'));
+    nav.append(b);
+  }
+  if (demo) {
+    const picker = select(tr('hostScene'), [['', tr('demo')], ...scenes.map((k): [string, string] => [k, title(k)])], '', value => {
+      if (!value) return;
+      switchingScene = true;
+      demo!.scene(value);
+      switchingScene = false;
+      content.scrollTop = 0;
+      showScene(value);
+    });
+    picker.classList.add('host-demo'); nav.append(picker);
+  }
+}
+function render(p: HostPatch) {
+  if (!s.meta && (!p.meta || !p.status || !p.permissions || !p.devices || !p.pairing || !p.tablets || !p.apps ||
+    !p.links || !p.approvals || !p.shortcuts || !p.monitor || !p.settings || !p.log)) return;
+  const old = s.meta, oldName = s.status?.computer, oldNetwork = s.status?.network;
+  const oldPrompt = s.confirm ? 'confirm' : s.recorder ? 'recorder' : s.pairing?.step;
+  Object.assign(s, p);
+  const m = s.meta, moved = switchingScene || old?.view !== m.view || old?.window !== m.window;
+  const language = old?.lang !== m.lang, textChanged = language || old?.product !== m.product;
+  if (p.meta) {
+    localize(m.lang, m.product);
+    doc.dataset.palette = 'silver';
+    doc.dataset.os = m.os;
+    doc.classList.toggle('material', m.material && !m.contrast);
+    doc.dataset.theme = m.dark ? 'dark' : 'light';
+    doc.classList.toggle('contrast', m.contrast);
+    doc.dataset.motion = m.motion === 'reduced' ? 'reduced' : 'system';
+    document.title = m.product;
+  }
+  const deadline = clock(s, p);
+  const active = document.activeElement, inNav = active && nav.contains(active);
+  if (m.window === 'overlay') {
+    const kind = s.confirm ? 'confirm' : s.recorder ? 'recorder' : s.pairing.step;
+    if (moved || textChanged || oldPrompt !== kind || (s.confirm ? p.confirm : s.recorder ? p.recorder : p.pairing)) {
+      const at = [...root.querySelectorAll('button')].indexOf(active as HTMLButtonElement);
+      root.className = 'overlay';
+      const prompt = kind === 'compare' ? compare() : overlay(s, send);
+      root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-modal', 'true');
+      named(root, tr(kind === 'confirm' ? 'controlRequest' : kind === 'recorder' ? 'newKey' : 'compareCode'));
+      if (root.firstChild !== prompt) {
+        root.replaceChildren(prompt);
+        const focus = !moved && kind !== 'compare' && kind === oldPrompt && at >= 0 && root.querySelectorAll('button')[at];
+        if (focus && !focus.disabled) focus.focus({ preventScroll: true }); else focusFirst(root);
+      }
+      if (kind === 'compare') announceComparison();
+      else put(live, [prompt.querySelector('.device')?.textContent, prompt.querySelector('.instruction')?.textContent ?? prompt.querySelector('.prompt-main')?.textContent].filter(Boolean).join(' · '));
+    }
+    tick(deadline);
+    return;
+  }
+  if (root.firstChild !== nav) {
+    root.removeAttribute('role'); root.removeAttribute('aria-modal'); root.removeAttribute('aria-label');
+    root.className = 'host';
+    root.replaceChildren(nav, div('content', banner, content));
+  }
+  if (moved || language || p.approvals || p.permissions || oldName !== s.status.computer || oldNetwork !== s.status.network) {
+    const at = [...nav.querySelectorAll('button,select')].indexOf(active!);
+    navigation();
+    if (inNav) nav.querySelectorAll<HTMLElement>('button,select')[at]?.focus({ preventScroll: true });
+  }
+  put(heading, title(m.view));
+  const network = s.status.network;
+  put(info, tr(network === 'blocked' ? 'networkBlocked' : network === 'offline' ? 'offline' : 'networkReady'));
+  const dirty = textChanged || moved || ({
+    overview: p.status || p.devices || p.permissions || p.tablets, tablets: p.tablets || p.pairing,
+    apps: p.apps || p.links || p.approvals || p.shortcuts, monitor: p.monitor, settings: p.settings || oldName !== s.status.computer, log: p.log,
+  })[m.view];
+  if (dirty) {
+    const y = content.scrollTop;
+    if (moved) {
+      body.dataset.view = m.view;
+      keyed(body, m.view);      // 두 화면의 같은 자리에 같은 이름의 단추가 있어도 다른 것이다
+      updateView = mountHostView(body, s, send, demo ? () => demo!.compare() : undefined);
+    }
+    updateView();
+    content.scrollTop = moved ? 0 : y;
+  }
+  if (old?.window === 'overlay') nav.querySelector<HTMLElement>('[aria-current=page]')?.focus();
+  const comparing = m.view === 'tablets' && s.pairing.step === 'compare';
+  if (comparing) announceComparison(tx(s.notice?.text));
+  else if (p.status) put(live, [s.status.computer, tr(s.status.control), tr(s.status.network)].join(' · '));
+  if (p.notice !== undefined || language || old?.window === 'overlay') {
+    const n = s.notice;
+    banner.hidden = !n;
+    if (n) {
+      banner.replaceChildren(row(span('grow', tx(n.text)), tool('close', tr('close'), () => send({ t: 'notice.close', id: n.id }))));
+      if (!comparing) put(live, tx(n.text));
+    }
+  }
+  tick(deadline);
+}
+bridge.onmessage = message => {
+  if (message.m !== 'state') return;
+  // 메뉴에서 고른 화면은 사용자가 바꾼 것이다. 마우스는 아직 메뉴에 있으므로 두 번 누른 손이 새 화면을 누르지도 않는다.
+  const mine = asked && message.patch.meta?.view === asked;
+  if (mine) asked = undefined;
+  changing(() => render(message.patch), ...(mine ? [content] : []));
+};
+send({ t: 'ready' });
+if (demo) showScene(demo.start);

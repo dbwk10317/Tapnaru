@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 공통 벡터와 기준 구현의 기록으로 Deck.Core가 같은 판단을 하는지 본다. 만든 실행 파일을 그대로 돌리면 된다. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputType>Exe</OutputType>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 제품과 같은 화면 배율과 권한으로 돈다. -->
+    <ApplicationManifest>../Deck.App/app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);MSTEST0032</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+    <ProjectReference Include="../Deck.Core/Deck.Core.csproj" />
+    <ProjectReference Include="../Deck.App/Deck.App.csproj" />
+  </ItemGroup>
+</Project>

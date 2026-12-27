@@ -1,0 +1,57 @@
+{
+  "note": "등록과 인사에 쓰는 값의 공통 시험. 시험용으로 만든 키이며 어디에도 쓰이지 않는다.",
+  "host": "h-4f1c9a",
+  "tablet": "t-82be07",
+  "hostSpkiDer": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwY9PxEybLQU24bO2eoYp4Icx1-P06Vw_MAfFI6xsp3NNmahowpqqeKTaSAg4YnW-m2JwMK5RwrENVo0ofe5b9w",
+  "spki": "sjd6-BCCQYOvkC7Z_v7wsBWJBXA8gyadFt0uRX5qxdw",
+  "tabletKeyDer": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0OZU9v1X_RjAK4j2nzf6boO0fo_vGn66Hd4Ap_kD45-rOwqPCMtN5e54M7GNOSwRL0LADomdNKAq7Z-0Hmpovw",
+  "keyHash": "n8GAJ36WjmV4ysJlE6t4WXfCGxXz9Com16z-7zgpo44",
+  "nonce": "O2LN0vID7B_T-fNoy6ZakuGWPoiRZDXbVUKszDy-kRQ",
+  "token": "bB7wqkcYO7TcC0Z63_g0Jw",
+  "hello": {
+    "lines": [
+      "deck.1 hello",
+      "h-4f1c9a",
+      "t-82be07",
+      "O2LN0vID7B_T-fNoy6ZakuGWPoiRZDXbVUKszDy-kRQ",
+      "sjd6-BCCQYOvkC7Z_v7wsBWJBXA8gyadFt0uRX5qxdw"
+    ],
+    "proof": "MEYCIQDwTVGHj_6Xl7lFRar4nZAtNOOrvLS2i3M4tXTYzLlt7wIhAK9XXurKdSY-q-CVTNWPaai52wXh7PRUXl5B2gAnSVGl"
+  },
+  "pair": {
+    "lines": [
+      "deck.1 pair",
+      "h-4f1c9a",
+      "t-82be07",
+      "O2LN0vID7B_T-fNoy6ZakuGWPoiRZDXbVUKszDy-kRQ",
+      "sjd6-BCCQYOvkC7Z_v7wsBWJBXA8gyadFt0uRX5qxdw",
+      "bB7wqkcYO7TcC0Z63_g0Jw"
+    ],
+    "proof": "MEYCIQDt1Rrxn2MRKl23h5XWVmlB_JSYJIQXpM4x_6Q6PLUPbAIhALHJwDrFrY1ayw4ut2roWO74bHH-Ue9pETZAqeB590v3"
+  },
+  "pairOpen": {
+    "lines": [
+      "deck.1 pair",
+      "h-4f1c9a",
+      "t-82be07",
+      "O2LN0vID7B_T-fNoy6ZakuGWPoiRZDXbVUKszDy-kRQ",
+      "sjd6-BCCQYOvkC7Z_v7wsBWJBXA8gyadFt0uRX5qxdw",
+      ""
+    ],
+    "proof": "MEYCIQC4IH0r83Z0x7DVdN1YDUyHhoJN5kUz87w7XUCU-AnT3wIhAITIx9lsbtUfwde_I5x5MkB6GlQxrh4YyaZFyuD6iilk"
+  },
+  "compare": [
+    {
+      "tabletNonce": "5n3mdQFlj1STyZmldNq52bFilKM8CStwFuY-6-lsyhY",
+      "hostNonce": "vYEmJjIH9KVLH-tVkPFtqE8YuAHBiF2mVeqIuhWD2UM",
+      "commit": "Pa_hs0Haqj1RcRKNuzBph5MfpS08EJ6X5eVh_CiBn00",
+      "code": "433923"
+    },
+    {
+      "tabletNonce": "5n3mdQFlj1STyZmldNq52bFilKM8CStwFuY-6-lsyhY",
+      "hostNonce": "OX45GVWimbrDGJQAP_pdvfAM4o3fp1iL2nvZPvvpjhA",
+      "commit": "JMGy04QEqrBUPfDE6ZmJ18b0jwT2hrvL_l9iiqq-Roc",
+      "code": "056858"
+    }
+  ]
+}

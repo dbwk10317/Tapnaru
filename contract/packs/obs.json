@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "obs",
+  "version": "1.0.0",
+  "name": { "ko": "OBS Studio", "en": "OBS Studio" },
+  "match": { "windows": ["obs64.exe"], "macos": ["com.obsproject.obs-studio"] },
+  "support": "linked",
+  "palette": "silver",
+  "checked": { "windows": "OBS 33.0.3(직접 실행)과 OBS Knowledge Base", "macos": "OBS Knowledge Base와 OBS 33.0.3 소스" },
+  "groups": {
+    "scene":  { "ko": "장면", "en": "Scenes", "tone": 1 },
+    "output": { "ko": "녹화와 방송", "en": "Recording and Streaming", "tone": 2 },
+    "sound":  { "ko": "소리와 카메라", "en": "Sound and Camera", "tone": 3 },
+    "shape":  { "ko": "맞춤과 변환", "en": "Transform", "tone": 1 },
+    "order":  { "ko": "순서", "en": "Order", "tone": 2 },
+    "source": { "ko": "소스", "en": "Sources", "tone": 3 }
+  },
+  "actions": {
+    "scene":          { "label": { "ko": "장면", "en": "Scene" }, "icon": "scene", "group": "scene", "scope": "host", "link": true, "list": true },
+    "studio":         { "label": { "ko": "스튜디오 모드 켜기", "en": "Turn On Studio Mode" }, "icon": "studio-mode", "group": "scene", "scope": "host", "link": true, "lit": { "label": { "ko": "스튜디오 모드 끄기", "en": "Turn Off Studio Mode" } } },
+    "transition":     { "label": { "ko": "화면 전환", "en": "Transition" }, "icon": "transition", "group": "scene", "scope": "host", "link": true },
+    "record":         { "label": { "ko": "녹화 시작", "en": "Start Recording" }, "icon": "record", "group": "output", "scope": "host", "link": true, "lit": { "label": { "ko": "녹화 중단", "en": "Stop Recording" }, "icon": "stop", "gesture": "hold" } },
+    "pause":          { "label": { "ko": "녹화 일시정지", "en": "Pause Recording" }, "icon": "pause", "group": "output", "scope": "host", "link": true, "lit": { "label": { "ko": "녹화 재개", "en": "Resume Recording" }, "icon": "record" } },
+    "chapter":        { "label": { "ko": "챕터 추가", "en": "Add Chapter" }, "icon": "marker", "group": "output", "scope": "host", "link": true },
+    "stream":         { "label": { "ko": "방송 시작", "en": "Start Streaming" }, "icon": "broadcast", "group": "output", "scope": "host", "link": true, "gesture": "hold", "lit": { "label": { "ko": "방송 중단", "en": "Stop Streaming" } } },
+    "replay":         { "label": { "ko": "리플레이 버퍼 시작", "en": "Start Replay Buffer" }, "icon": "replay", "group": "output", "scope": "host", "link": true, "lit": { "label": { "ko": "리플레이 버퍼 중단", "en": "Stop Replay Buffer" }, "gesture": "hold" } },
+    "replaySave":     { "label": { "ko": "리플레이 저장", "en": "Save Replay" }, "icon": "replay-save", "group": "output", "scope": "host", "link": true },
+    "virtualCamera":  { "label": { "ko": "가상 카메라 시작", "en": "Start Virtual Camera" }, "icon": "virtual-camera", "group": "output", "scope": "host", "link": true, "lit": { "label": { "ko": "가상 카메라 중단", "en": "Stop Virtual Camera" }, "gesture": "hold" } },
+    "muteSound":      { "label": { "ko": "데스크탑 오디오 끄기", "en": "Mute Desktop Audio" }, "icon": "desktop-audio", "group": "sound", "scope": "host", "link": true, "lit": { "label": { "ko": "데스크탑 오디오 켜기", "en": "Unmute Desktop Audio" }, "icon": "sound-off" } },
+    "muteMic":        { "label": { "ko": "OBS 마이크 끄기", "en": "Mute OBS Mic" }, "icon": "mic", "group": "sound", "scope": "host", "link": true, "lit": { "label": { "ko": "OBS 마이크 켜기", "en": "Unmute OBS Mic" }, "icon": "mic-off" } },
+    "hideCamera":     { "label": { "ko": "카메라 가리기", "en": "Hide Camera" }, "icon": "webcam", "group": "sound", "scope": "host", "link": true, "lit": { "label": { "ko": "카메라 보이기", "en": "Show Camera" }, "icon": "webcam-off" } },
+    "fit":            { "label": { "ko": "화면에 맞추기", "en": "Fit to Screen" }, "icon": "fit-screen", "group": "shape", "win": "Ctrl+F", "mac": "Cmd+F" },
+    "center":         { "label": { "ko": "화면 가운데", "en": "Center" }, "icon": "center", "group": "shape", "win": "Ctrl+D", "mac": "Cmd+D" },
+    "edit":           { "label": { "ko": "변환 편집", "en": "Edit Transform" }, "icon": "inspector", "group": "shape", "win": "Ctrl+E", "mac": "Cmd+E" },
+    "reset":          { "label": { "ko": "변환 초기화", "en": "Reset Transform" }, "icon": "transform", "group": "shape", "win": "Ctrl+R", "mac": "Cmd+R" },
+    "copy":           { "label": { "ko": "소스 복사", "en": "Copy Source" }, "icon": "copy", "group": "source", "win": "Ctrl+C", "mac": "Cmd+C" },
+    "paste":          { "label": { "ko": "소스 붙여넣기", "en": "Paste Source" }, "icon": "paste", "group": "source", "win": "Ctrl+V", "mac": "Cmd+V" },
+    "copyTransform":  { "label": { "ko": "변환 복사", "en": "Copy Transform" }, "icon": "transform-copy", "group": "shape", "win": "Ctrl+Shift+C", "mac": "Shift+Cmd+C" },
+    "pasteTransform": { "label": { "ko": "변환 붙여넣기", "en": "Paste Transform" }, "icon": "transform-paste", "group": "shape", "win": "Ctrl+Shift+V", "mac": "Shift+Cmd+V" },
+    "undo":           { "label": { "ko": "되돌리기", "en": "Undo" }, "icon": "undo", "group": "source", "tone": 0, "win": "Ctrl+Z", "mac": "Cmd+Z" },
+    "redo":           { "label": { "ko": "다시 실행", "en": "Redo" }, "icon": "redo", "group": "source", "tone": 0, "win": "Ctrl+Shift+Z", "mac": "Shift+Cmd+Z" },
+    "up":             { "label": { "ko": "위로 올리기", "en": "Move Up" }, "icon": "layer-up", "group": "order", "win": "Ctrl+Up", "mac": "Cmd+Up", "pair": "top" },
+    "down":           { "label": { "ko": "아래로 내리기", "en": "Move Down" }, "icon": "layer-down", "group": "order", "win": "Ctrl+Down", "mac": "Cmd+Down", "pair": "bottom" },
+    "top":            { "label": { "ko": "맨 위로 올리기", "en": "Move to Top" }, "icon": "layer-up", "group": "order", "win": "Ctrl+Home", "mac": "Cmd+Home" },
+    "bottom":         { "label": { "ko": "맨 아래로 내리기", "en": "Move to Bottom" }, "icon": "layer-down", "group": "order", "win": "Ctrl+End", "mac": "Cmd+End" }
+  },
+  "common": {
+    "redo":       { "win": "Ctrl+Shift+Z" },
+    "save":       null,
+    "find":       null,
+    "new":        null,
+    "open":       null,
+    "cut":        null,
+    "pastePlain": null
+  },
+  "modes": [
+    {
+      "id": "live",
+      "label": { "ko": "진행", "en": "Live" },
+      "pages": [
+        { "lead": null, "cells": ["scene:1|studio", "scene:2|transition", "scene:3|virtualCamera", "scene:4|stream", "scene:5|replay", "scene:6|muteMic", "pause", "record", "chapter", "muteSound", "hideCamera", "replaySave"] },
+        { "lead": null, "cells": ["studio", "transition", "virtualCamera", "stream", "replay", "muteMic", "pause", "record", "chapter", "muteSound", "hideCamera", "replaySave"] },
+        { "lead": null, "cells": ["scene:7", "scene:8", "scene:9", "scene:10", "scene:11", "scene:12", "scene:13", "scene:14", "scene:15", "scene:16", "scene:17", "scene:18"] }
+      ]
+    },
+    {
+      "id": "setup",
+      "label": { "ko": "구성", "en": "Setup" },
+      "pages": [
+        { "lead": 1, "cells": ["fit", "center", "edit", "reset", "copy", "paste", "copyTransform", "pasteTransform", "undo", "redo", "up", "down"] }
+      ]
+    }
+  ]
+}

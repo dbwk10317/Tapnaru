@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "excel",
+  "version": "1.0.0",
+  "name": { "ko": "Excel", "en": "Excel" },
+  "match": { "windows": [], "macos": ["com.microsoft.Excel"] },
+  "support": "template",
+  "palette": "green",
+  "checked": { "windows": null, "macos": "Microsoft 365 for Mac" },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "redo":       { "mac": "Cmd+Y" },
+    "pastePlain": null
+  },
+  "modes": []
+}

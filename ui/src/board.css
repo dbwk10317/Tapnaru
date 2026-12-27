@@ -1,0 +1,24 @@
+/* 판의 테두리 상자는 움직이지 않는다. 면과 내용만 따로 눌린다. */
+.key-area,.keys{min-height:0;min-width:0;position:relative}
+.keys{display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:var(--gap);height:100%}
+.cap{
+  position:relative;display:block;border-radius:var(--round);padding:0;isolation:isolate;
+  --shift:16px;background:none;min-width:0;min-height:0;contain:layout style;
+}
+.key-face{isolation:isolate;--art:var(--ink);--detail:var(--ink-2);display:block;position:absolute;inset:0;line-height:1.2;padding-inline:5%;pointer-events:none}
+.key-art{display:grid;place-items:center;flex:none;margin-inline:auto;margin-top:calc(90 * var(--u) - var(--glyph) / 2);position:relative;left:calc(var(--u) / 3);width:var(--glyph);height:var(--glyph);color:var(--art)}
+.key-art .icon,.picture{width:100%;height:100%;object-fit:contain}
+/* 앱 아이콘은 가로세로 96화소로 온다. 태블릿에서 64px이 꼭 96화소라, 이 크기에서만 한 화소도 다시 셈하지 않고 그대로 그린다. */
+.key-art .picture{width:calc(800%/9);height:calc(800%/9)}
+.key-art .monogram{width:calc(800%/9);height:calc(800%/9);border-radius:24%}
+.label,.detail{width:fit-content;margin-inline:auto}
+.label{display:block;margin-top:calc(18 * var(--u));font-size:var(--name);letter-spacing:-.012em;font-weight:600;text-wrap:balance}
+.detail,.chord{color:var(--detail);font-size:var(--sub);font-weight:400;line-height:1.24}
+.detail{display:block;margin-top:4px;text-wrap:balance}
+.chord{display:none;position:absolute;right:10%;top:8%;font-size:var(--small);white-space:nowrap;letter-spacing:.005em;font-weight:600}
+.legends .chord,.editing .chord{display:block}
+.chord:empty,.detail:empty{display:none}
+.key-result:not(:empty){position:absolute;display:grid;place-items:center;inset:8% auto auto 8%;width:30px;height:30px;color:var(--bad);background:var(--fill);border-radius:50%}
+.key-result[data-outcome=done]{color:var(--good)}
+.key-result[data-outcome=unknown]{color:var(--warn)}
+@supports(corner-shape:superellipse(1.45)){.flat .cap,.flat .cap::before,.flat .cap::after{corner-shape:superellipse(1.45)}}

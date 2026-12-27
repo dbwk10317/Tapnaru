@@ -1,0 +1,246 @@
+/* WebGL과 평면이 같은 상태값을 읽는다. 스크롤하는 행과 잉크 위에 뜨는 알림은 DOM 안에서만 칠한다. */
+[data-glass]{
+  --on:1;--press:0;--charge:0;--milk:0;--level:0;--live:0;
+}
+[data-glass]:is([hidden],:disabled),[hidden] [data-glass]{--on:0}
+button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
+.glass [data-glass]{background:none}
+.glass .deck button[data-glass]:is(:active,[data-touch]){background:none}
+.glass .deck:not(.setting-up) .top .segments:not(.fade-left,.fade-right)>button[aria-pressed=true]::before{display:none}
+/* 홈은 제자리에 남긴다. 스크롤할 때는 알약과 글자를 같은 마스크 안에서 그린다. */
+.mode-window .tabs.segments{background:none}
+.glass .top .tabs:is(.fade-left,.fade-right) .tab-pill,
+.glass .top .tabs:is(.fade-left,.fade-right)>[data-glass=chip]{--on:0}
+.glass .tabs:is(.fade-left,.fade-right)>button[aria-pressed=true]::before{background:var(--pill-fill)}
+.glass .tabs.readings:is(.fade-left,.fade-right)>button[data-glass=chip]{background:var(--group-fill)}
+.glass .tabs.readings:is(.fade-left,.fade-right)>button[data-glass=chip][aria-pressed=true]{background:var(--milk-fill)}
+.top .tab-pill{position:absolute;inset:4px 0;border-radius:100vmax;z-index:-1;pointer-events:none}
+.top .segments>button[aria-pressed=true],.ports .active{color:var(--pill-ink)}
+.ports .pill{background:none}
+.flat .ports.crossing .pill{--on:0;border:0}
+.glass .ports.crossing .pill{--on:.30;border:0}
+.ports.crossing .host{color:var(--ink)}
+/* 캔버스는 z-index가 낮은 면부터 그린다. 알약은 well 다음에 올라와야 한다. */
+.glass .ports .pill,.glass .top .tab-pill{z-index:0}
+.glass .ports .pill{animation:none}
+.top .readings [data-glass=chip][aria-pressed=true]{--milk:1;color:var(--milk-ink)}
+.glass .deck:not(.setting-up) .app-header .segments>button{background:none}
+.glass .deck .app-header .tool[aria-pressed=true]{color:var(--ink);background:none}
+.glass .deck .app-header .tool[aria-pressed=true]::after{content:"";position:absolute;bottom:3px;width:12px;height:3px;background:currentColor;border-radius:2px}
+.top .tool{position:relative}
+/* 조작 면적은 48, 표시 면은 포트 알약과 같은 높이 40. 고정 핀의 밑줄과 구별한다. */
+.deck .top .tools [data-opens]{position:relative;isolation:isolate;background:none}
+.deck .top .tools [data-opens]::before{content:"";position:absolute;inset:4px;border-radius:100vmax;z-index:-1}
+.deck .top .tools .demo::before{inset-inline:0}
+.deck .top .tools [data-opens][aria-pressed=true]{
+  color:var(--milk-ink);--rim:url(#sd-rim-lead);--pane:var(--pane-lead);--sheen:var(--sheen-lead)
+}
+.deck .top .tools [data-opens][aria-pressed=true]::before{background:var(--milk-fill)}
+.deck .top .tools [data-opens]:enabled:is(:active,[data-touch])::before{background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.deck .top .tools [data-opens][aria-pressed=true]:enabled:is(:active,[data-touch])::before{
+  background:color-mix(in srgb,var(--milk-fill) 88%,var(--milk-ink))
+}
+/* 홈 위의 글자도 첫 접촉 프레임에 반응한다. 유리 칸의 좌표는 그대로 둔다. */
+.deck .top .tabs.segments>button:enabled:is(:active,[data-touch]){background:none}
+.deck .top .tabs.segments>button[aria-pressed=true]:enabled:is(:active,[data-touch]){color:var(--pill-ink)}
+.deck .top .tabs.segments>button:enabled:is(:active,[data-touch])::after{
+  content:"";position:absolute;inset:4px 0;border-radius:100vmax;z-index:-1;background:color-mix(in srgb,currentColor 15%,transparent)
+}
+.glass .deck :is(.rail button,.top button):not([data-glass],[data-opens],.segments *):enabled:is(:active,[data-touch]){
+  background:color-mix(in srgb,var(--ink) 12%,transparent)
+}
+.deck .rail button[data-glass]>:is(.mic-name,span){transition:transform var(--rest) var(--curve)}
+.deck .rail button[data-glass]:enabled:is(:active,[data-touch])>:is(.mic-name,span){transform:scale(.965);transition:none}
+[data-motion=reduced] .deck .rail button[data-glass]:enabled:is(:active,[data-touch])>:is(.mic-name,span){transform:none}
+@media(prefers-reduced-motion:reduce){
+  .deck .rail button[data-glass]:enabled:is(:active,[data-touch])>:is(.mic-name,span){transform:none}
+}
+.glass .deck :is(.linked .icon,.graph,.percent-readout,.progress){color:var(--ink)}
+.glass .deck .stale .graph{color:var(--ink-2)}
+.glass .deck .progress{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.glass .deck .job[data-status=failed] .progress{color:var(--bad)}
+.glass .deck .job[data-status=done] .progress{color:var(--good)}
+.glass .deck .job[data-status=stale] .progress{color:var(--ink-2)}
+/* 판 위에는 스크롤되는 묶음 하나만 칠한다. 메시지 캡슐은 불투명하게 남긴다. */
+.glass :is(.sheet,.departure):not([data-page=setup])>:is(.sheet-header,.sheet-body),
+.glass :is(.gate,.editing .bottom){
+  --fill:var(--group-fill);--fill-down:var(--group-down);--panel:var(--group-control);
+  --track:var(--group-track)
+}
+.glass .sheet:not([data-page=setup]) .group>.line,.glass .departure .group>.line{background:none}
+.glass .sheet .switch::before,.glass .departure .switch::before{background:var(--base)}
+.glass .deck .level{background:none}
+.glass .deck .volume-readout.poured{--rim:url(#sd-rim-lead)}
+.fader.fixed .bar{--on:0}
+.mute[aria-pressed=true]{--milk:1;color:var(--milk-ink)}
+.audio-buttons .mic[data-status=live]:enabled{--live:1;color:var(--on-live)}
+.keys .cap[data-phase=settling],.keys.pending .cap{--on:.5}
+.keys .cap:is([data-phase=disabled],.vacant,.unavailable),.keys.paused .cap:not(.agent){--on:0;cursor:default}
+.keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready]{--milk:1}
+/* 잠긴 키도 같은 격자를 유지한다. 사진, 단축키 안내와 겹치지 않게 자물쇠는 가장자리에 놓는다. */
+.deck:not(.open,.editing) .key-area:not(.covered) .keys:not(.paused,.pending) .cap.unavailable{--on:.52}
+.deck:not(.open,.editing) .key-area:not(.covered) .keys:not(.paused,.pending,.unknown-app) .cap.vacant{--on:.27}
+.key-lock{display:none;pointer-events:none}
+.deck:not(.editing) .keys:not(.all-locked,.unknown-app) .cap.unavailable:not(.scene,[data-run]) .key-result:empty+.signal-frame:not([data-lit])+.key-lock{
+  display:grid;position:absolute;top:8%;left:9%;color:var(--ink)
+}
+.key-lock>.icon{width:16px;height:16px}
+.keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready] .key-face{
+  --rim:url(#sd-rim-lead);--pane:var(--pane-lead);--sheen:var(--sheen-lead);
+  --art:var(--milk-hue);--detail:var(--milk-ink);color:var(--milk-ink)
+}
+.keys .cap.unavailable .key-face,.keys.paused .cap:not(.agent) .key-face{
+  --rim:url(#sd-rim-muted);--pane:var(--pane-muted);--sheen:var(--sheen-muted);
+  --art:var(--ink-2);color:var(--ink-2)
+}
+.vacant .key-face{visibility:hidden}
+.keys .cap[data-pressed],.keys.local .agent:is(:active,[data-touch]){--press:1}
+.keys.local .agent{--on:1}
+.keys .lead[data-phase=ready]:focus{outline-color:var(--milk-ink)}
+.keys .cap[data-pressed=hold]{--charge:1}
+.key-face{--on:initial;--press:initial;--charge:initial;--milk:initial;contain:strict;transition:transform var(--rest) var(--spring)}
+.cap[data-pressed] .key-face{transform:scale(.965);transition:none}
+.cap::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0}
+.cap[data-pressed]::after{opacity:1}
+.editing .keys .cap[data-state]{--on:1;cursor:grab}
+.editing .keys .cap .key-face{--art:var(--ink);color:var(--ink)}
+.editing .keys .cap.vacant .key-face{--art:var(--ink-2)}
+.editing .moving{z-index:1;transform:translate(var(--dx),var(--dy)) scale(1.04);transition:none;pointer-events:none}
+.editing .drop .key-face{opacity:.25}
+.editing .keys .cap.drop{--on:.2}
+.deck.open .keys .cap:not(.selected),.key-area.covered .keys .cap,.deck.open .gate{--on:0}
+.deck.open.editing .cap:not(.selected) .key-face{visibility:hidden}
+.deck.open.editing .cap:not(.selected)::after{opacity:0}
+
+/* 신호는 사진과 별개다. 기호가 바뀌는 프레임에 글자와 외곽선까지 함께 바뀐다. */
+/* 장면을 넘길 때마다 현재와 다음 표식의 글자 틀을 해체하지 않는다. */
+.signal-frame{position:absolute;inset:3px;z-index:2;border-radius:calc(var(--round) - 3px);pointer-events:none;contain:strict}
+.signal-frame:not([data-lit]){visibility:hidden}
+.cap .signal{
+  display:inline-flex;align-items:center;gap:.38em;position:absolute;z-index:1;top:7%;left:7%;
+  font-size:clamp(15px,var(--small),calc(var(--key) * .08 + 2px));letter-spacing:-.015em;
+  line-height:1.2;font-weight:700;white-space:nowrap;pointer-events:none;color:var(--ink);
+}
+.cap .signal::before{content:"";width:.66em;height:.66em;border-radius:50%;background:currentColor}
+.keys:not(.paused,.pending) .powered[data-phase=ready] .signal{color:var(--milk-hue)}
+.powered .signal::before{
+  width:.72em;height:.42em;border-radius:0;background:none;border:solid currentColor;border-width:0 0 .16em .16em;
+  transform:translateY(-.08em) rotate(-45deg)
+}
+
+/* 송출·녹화 중단은 위험한 동작이다. 붉은 면은 유리 테 안에 바로 놓는다.
+   엔진의 마이크 신호(--live)는 아래에서 올라오므로 키의 첫 프레임에는 빌리지 않는다. */
+.keys:not(.paused,.pending) .cap.output-on[data-phase=ready]::before{
+  content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;border-radius:calc(var(--round) - 2px);
+  background:linear-gradient(160deg,#fff2,transparent 46%,#45001415),var(--live-fill);box-shadow:inset 0 1px 1px #fff5;transition:transform var(--rest) var(--spring)
+}
+.cap.output-on:not([data-phase=ready]) .signal,.keys:is(.pending,.paused) .output-on .signal{
+  color:var(--on-live);background:var(--live-fill);border-radius:1em;padding:.28em .72em
+}
+.keys:not(.paused,.pending) .cap.output-on[data-phase=ready] :is(.key-face,.signal){
+  color:var(--on-live);--art:var(--on-live);--detail:var(--on-live)
+}
+.keys:not(.paused,.pending) .cap.output-on[data-phase=ready]:focus{outline-color:var(--on-live)}
+
+/* 사진은 유리 테 안으로 넣고 손끝에서 글자와 같이 움직인다. 이름이 두 줄이 되어도
+   첫 줄 위에서부터 검은 막이 68% 이상이다. 전체 그림을 어둡게 만들지 않는다. */
+.caption{display:contents}
+.keys:not(.paused) .cap .key-face[data-view]{
+  position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);
+  border-radius:calc(var(--round) - 3px);overflow:hidden;pointer-events:none
+}
+.cap .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.keys.paused .still{display:none}
+.keys.pending .still,.cap[data-phase=settling] .still{opacity:.48}
+.keys:not(.paused) .key-face[data-view] .key-art{display:none}
+.keys:not(.paused) .key-face[data-view] .caption{
+  display:block;position:absolute;bottom:0;inset-inline:0;padding:0 8% 10%;color:#fff;--detail:#fff;
+  background:linear-gradient(rgb(0 0 0 / .68),rgb(0 0 0 / .84))
+}
+.keys:not(.paused) .key-face[data-view] .caption::before{
+  content:"";position:absolute;bottom:100%;inset-inline:0;height:calc(var(--key) * .25);
+  background:linear-gradient(transparent,rgb(0 0 0 / .68))
+}
+.deck .keys:not(.paused) .key-face[data-view] .caption .label{margin-top:0;overflow-wrap:anywhere}
+.keys:not(.paused) .key-face[data-view] .chord:not(:empty){
+  padding:.25em .45em;border-radius:1em;background:rgb(0 0 0 / .78);color:#fff;line-height:1.2
+}
+.cap.scene .signal{
+  color:white;background:#bb1529;border-radius:1em;box-shadow:0 1px 5px #0004;padding:.28em .72em
+}
+.cap.scene .signal-frame[data-lit=next] .signal{background:white;color:#10141e}
+.signal-frame[data-lit=next] .signal::before{
+  width:.58em;height:.88em;border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%)
+}
+.keys:not(.paused,.pending) .scene:not(.unavailable) .signal-frame[data-lit=on]{
+  box-shadow:inset 0 0 0 4px #ff4352,inset 0 0 0 6px white
+}
+.keys:not(.paused,.pending) .scene:not(.unavailable) .signal-frame[data-lit=next]{
+  box-shadow:inset 0 0 0 3px white,inset 0 0 0 4px #0006
+}
+.signal-frame{transition:transform var(--rest) var(--spring)}
+.cap[data-pressed] .signal-frame{transform:scale(.965);transition:none}
+.cap .key-result:not(:empty){z-index:2}
+.cap:is(.powered,.output-on,.scene) .key-result:not(:empty){inset:8% 8% auto auto}
+.cap:is(.powered,.output-on,.scene) .key-result[data-outcome=done]{display:none}
+@supports(corner-shape:superellipse(1.45)){
+  .cap.scene .key-face,.signal-frame,.cap.output-on::before,.cap.output-on::after{corner-shape:superellipse(1.45)}
+}
+
+/* 판이 꺼져도 누르는 위치, 충전 시간과 알림은 같다. */
+.flat :is(.ports,.bar,.mode-window:has(.segments)){background:var(--track);box-shadow:inset 0 0 0 1px var(--line)}
+.flat .fader .bar{background:var(--slab-track)}
+.flat .ports:not(.crossing)>.pill,.flat .top .segments>button[aria-pressed=true]::before{background:var(--pill-fill);box-shadow:0 1px 3px #0001}
+.flat :is(.sheet,.gate,.departure){background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.flat .deck [data-glass=chip],.flat .deck .rail button[data-glass=key]{background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
+.flat .deck [data-glass=chip][aria-pressed=true]{background:var(--milk-fill)}
+.flat .deck .rail [data-glass]:disabled,.flat .deck .fader.fixed .bar{background:none;box-shadow:none}
+.flat .fader.fixed .level{background:none}
+.flat .audio-buttons .mic[data-status=live]:enabled{background:var(--live-fill)}
+.flat .deck .rail button[data-glass]:enabled:is(:active,[data-touch]),.flat .deck .top [data-glass=chip]:is(:active,[data-touch]){background:var(--fill-down);color:var(--ink)}
+.flat .cap::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:var(--on);background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);transition:transform var(--rest) var(--spring)}
+.flat .keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready]::before{background:var(--milk-fill);box-shadow:none}
+.flat .keys:not(.paused,.pending) .cap[data-phase=ready]::before{transition:transform var(--rest) var(--spring),opacity var(--fast) ease-out}
+.flat .cap::after{background:var(--fill-down);transition:opacity var(--rest) var(--out),transform var(--rest) var(--spring)}
+.flat .cap[data-pressed]::before,.flat .cap[data-pressed]::after{transform:scale(.965);transition:none!important}
+.flat .keys.local .agent:is(:active,[data-touch])::before{background:var(--fill-down)}
+.flat .cap:is(.lead,.powered)[data-pressed]::after{background:color-mix(in srgb,var(--milk-fill) 86%,var(--milk-ink))}
+.flat .cap[data-pressed=hold]::after{animation:charge var(--hold-ms) linear both}
+.flat .cap[data-pressed=hold]::before{background:color-mix(in srgb,var(--fill),var(--fill-down) 25%)}
+.flat .cap:is(.lead,.powered)[data-pressed=hold]::before{background:var(--milk-fill)}
+@keyframes charge{from{transform:scale(.965,.001);transform-origin:50% 98.25%}to{transform:scale(.965);transform-origin:50% 98.25%}}
+.flat .editing .cap.vacant::before{background:var(--panel)}
+.flat .editing .cap::after{background:none}
+.flat .editing .selected::after{background:var(--hue-ink)}
+.flat .editing .moving::before{box-shadow:var(--overhang)}
+
+/* 사진과 송출등은 불투명하므로 유리의 누름과 같은 박자로 위에 충전을 겹친다. */
+.keys:not(.paused,.pending) .cap.output-on[data-phase=ready][data-pressed]::before{transform:scale(.965);transition:none}
+.keys .cap:is(.output-on,.scene)[data-pressed]::after{
+  z-index:0;inset:3px;background:rgb(0 0 0 / .09);border-radius:calc(var(--round) - 3px);transform:scale(.965)
+}
+.keys:not(.paused) .cap:is(.output-on,.scene)[data-pressed=hold]::after{
+  background:color-mix(in srgb,var(--ink) 21%,transparent);animation:charge var(--hold-ms) linear both
+}
+.keys .cap.output-on .key-face{z-index:1}
+.keys .cap.scene[data-pressed]::after{z-index:1}
+.keys:not(.paused) .cap.scene[data-pressed=hold]::after{background:rgb(0 0 0 / .26)}
+[data-motion=reduced] .keys .cap.output-on[data-pressed]::before,
+[data-motion=reduced] .keys .cap:is(.output-on,.scene)[data-pressed]::after{transform:none!important}
+[data-motion=reduced] .key-face{translate:none!important;scale:none!important}
+[data-motion=reduced] .keys .cap[data-pressed]::before,[data-motion=reduced] .keys .cap[data-pressed]::after,[data-motion=reduced] .cap[data-pressed] :is(.key-face,.signal-frame){transform:none}
+[data-motion=reduced] .cap[data-pressed]::after{outline:3px solid currentColor;outline-offset:-4px}
+[data-motion=reduced] .editing .moving{transform:translate(var(--dx),var(--dy));opacity:.7}
+@media(prefers-reduced-motion:reduce){
+  .keys .cap.output-on[data-pressed]::before,.keys .cap:is(.output-on,.scene)[data-pressed]::after{transform:none!important}
+  .key-face{translate:none!important;scale:none!important}
+  .flat .keys .cap[data-pressed]::before,.flat .keys .cap[data-pressed]::after,.cap[data-pressed] :is(.key-face,.signal-frame){transform:none}
+  .cap[data-pressed]::after{outline:3px solid currentColor;outline-offset:-4px}
+  .editing .moving{transform:translate(var(--dx),var(--dy));opacity:.7}
+}
+@media(forced-colors:active){
+  .cap.scene :is(.signal,.caption),.signal-frame{forced-color-adjust:none}
+  .flat .cap::before,.flat .rail [data-glass],.flat .top [data-glass]{border:2px solid ButtonText}
+  .flat .cap[data-pressed]::after{outline:3px solid Highlight;outline-offset:-5px}
+  .flat .ports .pill,.flat .level,.flat .top .segments>button[aria-pressed=true]::before{background:Highlight;forced-color-adjust:none}
+}

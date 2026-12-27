@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 어두운 화면. 뜻은 values의 것과 같다. -->
+<resources>
+    <color name="ground">#214955</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="accent">#F6F6FA</color>
+</resources>

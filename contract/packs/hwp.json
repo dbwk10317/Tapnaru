@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "hwp",
+  "version": "1.0.0",
+  "name": { "ko": "한글", "en": "Hangul" },
+  "match": { "windows": ["hwp.exe"], "macos": [] },
+  "support": "template",
+  "palette": "blue",
+  "checked": { "windows": "한컴오피스 한글 2022", "macos": null },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "new":  { "win": "Alt+N" },
+    "open": { "win": "Alt+O" },
+    "redo": { "win": "Ctrl+Shift+Z" },
+    "pastePlain": null
+  },
+  "modes": []
+}

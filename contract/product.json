@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "note": "제품의 이름과 판을 정하는 유일한 곳. name을 바꾸면 창, 메뉴, 태블릿 앱의 이름이 함께 바뀐다. id들은 폴더와 등록 정보에 쓴다. 이름이 같은 다른 프로그램과 섞이지 않게 짓고, 한 번 배포한 뒤에는 바꾸지 않는다. 바꾸면 운영체제가 다른 프로그램으로 본다.",
+  "name": "Tapnaru",
+  "version": "1.1.0",
+  "ports": [47611, 47612, 47613, 47614],
+  "id": { "windows": "app.deck.host", "macos": "app.deck.host", "android": "app.deck.tablet" }
+}

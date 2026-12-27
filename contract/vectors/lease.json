@@ -1,0 +1,222 @@
+{
+  "note": "컴퓨터 쪽 제어 자격의 공통 시험. at은 컴퓨터의 단조 시계(ms). 난수는 만든 순서대로 n1, n2 … 이고 확인 키는 항상 J다. out은 그 단계에서 보내는 메시지 전부이며 없으면 아무것도 보내지 않는다. env는 바뀐 값만 적는다. 기본값은 defaults.",
+  "defaults": { "paused": false, "screen": "ready", "cal": "c1", "hub": "present", "keyboard": "on_path", "basis": "hub", "gen": 1 },
+  "scenarios": [
+    {
+      "name": "정상 발급과 갱신",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 10, "check": [1, "n1"], "is": "expired" },
+        { "at": 20, "answer": [1, "n1"] },
+        { "at": 21, "check": [1, "n1"], "is": "ok" },
+        { "at": 249, "tick": true },
+        { "at": 250, "tick": true, "out": [["challenge", 1, "n2"]] },
+        { "at": 260, "check": [1, "n2"], "is": "expired" },
+        { "at": 260, "check": [1, "n1"], "is": "ok" },
+        { "at": 270, "answer": [1, "n2"] },
+        { "at": 500, "tick": true, "out": [["challenge", 1, "n3"]] },
+        { "at": 899, "check": [1, "n1"], "is": "ok" },
+        { "at": 900, "check": [1, "n1"], "is": "expired" },
+        { "at": 900, "check": [1, "n2"], "is": "ok" }
+      ]
+    },
+    {
+      "name": "늦은 답은 기한을 늘리지 않는다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 700, "answer": [1, "n1"], "out": [["challenge", 1, "n2"]] },
+        { "at": 899, "check": [1, "n1"], "is": "ok" },
+        { "at": 900, "check": [1, "n1"], "is": "expired" },
+        { "at": 1599, "tick": true },
+        { "at": 1600, "tick": true, "out": [["ended", 1, "lease_expired"]] },
+        { "at": 1610, "answer": [1, "n2"] },
+        { "at": 1610, "check": [1, "n2"], "is": "route_lost" }
+      ]
+    },
+    {
+      "name": "답이 없으면 끝나고 다음 epoch로만 다시 연다",
+      "steps": [
+        { "at": 0, "request": [3, "auto"], "out": [["challenge", 3, "n1"]] },
+        { "at": 900, "tick": true, "out": [["ended", 3, "lease_expired"]] },
+        { "at": 910, "request": [3, "auto"], "out": [["refused", 3, "stale_session"]] },
+        { "at": 920, "request": [2, "auto"], "out": [["refused", 2, "stale_session"]] },
+        { "at": 930, "request": [4, "auto"], "out": [["challenge", 4, "n2"]] },
+        { "at": 940, "answer": [4, "n1"] },
+        { "at": 941, "check": [4, "n1"], "is": "expired" },
+        { "at": 950, "answer": [4, "n2"] },
+        { "at": 951, "check": [4, "n2"], "is": "ok" }
+      ]
+    },
+    {
+      "name": "절전으로 시계가 뛰면 바로 끝난다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 5, "answer": [1, "n1"] },
+        { "at": 250, "tick": true, "out": [["challenge", 1, "n2"]] },
+        { "at": 7200000, "check": [1, "n1"], "is": "expired" },
+        { "at": 7200000, "answer": [1, "n2"], "out": [["ended", 1, "lease_expired"]] },
+        { "at": 7200001, "check": [1, "n2"], "is": "route_lost" }
+      ]
+    },
+    {
+      "name": "허브가 떠나면 그 순간 끝난다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 5, "answer": [1, "n1"] },
+        { "at": 100, "env": { "hub": "absent", "keyboard": "absent", "gen": 2 }, "out": [["ended", 1, "hub_left"]] },
+        { "at": 101, "check": [1, "n1"], "is": "route_lost" },
+        { "at": 200, "request": [2, "auto"], "out": [["refused", 2, "hub_left"]] },
+        { "at": 300, "env": { "hub": "present", "keyboard": "on_path", "gen": 3 } },
+        { "at": 400, "request": [3, "auto"], "out": [["challenge", 3, "n2"]] }
+      ]
+    },
+    {
+      "name": "허브가 없는 배선은 교정한 자리의 키보드를 본다",
+      "steps": [
+        { "at": 0, "env": { "basis": "keyboard", "hub": "unknown", "keyboard": "absent" } },
+        { "at": 10, "request": [1, "auto"], "out": [["refused", 1, "hub_left"]] },
+        { "at": 20, "env": { "keyboard": "on_path", "gen": 2 } },
+        { "at": 30, "request": [2, "auto"], "out": [["challenge", 2, "n1"]] },
+        { "at": 40, "env": { "keyboard": "absent", "gen": 3 }, "out": [["ended", 2, "hub_left"]] }
+      ]
+    },
+    {
+      "name": "허브만 보는 배선은 수신기가 빠져도 유지한다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 5, "answer": [1, "n1"] },
+        { "at": 100, "env": { "keyboard": "absent", "gen": 2 } },
+        { "at": 101, "check": [1, "n1"], "is": "ok" }
+      ]
+    },
+    {
+      "name": "화면 잠금, 꺼짐, 일시 중지",
+      "steps": [
+        { "at": 0, "env": { "screen": "locked" } },
+        { "at": 1, "request": [1, "auto"], "out": [["refused", 1, "host_locked"]] },
+        { "at": 2, "env": { "screen": "asleep" } },
+        { "at": 3, "request": [2, "auto"], "out": [["refused", 2, "host_asleep"]] },
+        { "at": 4, "env": { "screen": "ready", "paused": true } },
+        { "at": 5, "request": [3, "auto"], "out": [["refused", 3, "host_paused"]] },
+        { "at": 6, "env": { "paused": false } },
+        { "at": 7, "request": [4, "auto"], "out": [["challenge", 4, "n1"]] },
+        { "at": 8, "answer": [4, "n1"] },
+        { "at": 9, "env": { "screen": "locked" }, "out": [["ended", 4, "host_locked"]] },
+        { "at": 10, "check": [4, "n1"], "is": "route_lost" }
+      ]
+    },
+    {
+      "name": "교정하지 않은 배선은 자동으로 주지 않는다",
+      "steps": [
+        { "at": 0, "env": { "cal": null, "hub": "unknown", "keyboard": "unknown" } },
+        { "at": 1, "request": [1, "auto"], "out": [["refused", 1, "not_calibrated"]] },
+        { "at": 2, "request": [2, "single"], "out": [["challenge", 2, "n1"]] },
+        { "at": 3, "env": { "cal": "c1", "hub": "absent", "keyboard": "absent", "gen": 2 } },
+        { "at": 4, "request": [3, "single"], "out": [["ended", 2, "replaced"], ["challenge", 3, "n2"]] },
+        { "at": 5, "request": [4, "auto"], "out": [["ended", 3, "replaced"], ["refused", 4, "hub_left"]] }
+      ]
+    },
+    {
+      "name": "반납은 앞선 epoch를 모두 막는다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 5, "answer": [1, "n1"] },
+        { "at": 6, "release": 1, "out": [["ended", 1, "released"]] },
+        { "at": 7, "check": [1, "n1"], "is": "route_lost" },
+        { "at": 8, "release": 1, "out": [["ended", 1, "released"]] },
+        { "at": 9, "release": 5, "out": [["ended", 5, "released"]] },
+        { "at": 10, "request": [5, "auto"], "out": [["refused", 5, "stale_session"]] },
+        { "at": 11, "request": [6, "auto"], "out": [["challenge", 6, "n2"]] },
+        { "at": 12, "answer": [6, "n2"] },
+        { "at": 13, "release": 4, "out": [["ended", 4, "released"]] },
+        { "at": 14, "check": [6, "n2"], "is": "ok" }
+      ]
+    },
+    {
+      "name": "새 요청이 앞의 자격을 대신한다",
+      "steps": [
+        { "at": 0, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 5, "answer": [1, "n1"] },
+        { "at": 6, "request": [2, "auto"], "out": [["ended", 1, "replaced"], ["challenge", 2, "n2"]] },
+        { "at": 7, "check": [1, "n1"], "is": "route_lost" },
+        { "at": 8, "check": [2, "n1"], "is": "expired" },
+        { "at": 9, "answer": [2, "n2"] },
+        { "at": 10, "check": [2, "n2"], "is": "ok" }
+      ]
+    },
+    {
+      "name": "직접 고르기: 확인 키를 눌러야 열리고, 갱신이 끊겨도 같은 세션에서는 다시 묻지 않는다",
+      "steps": [
+        { "at": 0, "env": { "cal": null, "hub": "unknown", "keyboard": "unknown" } },
+        { "at": 1, "request": [1, "manual"], "out": [["confirm", 1, "J"]] },
+        { "at": 2, "check": [1, "n1"], "is": "expired" },
+        { "at": 3000, "confirm": true, "out": [["challenge", 1, "n1"]] },
+        { "at": 3005, "answer": [1, "n1"] },
+        { "at": 3006, "check": [1, "n1"], "is": "ok" },
+        { "at": 3250, "tick": true, "out": [["challenge", 1, "n2"]] },
+        { "at": 4150, "tick": true, "out": [["ended", 1, "lease_expired"]] },
+        { "at": 4200, "request": [2, "manual"], "out": [["challenge", 2, "n3"]] },
+        { "at": 4205, "answer": [2, "n3"] },
+        { "at": 4210, "release": 2, "out": [["ended", 2, "released"]] },
+        { "at": 4220, "request": [3, "manual"], "out": [["confirm", 3, "J"]] }
+      ]
+    },
+    {
+      "name": "직접 고르기: 거절, 시간 초과, 장치 변화, 잠금",
+      "steps": [
+        { "at": 0, "request": [1, "manual"], "out": [["confirm", 1, "J"]] },
+        { "at": 10, "confirm": false, "out": [["refused", 1, "pick_denied"]] },
+        { "at": 20, "request": [2, "manual"], "out": [["confirm", 2, "J"]] },
+        { "at": 20019, "tick": true },
+        { "at": 20020, "tick": true, "out": [["refused", 2, "pick_expired"]] },
+        { "at": 20030, "confirm": true },
+        { "at": 20040, "request": [3, "manual"], "out": [["confirm", 3, "J"]] },
+        { "at": 20050, "confirm": true, "out": [["challenge", 3, "n1"]] },
+        { "at": 20055, "answer": [3, "n1"] },
+        { "at": 20060, "env": { "gen": 2 }, "out": [["ended", 3, "manual_device_changed"]] },
+        { "at": 20070, "request": [4, "manual"], "out": [["confirm", 4, "J"]] },
+        { "at": 20080, "env": { "screen": "locked" }, "out": [["refused", 4, "host_locked"]] },
+        { "at": 20090, "env": { "screen": "ready" } },
+        { "at": 20100, "confirm": true }
+      ]
+    },
+    {
+      "name": "직접 고르기: 자격이 끝난 뒤에 내려놓아도 다음에는 다시 묻는다",
+      "steps": [
+        { "at": 0, "request": [1, "manual"], "out": [["confirm", 1, "J"]] },
+        { "at": 10, "confirm": true, "out": [["challenge", 1, "n1"]] },
+        { "at": 15, "answer": [1, "n1"] },
+        { "at": 260, "tick": true, "out": [["challenge", 1, "n2"]] },
+        { "at": 1160, "tick": true, "out": [["ended", 1, "lease_expired"]] },
+        { "at": 1170, "release": 1, "out": [["ended", 1, "released"]] },
+        { "at": 1180, "request": [2, "manual"], "out": [["confirm", 2, "J"]] }
+      ]
+    },
+    {
+      "name": "직접 고르기: 컴퓨터에서 일시 중지하면 다시 켠 뒤에도 다시 묻는다",
+      "steps": [
+        { "at": 0, "request": [1, "manual"], "out": [["confirm", 1, "J"]] },
+        { "at": 10, "confirm": true, "out": [["challenge", 1, "n1"]] },
+        { "at": 15, "answer": [1, "n1"] },
+        { "at": 20, "env": { "paused": true }, "out": [["ended", 1, "host_paused"]] },
+        { "at": 30, "env": { "paused": false } },
+        { "at": 40, "request": [2, "manual"], "out": [["confirm", 2, "J"]] }
+      ]
+    },
+    {
+      "name": "말이 되지 않게 큰 번호는 거절하고 그 뒤의 올바른 번호를 막지 않는다",
+      "steps": [
+        { "at": 0, "request": [1000000001, "auto"], "out": [["refused", 1000000001, "stale_session"]] },
+        { "at": 1, "request": [-1, "auto"], "out": [["refused", -1, "stale_session"]] },
+        { "at": 2, "release": 2000000000, "out": [["ended", 2000000000, "released"]] },
+        { "at": 10, "request": [1, "auto"], "out": [["challenge", 1, "n1"]] },
+        { "at": 15, "answer": [1, "n1"] },
+        { "at": 16, "check": [1, "n1"], "is": "ok" },
+        { "at": 20, "release": 2000000000, "out": [["ended", 2000000000, "released"]] },
+        { "at": 21, "check": [1, "n1"], "is": "route_lost" },
+        { "at": 30, "request": [1000000000, "auto"], "out": [["challenge", 1000000000, "n2"]] },
+        { "at": 40, "request": [1000000001, "auto"], "out": [["refused", 1000000001, "stale_session"]] }
+      ]
+    }
+  ]
+}

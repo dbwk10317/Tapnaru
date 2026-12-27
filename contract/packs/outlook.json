@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "outlook",
+  "version": "1.0.0",
+  "name": { "ko": "Outlook", "en": "Outlook" },
+  "match": { "windows": ["outlook.exe"], "macos": [] },
+  "support": "template",
+  "palette": "blue",
+  "checked": { "windows": "Outlook (classic)", "macos": null },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "find":       { "win": "F3" },
+    "redo":       null,
+    "pastePlain": null
+  },
+  "modes": []
+}

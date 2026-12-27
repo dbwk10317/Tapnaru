@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "safari",
+  "version": "1.0.0",
+  "name": { "ko": "Safari", "en": "Safari" },
+  "match": { "windows": [], "macos": ["com.apple.Safari"] },
+  "support": "keys",
+  "palette": "blue",
+  "checked": { "windows": null, "macos": "Apple 사용 설명서(다운로드만 메뉴에서 확인 필요)" },
+  "groups": {
+    "tab":  { "ko": "탭", "en": "Tabs", "tone": 2 },
+    "nav":  { "ko": "이동", "en": "Navigate", "tone": 1 },
+    "view": { "ko": "보기", "en": "View", "tone": 3 }
+  },
+  "actions": {
+    "back":       { "label": { "ko": "뒤로", "en": "Back" }, "icon": "back", "group": "nav", "win": null, "mac": "Cmd+LBracket" },
+    "forward":    { "label": { "ko": "앞으로", "en": "Forward" }, "icon": "forward", "group": "nav", "win": null, "mac": "Cmd+RBracket" },
+    "reload":     { "label": { "ko": "새로고침", "en": "Reload" }, "icon": "reload", "group": "nav", "win": null, "mac": "Cmd+R", "pair": "hardReload" },
+    "newTab":     { "label": { "ko": "새 탭", "en": "New Tab" }, "icon": "new-tab", "group": "tab", "win": null, "mac": "Cmd+T" },
+    "bookmark":   { "label": { "ko": "북마크", "en": "Bookmark" }, "icon": "bookmark", "group": "nav", "win": null, "mac": "Cmd+D" },
+    "find":       { "label": { "ko": "찾기", "en": "Find" }, "icon": "find", "group": "nav", "win": null, "mac": "Cmd+F" },
+    "prevTab":    { "label": { "ko": "이전 탭", "en": "Previous Tab" }, "icon": "prev-tab", "group": "tab", "win": null, "mac": "Shift+Cmd+LBracket" },
+    "nextTab":    { "label": { "ko": "다음 탭", "en": "Next Tab" }, "icon": "next-tab", "group": "tab", "win": null, "mac": "Shift+Cmd+RBracket" },
+    "reopenTab":  { "label": { "ko": "닫은 탭 열기", "en": "Reopen Tab" }, "icon": "reopen-tab", "group": "tab", "win": null, "mac": "Shift+Cmd+T" },
+    "zoomOut":    { "label": { "ko": "축소", "en": "Zoom Out" }, "icon": "zoom-out", "group": "view", "win": null, "mac": "Cmd+Minus", "repeat": true },
+    "zoomIn":     { "label": { "ko": "확대", "en": "Zoom In" }, "icon": "zoom-in", "group": "view", "win": null, "mac": "Cmd+Equal", "repeat": true },
+    "address":    { "label": { "ko": "주소 표시줄", "en": "Address Bar" }, "icon": "address", "group": "nav", "win": null, "mac": "Cmd+L" },
+    "downloads":  { "label": { "ko": "다운로드", "en": "Downloads" }, "icon": "downloads", "group": "nav", "win": null, "mac": "Opt+Cmd+L" },
+    "readLater":  { "label": { "ko": "읽기 목록 추가", "en": "Reading List" }, "icon": "reading-list", "group": "nav", "win": null, "mac": "Shift+Cmd+D" },
+    "overview":   { "label": { "ko": "탭 모아보기", "en": "Tab Overview" }, "icon": "tab-overview", "group": "tab", "win": null, "mac": "Shift+Cmd+Backslash" },
+    "closeTab":   { "label": { "ko": "탭 닫기", "en": "Close Tab" }, "icon": "close-tab", "group": "tab", "win": null, "mac": "Cmd+W" },
+    "private":    { "label": { "ko": "개인정보 보호 창", "en": "Private Window" }, "icon": "private", "group": "tab", "win": null, "mac": "Shift+Cmd+N" },
+    "reader":     { "label": { "ko": "읽기 도구", "en": "Reader" }, "icon": "reader", "group": "view", "win": null, "mac": "Shift+Cmd+R" },
+    "zoomReset":  { "label": { "ko": "원래 크기", "en": "Actual Size" }, "icon": "zoom-reset", "group": "view", "win": null, "mac": "Cmd+0" },
+    "full":       { "label": { "ko": "전체 화면", "en": "Full Screen" }, "icon": "fullscreen", "group": "view", "win": null, "mac": "Ctrl+Cmd+F" },
+    "history":    { "label": { "ko": "방문 기록", "en": "History" }, "icon": "clock", "group": "nav", "win": null, "mac": "Cmd+Y" },
+    "hardReload": { "label": { "ko": "캐시 없이 새로고침", "en": "Hard Reload" }, "icon": "reload", "group": "nav", "win": null, "mac": "Opt+Cmd+R" }
+  },
+  "modes": [
+    {
+      "id": "browse",
+      "label": { "ko": "탐색", "en": "Browse" },
+      "pages": [
+        { "lead": 8, "cells": ["back", "forward", "find", "newTab", "closeTab", "reload", "prevTab", "nextTab", "common.undo", "reopenTab", "common.play", "address"] },
+        { "lead": 2, "cells": ["downloads", "overview", "bookmark", "private", "history", "full", "prevTab", "nextTab", "common.undo", "zoomOut", "zoomIn", "zoomReset"] }
+      ]
+    }
+  ]
+}

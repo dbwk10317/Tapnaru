@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "id": "affinity",
+  "version": "1.0.0",
+  "name": { "ko": "Affinity", "en": "Affinity" },
+  "match": { "windows": ["affinity.exe"], "macos": ["com.canva.affinity"] },
+  "support": "keys",
+  "palette": "coral",
+  "checked": { "windows": "Affinity 3 도움말의 단축키 표", "macos": "Affinity 3 도움말의 단축키 표" },
+  "groups": {
+    "tool":   { "ko": "도구", "en": "Tools", "tone": 1 },
+    "layer":  { "ko": "레이어와 선택", "en": "Layers & Selection", "tone": 2 },
+    "adjust": { "ko": "보정", "en": "Adjustments", "tone": 3 },
+    "file":   { "ko": "실행", "en": "Run", "tone": 0 }
+  },
+  "actions": {
+    "move":            { "label": { "ko": "이동", "en": "Move" }, "icon": "move", "group": "tool", "win": "V", "mac": "V" },
+    "select":          { "label": { "ko": "선택 브러시", "en": "Selection Brush" }, "icon": "select-brush", "group": "tool", "win": "W", "mac": "W", "modes": ["composite", "retouch"], "pair": "quickMask" },
+    "brush":           { "label": { "ko": "브러시", "en": "Brush" }, "icon": "brush", "group": "tool", "win": "B", "mac": "B", "modes": ["composite", "retouch"] },
+    "eraser":          { "label": { "ko": "지우개", "en": "Eraser" }, "icon": "eraser", "group": "tool", "win": "E", "mac": "E", "modes": ["composite", "retouch"] },
+    "fill":            { "label": { "ko": "채우기", "en": "Fill Tool" }, "icon": "gradient", "group": "tool", "win": "G", "mac": "G" },
+    "heal":            { "label": { "ko": "복구", "en": "Healing" }, "icon": "heal", "group": "tool", "win": "J", "mac": "J", "modes": ["composite", "retouch"] },
+    "clone":           { "label": { "ko": "복제 브러시", "en": "Clone Brush" }, "icon": "stamp", "group": "tool", "win": "S", "mac": "S", "modes": ["composite", "retouch"] },
+    "dodge":           { "label": { "ko": "닷지·번", "en": "Dodge / Burn" }, "icon": "dodge-burn", "group": "tool", "win": "O", "mac": "O", "modes": ["composite", "retouch"] },
+    "crop":            { "label": { "ko": "자르기", "en": "Crop" }, "icon": "crop", "group": "tool", "win": "C", "mac": "C", "modes": ["composite", "retouch"] },
+    "text":            { "label": { "ko": "문자", "en": "Text" }, "icon": "text", "group": "tool", "win": "T", "mac": "T" },
+    "smaller":         { "label": { "ko": "브러시 작게", "en": "Smaller" }, "icon": "brush-smaller", "group": "tool", "win": "LBracket", "mac": "LBracket", "modes": ["composite", "retouch"], "repeat": true },
+    "larger":          { "label": { "ko": "브러시 크게", "en": "Larger" }, "icon": "brush-larger", "group": "tool", "win": "RBracket", "mac": "RBracket", "modes": ["composite", "retouch"], "repeat": true },
+    "swap":            { "label": { "ko": "색 전환", "en": "Switch Color" }, "icon": "swap-colors", "group": "tool", "win": "X", "mac": "X", "pair": "defaults" },
+    "defaults":        { "label": { "ko": "흑백 기본색", "en": "Default Colors" }, "icon": "colors-default", "group": "tool", "win": "D", "mac": "D" },
+    "node":            { "label": { "ko": "노드", "en": "Node" }, "icon": "path-node", "group": "tool", "win": "A", "mac": "A" },
+    "pen":             { "label": { "ko": "펜", "en": "Pen" }, "icon": "pen", "group": "tool", "win": "P", "mac": "P" },
+    "shape":           { "label": { "ko": "도형", "en": "Shapes" }, "icon": "shapes", "group": "tool", "win": "U", "mac": "U" },
+    "builder":         { "label": { "ko": "도형 빌더", "en": "Shape Builder" }, "icon": "shape-builder", "group": "tool", "win": "S", "mac": "S", "modes": ["vector"] },
+    "corner":          { "label": { "ko": "모서리", "en": "Corner" }, "icon": "corner-round", "group": "tool", "win": "C", "mac": "C", "modes": ["vector"] },
+    "eyedropper":      { "label": { "ko": "스포이드", "en": "Color Picker" }, "icon": "eyedropper", "group": "tool", "win": "I", "mac": "I" },
+    "thinner":         { "label": { "ko": "선 가늘게", "en": "Thinner Stroke" }, "icon": "stroke-thinner", "group": "tool", "win": "LBracket", "mac": "LBracket", "modes": ["vector"], "repeat": true },
+    "thicker":         { "label": { "ko": "선 굵게", "en": "Thicker Stroke" }, "icon": "stroke-thicker", "group": "tool", "win": "RBracket", "mac": "RBracket", "modes": ["vector"], "repeat": true },
+    "layerNew":        { "label": { "ko": "새 레이어", "en": "New Layer" }, "icon": "layer-new", "group": "layer", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N" },
+    "mergeDown":       { "label": { "ko": "아래로 병합", "en": "Merge Down" }, "icon": "layer-merge", "group": "layer", "win": "Ctrl+E", "mac": "Cmd+E" },
+    "duplicate":       { "label": { "ko": "복제", "en": "Duplicate" }, "icon": "layer-copy", "group": "layer", "win": "Ctrl+J", "mac": "Cmd+J", "pair": "mergeVisible" },
+    "mergeVisible":    { "label": { "ko": "보이는 것 합치기", "en": "Merge Visible" }, "icon": "layer-flatten", "group": "layer", "win": "Ctrl+Alt+Shift+E", "mac": "Opt+Shift+Cmd+E" },
+    "quickMask":       { "label": { "ko": "빠른 마스크", "en": "Quick Mask" }, "icon": "mask-edit", "group": "layer", "win": "Q", "mac": "Q", "modes": ["composite", "retouch"] },
+    "refine":          { "label": { "ko": "가장자리 다듬기", "en": "Refine Edges" }, "icon": "refine-edge", "group": "layer", "win": "Ctrl+Alt+R", "mac": "Opt+Cmd+R", "modes": ["composite", "retouch"] },
+    "deselect":        { "label": { "ko": "선택 해제", "en": "Deselect" }, "icon": "deselect", "group": "layer", "win": "Ctrl+D", "mac": "Cmd+D", "modes": ["composite", "retouch"], "pair": "invertSelection" },
+    "invertSelection": { "label": { "ko": "선택 반전", "en": "Invert Selection" }, "icon": "select-invert", "group": "layer", "win": "Ctrl+Shift+I", "mac": "Shift+Cmd+I", "modes": ["composite", "retouch"] },
+    "deselectObject":  { "label": { "ko": "선택 해제", "en": "Deselect" }, "icon": "deselect", "group": "layer", "win": "Ctrl+D", "mac": "Cmd+D", "modes": ["vector"], "pair": "common.selectAll" },
+    "backward":        { "label": { "ko": "한 칸 뒤로", "en": "Back One" }, "icon": "layer-down", "group": "layer", "win": "Ctrl+LBracket", "mac": "Cmd+LBracket", "pair": "toBack" },
+    "forward":         { "label": { "ko": "한 칸 앞으로", "en": "Forward One" }, "icon": "layer-up", "group": "layer", "win": "Ctrl+RBracket", "mac": "Cmd+RBracket", "pair": "toFront" },
+    "toBack":          { "label": { "ko": "맨 뒤로", "en": "Send to Back" }, "icon": "layer-down", "group": "layer", "win": "Ctrl+Shift+LBracket", "mac": "Shift+Cmd+LBracket" },
+    "toFront":         { "label": { "ko": "맨 앞으로", "en": "Move to Front" }, "icon": "layer-up", "group": "layer", "win": "Ctrl+Shift+RBracket", "mac": "Shift+Cmd+RBracket" },
+    "group":           { "label": { "ko": "그룹", "en": "Group" }, "icon": "group", "group": "layer", "win": "Ctrl+G", "mac": "Cmd+G", "pair": "ungroup" },
+    "ungroup":         { "label": { "ko": "그룹 풀기", "en": "Ungroup" }, "icon": "ungroup", "group": "layer", "win": "Ctrl+Shift+G", "mac": "Shift+Cmd+G" },
+    "inside":          { "label": { "ko": "안에 넣기", "en": "Move Inside" }, "icon": "layer-clip", "group": "layer", "win": "Ctrl+Alt+G", "mac": "Opt+Cmd+G", "pair": "outside" },
+    "outside":         { "label": { "ko": "밖으로 꺼내기", "en": "Move Outside" }, "icon": "layer-unclip", "group": "layer", "win": "Ctrl+Alt+Shift+G", "mac": "Opt+Shift+Cmd+G" },
+    "toCurves":        { "label": { "ko": "곡선으로 바꾸기", "en": "Convert to Curves" }, "icon": "apply", "group": "layer", "win": "Ctrl+Enter", "mac": "Cmd+Enter" },
+    "curves":          { "label": { "ko": "곡선", "en": "Curves" }, "icon": "curves", "group": "adjust", "win": "Ctrl+M", "mac": "Cmd+M" },
+    "levels":          { "label": { "ko": "레벨", "en": "Levels" }, "icon": "levels", "group": "adjust", "win": "Ctrl+L", "mac": "Cmd+L" },
+    "hue":             { "label": { "ko": "색조·채도", "en": "HSL" }, "icon": "hue", "group": "adjust", "win": "Ctrl+U", "mac": "Cmd+U" },
+    "invertColors":    { "label": { "ko": "반전", "en": "Invert" }, "icon": "mask-invert", "group": "adjust", "win": "Ctrl+I", "mac": "Cmd+I" },
+    "undo":            { "label": { "ko": "되돌리기", "en": "Undo" }, "icon": "undo", "group": "file", "win": "Ctrl+Z", "mac": "Cmd+Z" },
+    "redo":            { "label": { "ko": "다시 실행", "en": "Redo" }, "icon": "redo", "group": "file", "win": "Ctrl+Shift+Z", "mac": "Shift+Cmd+Z" },
+    "fit":             { "label": { "ko": "화면에 맞추기", "en": "Zoom to Fit" }, "icon": "fit-screen", "group": "file", "win": "Ctrl+0", "mac": "Cmd+0", "pair": "zoom100" },
+    "zoom100":         { "label": { "ko": "100%", "en": "100%" }, "icon": "zoom-reset", "group": "file", "win": "Ctrl+1", "mac": "Cmd+1" },
+    "export":          { "label": { "ko": "내보내기", "en": "Export" }, "icon": "export", "group": "file", "win": "Ctrl+Alt+Shift+W", "mac": "Opt+Shift+Cmd+W", "gesture": "hold" },
+    "save":            { "label": { "ko": "저장", "en": "Save" }, "icon": "save", "group": "file", "win": "Ctrl+S", "mac": "Cmd+S", "pair": "saveAs" },
+    "saveAs":          { "label": { "ko": "다른 이름으로 저장", "en": "Save As" }, "icon": "save", "group": "file", "win": "Ctrl+Shift+S", "mac": "Shift+Cmd+S" },
+    "swapFill":        { "label": { "ko": "색 맞바꾸기", "en": "Swap Colors" }, "icon": "swap-colors", "group": "tool", "win": "Shift+X", "mac": "Shift+X" },
+    "lasso":           { "label": { "ko": "자유 선택", "en": "Freehand Select" }, "icon": "lasso", "group": "tool", "win": "L", "mac": "L", "modes": ["composite", "retouch"] },
+    "marquee":         { "label": { "ko": "선택 윤곽", "en": "Marquee" }, "icon": "marquee", "group": "tool", "win": "M", "mac": "M", "modes": ["composite", "retouch"] },
+    "softer":          { "label": { "ko": "브러시 부드럽게", "en": "Softer" }, "icon": "brush-softer", "group": "tool", "win": "Shift+LBracket", "mac": "Shift+LBracket", "modes": ["composite", "retouch"] },
+    "harder":          { "label": { "ko": "브러시 단단하게", "en": "Harder" }, "icon": "brush-harder", "group": "tool", "win": "Shift+RBracket", "mac": "Shift+RBracket", "modes": ["composite", "retouch"] },
+    "knife":           { "label": { "ko": "칼", "en": "Knife" }, "icon": "knife", "group": "tool", "win": "K", "mac": "K", "modes": ["vector"] },
+    "pencil":          { "label": { "ko": "연필", "en": "Pencil" }, "icon": "pencil", "group": "tool", "win": "N", "mac": "N", "modes": ["vector"] },
+    "fillWindow":      { "label": { "ko": "칠 창", "en": "Fill Window" }, "icon": "paint-bucket", "group": "adjust", "win": "Shift+F5", "mac": "Shift+F5" },
+    "place":           { "label": { "ko": "가져다 놓기", "en": "Place" }, "icon": "page-photo", "group": "file", "win": "Ctrl+Shift+M", "mac": "Shift+Cmd+M" },
+    "zoomSelection":   { "label": { "ko": "선택에 맞추기", "en": "Zoom to Selection" }, "icon": "frame", "group": "file", "win": "Ctrl+Alt+0", "mac": "Shift+Cmd+0" }
+  },
+  "common": {
+    "redo":       { "win": "Ctrl+Shift+Z" },
+    "pastePlain": { "win": "Ctrl+Alt+Shift+V" }
+  },
+  "modes": [
+    {
+      "id": "composite",
+      "label": { "ko": "합성", "en": "Composite" },
+      "pages": [
+        { "lead": 1, "cells": ["move", "select", "brush", "fill", "layerNew", "duplicate", "swap", "deselect", "undo", "smaller", "larger", "eraser"] },
+        { "lead": 2, "cells": ["refine", "text", "backward", "forward", "group", "inside", "crop", "fit", "undo", "redo", "export", "save"] }
+      ]
+    },
+    {
+      "id": "retouch",
+      "label": { "ko": "보정", "en": "Retouch" },
+      "pages": [
+        { "lead": 1, "cells": ["heal", "clone", "brush", "dodge", "layerNew", "duplicate", "swap", "fit", "undo", "smaller", "larger", "eraser"] },
+        { "lead": 1, "cells": ["curves", "select", "hue", "fill", "levels", "invertColors", "crop", "deselect", "undo", "redo", "export", "save"] }
+      ]
+    },
+    {
+      "id": "vector",
+      "label": { "ko": "벡터", "en": "Vector" },
+      "pages": [
+        { "lead": 3, "cells": ["move", "node", "pen", "fill", "shape", "duplicate", "swap", "deselectObject", "undo", "thinner", "thicker", "builder"] },
+        { "lead": 2, "cells": ["eyedropper", "text", "backward", "forward", "group", "inside", "corner", "fit", "undo", "redo", "export", "save"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "word",
+  "version": "1.0.0",
+  "name": { "ko": "Word", "en": "Word" },
+  "match": { "windows": [], "macos": ["com.microsoft.Word"] },
+  "support": "template",
+  "palette": "blue",
+  "checked": { "windows": null, "macos": "Microsoft 365 for Mac" },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "redo":       { "mac": "Cmd+Y" },
+    "pastePlain": { "mac": "Shift+Cmd+V" }
+  },
+  "modes": []
+}

@@ -1,0 +1,128 @@
+{
+  "note": "코딩 에이전트의 사용량 읽기. in은 'orca account list --json'이 적은 글이고(글자 그대로 시험할 때는 text), want는 그 글을 now에 읽어 태블릿에 보낼 값이다. 읽을 수 없는 글이면 null이다. Kotlin, C#, Swift가 함께 쓴다. 계정의 이름과 주소는 어디에도 나오면 안 된다.",
+  "now": 1766640000000,
+  "cases": [
+    {
+      "name": "세 에이전트를 정한 차례로 읽고 계정은 버린다",
+      "in": { "id": "1", "ok": true, "_meta": { "runtimeId": "r" }, "result": {
+        "accounts": { "claude": [{ "email": "someone@example.com", "plan": "max", "id": "acct-1" }] },
+        "rateLimits": {
+          "antigravity": { "provider": "antigravity", "status": "ok", "updatedAt": 1766639880000, "error": null, "session": { "usedPercent": 80, "windowMinutes": 300, "resetsAt": 1766643960000, "resetDescription": "1h 6m" }, "weekly": { "usedPercent": 3, "windowMinutes": 10080, "resetsAt": 1767200000000 }, "buckets": [{ "name": "Claude and GPT models", "usedPercent": 99, "windowMinutes": 300, "resetsAt": 1766643960000 }] },
+          "claude": { "provider": "claude", "status": "ok", "updatedAt": 1766639940000, "error": null, "usageMetadata": { "account": { "email": "someone@example.com", "name": "Some One" } }, "session": { "usedPercent": 45, "windowMinutes": 300, "resetsAt": 1766649000000, "resetDescription": "2h 30m" }, "weekly": { "usedPercent": 6, "windowMinutes": 10080, "resetsAt": 1767000000000 }, "monthly": null, "fableWeekly": { "usedPercent": 12, "windowMinutes": 10080, "resetsAt": 1767000000000 } },
+          "codex": { "provider": "codex", "status": "ok", "updatedAt": 1766639700000, "usageMetadata": { "account": { "email": "someone@example.com" } }, "session": null, "weekly": { "usedPercent": 10, "windowMinutes": 10080, "resetsAt": 1767100000000 } },
+          "gemini": { "provider": "gemini", "status": "unavailable", "updatedAt": 0, "error": "Not signed in as someone@example.com", "session": null, "weekly": null },
+          "minimaxCookieConfigured": false, "inactiveClaudeAccounts": [{ "email": "other@example.com" }]
+        } } },
+      "want": [
+        { "id": "claude", "ageMs": 60000, "limits": [{ "minutes": 300, "used": 45, "leftMs": 9000000 }, { "minutes": 10080, "used": 6, "leftMs": 360000000 }, { "minutes": 10080, "model": "Fable", "used": 12, "leftMs": 360000000 }] },
+        { "id": "codex", "ageMs": 300000, "limits": [{ "minutes": 10080, "used": 10, "leftMs": 460000000 }] },
+        { "id": "gemini", "ageMs": 120000, "limits": [{ "minutes": 300, "used": 80, "leftMs": 3960000 }, { "minutes": 10080, "used": 3, "leftMs": 560000000 }] }
+      ]
+    },
+    {
+      "name": "읽지 못했으면 앞서 읽은 값을 그 나이와 함께 주고 값이 없으면 모른다고 한다",
+      "in": { "result": { "rateLimits": {
+        "claude": { "status": "error", "error": "timeout", "updatedAt": 1766638200000, "session": { "usedPercent": 20, "windowMinutes": 300, "resetsAt": 1766649000000 } },
+        "codex": { "status": "error", "error": "timeout", "updatedAt": 1766639000000, "session": null, "weekly": null }
+      } } },
+      "want": [
+        { "id": "claude", "ageMs": 1800000, "limits": [{ "minutes": 300, "used": 20, "leftMs": 9000000 }] },
+        { "id": "codex", "limits": [] }
+      ]
+    },
+    {
+      "name": "쓰지 않는 서비스는 없는 것과 같다",
+      "in": { "result": { "rateLimits": { "claude": { "status": "unavailable", "updatedAt": 1766639940000, "session": { "usedPercent": 20, "windowMinutes": 300, "resetsAt": null } }, "codex": null, "gemini": true, "antigravity": "ok" } } },
+      "want": []
+    },
+    { "name": "서비스가 하나도 없다", "in": { "result": { "rateLimits": {} } }, "want": [] },
+    { "name": "답이 없다", "in": { "ok": false, "error": { "code": "runtime_unavailable", "message": "someone@example.com" } }, "want": null },
+    { "name": "한도의 모양이 다르다", "in": { "result": { "rateLimits": [] } }, "want": null },
+    { "name": "답이 객체가 아니다", "in": [{ "result": { "rateLimits": {} } }], "want": null },
+    { "name": "빈 글", "text": "", "want": null },
+    { "name": "JSON이 아니다", "text": "orca: runtime_unavailable", "want": null },
+    { "name": "잘린 글", "text": "{\"result\":{\"rateLimits\":{\"claude\":{\"status\":\"ok\"", "want": null },
+    { "name": "앞뒤의 빈칸과 줄바꿈", "text": "\r\n {\"result\":{\"rateLimits\":{\"codex\":{\"status\":\"ok\",\"updatedAt\":1766640000000,\"weekly\":{\"usedPercent\":1,\"windowMinutes\":10080}}}}}\r\n", "want": [{ "id": "codex", "ageMs": 0, "limits": [{ "minutes": 10080, "used": 1 }] }] },
+    {
+      "name": "비율은 내림하고 0과 100 사이로 맞춘다",
+      "in": { "result": { "rateLimits": {
+        "claude": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 99.7, "windowMinutes": 300 }, "weekly": { "usedPercent": 100, "windowMinutes": 10080 }, "monthly": { "usedPercent": 130.2, "windowMinutes": 43200 }, "fableWeekly": { "usedPercent": -5, "windowMinutes": 10080 } },
+        "codex": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 0.4, "windowMinutes": 300.9 } }
+      } } },
+      "want": [
+        { "id": "claude", "ageMs": 0, "limits": [{ "minutes": 300, "used": 99 }, { "minutes": 10080, "used": 100 }, { "minutes": 43200, "used": 100 }, { "minutes": 10080, "model": "Fable", "used": 0 }] },
+        { "id": "codex", "ageMs": 0, "limits": [{ "minutes": 300, "used": 0 }] }
+      ]
+    },
+    {
+      "name": "숫자가 아닌 비율과 길이를 모르는 한도는 버린다",
+      "in": { "result": { "rateLimits": {
+        "claude": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": "45", "windowMinutes": 300 }, "weekly": { "usedPercent": null, "windowMinutes": 10080 }, "monthly": { "windowMinutes": 43200 }, "fableWeekly": { "usedPercent": 7, "windowMinutes": 10080 } },
+        "codex": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 5, "windowMinutes": 0 }, "weekly": { "usedPercent": 5, "windowMinutes": "10080" }, "monthly": { "usedPercent": 5 } },
+        "gemini": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 5, "windowMinutes": -300 }, "weekly": { "usedPercent": 5, "windowMinutes": 1e18 }, "monthly": { "usedPercent": 1e300, "windowMinutes": 43200 } },
+        "antigravity": { "status": "ok", "updatedAt": 1766640000000, "session": [5], "weekly": 5, "monthly": { "usedPercent": true, "windowMinutes": 0.5 } }
+      } } },
+      "want": [{ "id": "claude", "ageMs": 0, "limits": [{ "minutes": 10080, "model": "Fable", "used": 7 }] }, { "id": "codex", "limits": [] }, { "id": "gemini", "limits": [] }]
+    },
+    {
+      "name": "다시 찰 때가 지난 한도는 쓴 것이 없다. 때를 모르면 남은 시간이 없다",
+      "in": { "result": { "rateLimits": {
+        "claude": { "status": "ok", "updatedAt": 1766639000000, "session": { "usedPercent": 100, "windowMinutes": 300, "resetsAt": 1766639999999 }, "weekly": { "usedPercent": 88, "windowMinutes": 10080, "resetsAt": 1766640000000 }, "monthly": { "usedPercent": 50, "windowMinutes": 43200, "resetsAt": 1766640000001.9 }, "fableWeekly": { "usedPercent": 51, "windowMinutes": 10080, "resetsAt": 0 } },
+        "codex": { "status": "ok", "updatedAt": 1766639000000, "session": { "usedPercent": 52, "windowMinutes": 300, "resetsAt": null }, "weekly": { "usedPercent": 53, "windowMinutes": 10080, "resetsAt": "soon" }, "monthly": { "usedPercent": 54, "windowMinutes": 43200, "resetsAt": -1e300 } }
+      } } },
+      "want": [
+        { "id": "claude", "ageMs": 1000000, "limits": [{ "minutes": 300, "used": 0 }, { "minutes": 10080, "used": 0 }, { "minutes": 43200, "used": 50, "leftMs": 1 }, { "minutes": 10080, "model": "Fable", "used": 51 }] },
+        { "id": "codex", "ageMs": 1000000, "limits": [{ "minutes": 300, "used": 52 }, { "minutes": 10080, "used": 53 }, { "minutes": 43200, "used": 54 }] }
+      ]
+    },
+    {
+      "name": "읽은 때를 모르는 값은 쓰지 않고 앞선 시계로 읽었으면 방금이다",
+      "in": { "result": { "rateLimits": {
+        "claude": { "status": "ok", "updatedAt": 0, "session": { "usedPercent": 1, "windowMinutes": 300 } },
+        "codex": { "status": "ok", "updatedAt": 1766640005000, "session": { "usedPercent": 2, "windowMinutes": 300 } },
+        "gemini": { "status": "ok", "updatedAt": "2025-12-25", "session": { "usedPercent": 3, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "claude", "limits": [] }, { "id": "codex", "ageMs": 0, "limits": [{ "minutes": 300, "used": 2 }] }, { "id": "gemini", "limits": [] }]
+    },
+    {
+      "name": "읽은 때를 모르는 앞의 이름보다 아는 다음 이름을 쓴다",
+      "in": { "result": { "rateLimits": {
+        "gemini": { "status": "ok", "updatedAt": 0.9, "session": { "usedPercent": 11, "windowMinutes": 300 } },
+        "antigravity": { "status": "error", "updatedAt": 1766639999000, "session": { "usedPercent": 22, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "gemini", "ageMs": 1000, "limits": [{ "minutes": 300, "used": 22 }] }]
+    },
+    {
+      "name": "앞의 이름에서 읽었으면 그것을 쓴다",
+      "in": { "result": { "rateLimits": {
+        "gemini": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 11, "windowMinutes": 300 } },
+        "antigravity": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 22, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "gemini", "ageMs": 0, "limits": [{ "minutes": 300, "used": 11 }] }]
+    },
+    {
+      "name": "앞의 이름에 한도가 없으면 다음 이름을 본다",
+      "in": { "result": { "rateLimits": {
+        "gemini": { "status": "ok", "updatedAt": 1766640000000, "session": null },
+        "antigravity": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 22, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "gemini", "ageMs": 0, "limits": [{ "minutes": 300, "used": 22 }] }]
+    },
+    {
+      "name": "앞의 이름의 묵은 값보다 다음 이름의 새 값이 낫다",
+      "in": { "result": { "rateLimits": {
+        "gemini": { "status": "error", "updatedAt": 1766600000000, "session": { "usedPercent": 11, "windowMinutes": 300 } },
+        "antigravity": { "status": "ok", "updatedAt": 1766640000000, "session": { "usedPercent": 22, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "gemini", "ageMs": 0, "limits": [{ "minutes": 300, "used": 22 }] }]
+    },
+    {
+      "name": "모두 읽지 못했으면 값이 있는 앞의 이름을 쓴다. 상태를 적지 않은 것도 같다",
+      "in": { "result": { "rateLimits": {
+        "gemini": { "updatedAt": 1766639999000, "session": { "usedPercent": 11, "windowMinutes": 300 } },
+        "antigravity": { "status": "error", "updatedAt": 1766640000000, "session": { "usedPercent": 22, "windowMinutes": 300 } }
+      } } },
+      "want": [{ "id": "gemini", "ageMs": 1000, "limits": [{ "minutes": 300, "used": 11 }] }]
+    }
+  ]
+}

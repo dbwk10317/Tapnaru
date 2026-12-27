@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 밝은 화면. ground는 은빛 벽지의 평균 색이다. 화면이 그려지기 전과 자판이 오르내릴 때 뒤에 보인다. 나머지는 ui/src/tokens.css와 같다. 어두운 화면은 values-night에 있다. -->
+<resources>
+    <color name="ground">#EBF2F2</color>
+    <color name="ink">#16151C</color>
+    <color name="accent">#1A5261</color>
+</resources>

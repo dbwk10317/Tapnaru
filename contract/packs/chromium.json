@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "chromium",
+  "version": "1.0.0",
+  "name": { "ko": "웹 기반 앱", "en": "Web-based App" },
+  "match": { "windows": [], "macos": [], "window": ["Chrome_WidgetWin_"] },
+  "support": "template",
+  "palette": "silver",
+  "checked": { "windows": "Chromium 143", "macos": null },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "copy":  { "win": "Ctrl+Insert" },
+    "paste": { "win": "Shift+Insert" }
+  },
+  "modes": []
+}

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "krita",
+  "version": "1.0.0",
+  "name": { "ko": "Krita", "en": "Krita" },
+  "match": { "windows": ["krita.exe"], "macos": ["org.krita"] },
+  "support": "template",
+  "palette": "silver",
+  "checked": { "windows": "Krita 5", "macos": "Krita 5" },
+  "groups": {},
+  "actions": {},
+  "common": {
+    "redo": { "win": "Ctrl+Shift+Z" },
+    "find": null,
+    "pastePlain": null
+  },
+  "modes": []
+}

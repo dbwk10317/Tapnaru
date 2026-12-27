@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/icons.py가 ui/design/android-monochrome.svg에서 만든다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#000000" android:pathData="M43.2 66.96L40.32 66.96C31.968 66.96 28.8 63.72 28.8 55.44L28.8 40.32C28.8 32.04 32.04 28.8 40.32 28.8L55.44 28.8C63.72 28.8 66.96 32.04 66.96 40.32L66.96 43.2L61.92 42.84L61.92 40.32Q61.92 33.84 55.44 33.84L40.32 33.84Q33.84 33.84 33.84 40.32L33.84 55.44Q33.84 61.92 40.32 61.92L42.84 61.92Z" />
+    <path android:fillColor="#000000" android:pathData="M63.072 46.368C72.2974 46.368 79.776 53.8466 79.776 63.072C79.776 72.2974 72.2974 79.776 63.072 79.776C53.8466 79.776 46.368 72.2974 46.368 63.072C46.368 53.8466 53.8466 46.368 63.072 46.368Z" />
+</vector>

@@ -1,0 +1,54 @@
+/* 닫기와 넣기는 목록 위에 남는다. 각 배열은 하나만 고른다. */
+:is(.sheet,.departure)[data-page=incoming] .sheet-body{container-type:inline-size}
+.import-preview{display:grid;align-items:start;gap:12px;grid-template-columns:minmax(0,1fr)}
+.import-option,.import-host,.import-keys li,.import-replace,.import-add,.import-shortcuts,.import-shortcuts>span,.preference-change,.preference-pair{display:flex;align-items:center;gap:10px}
+.import-option{border-radius:20px;background:none;gap:12px;min-height:64px;padding:12px 16px;justify-content:flex-start;text-align:start}
+.import-option>.icon:first-child{color:var(--ink-2);width:26px;height:26px}
+.import-option[aria-checked=true]>.icon:first-child{color:var(--hue-ink)}
+.import-option>.grow{flex:1}
+.import-option strong{font-size:var(--name)}
+.import-count,.import-host,.import-details,.preference-change,.import-summary>.note{font-size:var(--sub)}
+.import-host,.import-count{color:var(--ink-2)}
+.import-count{font-weight:400;text-align:end;max-width:36%}
+.import-host{font-weight:400;gap:6px}
+.import-host .mark{width:11px;height:11px;border-radius:3px;color:inherit;font-size:0;background:currentColor}
+.import-host .m2{border-radius:50%}
+.import-option .layout-home{width:40px;height:40px}
+.import-details{display:grid;gap:12px;padding:0 18px 16px;min-width:0}
+.import-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px 14px;list-style:none;align-items:center;margin:0;padding:12px 0 0;border-top:1px solid var(--line)}
+.import-keys li{gap:8px;line-height:1.2;min-width:0}
+.import-keys :is(.icon,.badge){width:28px;height:28px;flex:none}
+.import-keys .badge{border-radius:7px}
+.import-keys .import-rest{color:var(--ink-2);padding-inline-start:4px}
+.import-replace,.import-add{align-items:flex-start;gap:8px;color:var(--warn);text-wrap:pretty}
+.import-add{color:var(--ink-2)}
+.import-details :is(.import-replace,.import-add) .icon{width:20px;height:20px}
+.import-shortcuts{align-items:baseline;flex-wrap:wrap;gap:6px 18px}
+.import-shortcuts>strong{width:100%}
+.import-shortcuts>span{gap:6px;color:var(--ink-2)}
+.import-shortcuts>span strong{color:var(--ink)}
+.import-left{gap:4px;padding-block:14px;align-items:flex-start;flex-direction:column}
+.import-summary>.note{padding-inline:16px}
+.preference-change{margin-inline:18px;border-top:1px solid var(--line);padding-block:12px;flex-wrap:wrap;justify-content:space-between;gap:6px 12px}
+.preference-pair{color:var(--ink-2);gap:8px;flex-wrap:wrap}
+.preference-pair .icon{width:18px;height:18px}
+.preference-pair strong{color:var(--ink)}
+.import-preview.nothing{min-height:100%;align-items:center;justify-items:center}
+.nothing .import-summary{width:min(100%,610px)}
+.nothing .import-summary .empty-import{font-size:var(--name);color:var(--ink)}
+.nothing:not(:has(.import-left)) .import-summary{text-align:center}
+@container (min-width:760px){
+  .import-preview:has(.import-layout):has(.import-summary){grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:12px 18px}
+  .import-layout{grid-column:1}
+  .import-summary{grid-column:-2}
+}
+@container (max-width:759px){
+  .import-summary{grid-row:auto!important}
+}
+@container (max-width:450px){
+  .import-option{gap:8px;padding-inline:12px;flex-wrap:wrap}
+  .import-option .grow{flex-basis:calc(100% - 84px)}
+  .import-count{max-width:100%;padding-left:82px;font-size:var(--small);text-align:start}
+  .import-option strong{font-size:var(--body)}
+  .import-details{padding-inline:14px}
+}
