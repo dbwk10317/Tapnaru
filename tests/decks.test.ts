@@ -65,7 +65,14 @@ const exceptions = () => table(['앱', '다르게 보내는 조합', '보내지 
   return [p.name.ko + (p.id === 'outlookmac' ? ' (macOS)' : ''), own.filter(([, c]) => c).map(([k, c]) => `${name(k)} ${said(c!)}`).join(', ') || '–', own.filter(([, c]) => !c).map(([k]) => name(k)).join(', ') || '–'];
 }));
 
-const parts = new Map<string, () => string>([['앱', summary], ['공통 조합', exceptions], ...[...packs.values()].filter((p) => p.modes.length).map((p) => [`배열: ${p.id}`, () => layout(p)] as [string, () => string])]);
+// 앱별 표를 한 구역으로 생성하면 새 팩이나 삭제한 팩의 제목도 함께 바뀐다.
+const layouts = () => ORDER.map(id => packs.get(id)!).filter(p => p.modes.length)
+  .map(p => {
+    const windows = p.id === 'common' || p.match.windows.length || p.match.window?.length;
+    return '## ' + p.name.ko + (windows ? '' : ' · macOS 보관본') + '\n\n' + layout(p);
+  }).join('\n\n');
+
+const parts = new Map([['앱', summary], ['배열', layouts], ['공통 조합', exceptions]]);
 
 /** 앱마다 모든 동작과 보내는 키 */
 function keys(): string {

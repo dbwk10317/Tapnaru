@@ -9,6 +9,7 @@
 
     Tapnaru-버전-Windows.exe     두 번 누르면 설치한다
     Tapnaru-버전-Tablet.apk      갤럭시 탭에 설치한다
+    Tapnaru-버전.zip             -Guide 사용 시 두 설치 파일, 체험판과 설명서를 묶은 파일
     Tapnaru-버전-Mac.zip         -MacSource 선택 시 제공하는 소스 보관본
     Demo.html                 설치하지 않고 브라우저에서 눌러 보는 화면
     Notices.txt, SHA256.txt   들어 있는 다른 사람의 작업, 파일의 해시
@@ -53,7 +54,11 @@ Copy-Item $apk (Join-Path $stage "$name-Tablet.apk")
 
 # ── Windows 프로그램: 다른 파일 없이 혼자 도는 한 파일이어야 한다.
 $made = @(Get-ChildItem "$stage\windows" -Recurse -File)
-if ($made.Count -ne 1 -or $made[0].VersionInfo.ProductVersion -notlike "$($product.version)*") { Stop-Build "Windows 프로그램이 한 파일이 아니거나 판이 다릅니다: $($made.Name -join ', ')" }
+if ($made.Count -ne 1) { Stop-Build 'Windows 프로그램이 단일 파일이 아닙니다.' }
+$info = $made[0].VersionInfo
+if ($info.ProductName -cne $product.name -or $info.FileDescription -cne $product.name -or ($info.ProductVersion -split '\+')[0] -cne $product.version) {
+    Stop-Build 'Windows 파일의 제품명, 설명 또는 버전이 제품 설정과 다릅니다.'
+}
 Move-Item $made[0].FullName (Join-Path $stage "$name-Windows.exe"); Remove-Item "$stage\windows" -Recurse
 
 # ── 고지: 손으로 쓴 앞부분에, 지금 쓴 .NET에 딸린 고지와 글꼴의 라이선스를 붙인다.
@@ -91,10 +96,34 @@ if (Get-ChildItem $mac -Recurse -Include *.sh, *.swift | Where-Object { [IO.File
 Copy-Item (Join-Path $project 'ui\dist\demo\Tablet.html') (Join-Path $stage 'Demo.html')
 if ($Guide -and -not (Wait-Step (Start-Step '설명서와 그림' '.' $python @('guide/build.py')))) { Stop-Build '설명서를 만들지 못했습니다.' }
 
-# ── 해시를 적고 옮긴다. 이 스크립트가 만든 앞의 판만 지우고 다른 파일은 두고 본다.
-$files = Get-ChildItem $stage -File | Sort-Object Name
-# 줄 끝은 LF다. 맥의 shasum -c는 CR이 붙은 이름을 찾지 못한다.
-[IO.File]::WriteAllText((Join-Path $stage 'SHA256.txt'), (($files | ForEach-Object { "$((Get-FileHash $_).Hash.ToLowerInvariant())  $($_.Name)`n" }) -join ''))
+# 배포 폴더와 압축 파일은 각각 그 안의 파일만 상대 경로로 기록한다.
+function Write-TapnaruHashes([string] $Root) {
+    $rows = Get-ChildItem -LiteralPath $Root -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $rel = [IO.Path]::GetRelativePath($Root, $_.FullName).Replace('\', '/')
+        "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $rel"
+    }
+    [IO.File]::WriteAllText((Join-Path $Root 'SHA256.txt'), ($rows -join "`n") + "`n")
+}
+
+if ($Guide) {
+    $kitRoot = Join-Path $logs $name
+    $null = New-Item -ItemType Directory -Path "$kitRoot\spec", "$kitRoot\addons\blender" -Force
+    foreach ($file in "$name-Windows.exe", "$name-Tablet.apk", 'Demo.html', 'Notices.txt') {
+        Copy-Item -LiteralPath (Join-Path $stage $file) -Destination $kitRoot
+    }
+    Copy-Item -LiteralPath "$project\Guide.html", "$project\Guide.pdf" -Destination $kitRoot
+    Copy-Item -LiteralPath "$project\spec\Keys.md" -Destination "$kitRoot\spec"
+    $decks = [IO.File]::ReadAllText("$project\spec\Decks.md").Replace('[앱 팩](../contract/packs)', '앱 팩')
+    [IO.File]::WriteAllText("$kitRoot\spec\Decks.md", $decks)
+    Copy-Item -LiteralPath "$project\addons\blender\LICENSE", "$project\addons\blender\blender_manifest.toml" -Destination "$kitRoot\addons\blender"
+    Copy-Item -Path "$project\addons\blender\*.py" -Destination "$kitRoot\addons\blender"
+    Write-TapnaruHashes $kitRoot
+    [IO.Compression.ZipFile]::CreateFromDirectory($kitRoot, "$stage\$name.zip", 'Optimal', $true, [Text.Encoding]::UTF8)
+}
+
+# 새 해시 목록을 만들 때는 이전 목록이나 목록 자체를 포함하지 않는다.
+$files = Get-ChildItem $stage -File
+Write-TapnaruHashes $stage
 $null = New-Item -ItemType Directory -Force $dist
 # 새 판을 먼저 옮긴다. 이전 해시 목록에 없거나 내용이 달라진 파일은 보존한다.
 $previous = Join-Path $dist 'SHA256.txt'
@@ -102,7 +131,7 @@ $old = if (Test-Path -LiteralPath $previous) { Get-Content -LiteralPath $previou
 $files | Move-Item -Destination $dist -Force
 Move-Item -LiteralPath (Join-Path $stage 'SHA256.txt') -Destination $dist -Force
 foreach ($line in $old) {
-    if ($line -notmatch "^([a-f0-9]{64})  ((?:Deck|$([regex]::Escape($product.name)))-\d+\.\d+\.\d+-(?:Windows\.exe|Tablet\.apk|Mac\.zip))$") { continue }
+    if ($line -notmatch "^([a-f0-9]{64})  ((?:Deck|$([regex]::Escape($product.name)))-\d+\.\d+\.\d+(?:-Windows\.exe|-Tablet\.apk|(?:-Mac)?\.zip))$") { continue }
     $hash, $leaf = $Matches[1], $Matches[2]
     $path = Join-Path $dist $leaf
     if ($leaf -notin $files.Name -and (Test-Path -LiteralPath $path -PathType Leaf) -and (Get-FileHash -LiteralPath $path).Hash -eq $hash) { Remove-Item -LiteralPath $path }

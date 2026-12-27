@@ -25,7 +25,7 @@
  */
 
 import { flowing, meant, reaches, shown, under, type Area, type Field } from './finger.ts';
-import { DRIFT, picked, stopping, whenPulled } from './flow.ts';
+import { drags, DRIFT, picked, stopping, whenPulled } from './flow.ts';
 import { landed, place, seen, vanished, whenFresh } from './fresh.ts';
 import { GUARD_DEFAULTS } from './guard.ts';
 import { isPalm, pointerOf } from './palm.ts';
@@ -139,7 +139,9 @@ export function steadyTaps(native: () => boolean): (which?: (button: HTMLElement
     const resting = window.setTimeout(drop, GUARD_DEFAULTS.palmMs, press);
     press.end.signal.addEventListener('abort', () => { clearTimeout(showing); clearTimeout(resting); drop(press); if (live.get(id) === press) live.delete(id); });
     const mine = (e: TouchEvent) => [...e.changedTouches].find(t => t.identifier === id);
-    const inside = (t: Touch) => holds(from, { x: t.clientX, y: t.clientY }, shown(button));
+    // 가장자리를 보정해 잡은 단추는 실제로 닿은 곳과 다른 상자에 있을 수 있다.
+    const inside = (t: Touch) => !drags(boxes, t.clientX - from.x, t.clientY - from.y) &&
+      holds(from, { x: t.clientX, y: t.clientY }, shown(button));
     // 접촉의 사건은 처음 닿은 요소로만 온다. 그 요소가 문서에서 빠져도 놓치지 않게 요소에 직접 건다.
     const opt = { signal: press.end.signal, passive: true };
     for (const { el } of boxes) {

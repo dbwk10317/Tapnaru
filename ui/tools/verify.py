@@ -331,12 +331,13 @@ async def fixtures(browser):
     source = subprocess.check_output([shutil.which("node") or "node",
         '--input-type=module', '-e', """
         import {buildSync} from 'esbuild';
-        const bundle = buildSync({entryPoints:['tools/mock.mjs'],bundle:true,write:false,target:'chrome120'});
+        const bundle = buildSync({entryPoints:['tools/mock.mjs'],format:'esm',bundle:true,write:false,target:'chrome120'});
         process.stdout.write(bundle.outputFiles[0].text);
         """], cwd=UI).decode('utf8')
     page = await browser.new_page()
     try:
-        await page.add_script_tag(content=source)
+        await page.add_script_tag(content=source, type='module')
+        await page.wait_for_function('!!window.deckFixtures')
         mock = await page.evaluate('window.deckFixtures')
         assert mock['s']['deck']['app']['icon'].startswith('data:image/png;base64,')
         assert any(k['picture'] for k in mock['homes']['apps']['slots'])

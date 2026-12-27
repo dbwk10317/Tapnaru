@@ -117,6 +117,10 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         async def picture(p, tool):
             await p.emulate_media(reduced_motion='reduce')
             if tool: await p.locator(tool).first.click()
+            if tool.startswith('[data-opens='):
+                assert await p.locator(tool).evaluate("""b => b.ariaLabel && b.ariaExpanded === 'true' && b.ariaPressed === null &&
+                    document.getElementById(b.getAttribute('aria-controls'))?.dataset.page === b.dataset.opens &&
+                    document.querySelectorAll('[data-opens][aria-expanded=true]').length === 1"""), tool
             await p.evaluate("patch({monitor:s.monitor})")        # 잰 값은 몇 초가 지나면 낡은 것으로 보인다
         async def settled(p):
             await p.evaluate("Promise.all(document.getAnimations().filter(a=>a.playState==='running' && a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))")
@@ -985,7 +989,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
 
     async def tool_switching():
         p = await fresh()
-        await p.evaluate("window.at=()=>[q('.sheet').hidden ? '' : q('.sheet').dataset.page, qa('.tools [aria-pressed=true]').map(b=>b.dataset.opens).join()]")
+        await p.evaluate("window.at=()=>[q('.sheet').hidden ? '' : q('.sheet').dataset.page, qa('.tools [data-opens][aria-expanded=true]').map(b=>b.dataset.opens).join()]")
         assert await p.evaluate('at()') == ['', '']
         for tool in ('settings', 'library', 'history', 'settings'):
             await p.locator('.tools .' + tool).tap()
@@ -1454,6 +1458,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         x, roof, h, seen = await p.evaluate(peek, await p.evaluate("qa('.sheet-body button').findIndex(b=>b.textContent==='130%')")); assert h > 20 and abs(seen - 3) < 1.5, (h, seen); await p.wait_for_timeout(200)
         blank = "([x,y])=>{const at=document.elementFromPoint(x,y);return !!at?.closest('.sheet-header')&&!at.closest('button')}"
         n = await count('pref'); assert await p.evaluate(blank, [x, roof - 16]); await tap(x, roof - 16); assert await count('pref') == n, '머리글 밑으로 들어간 단추'
+        # 목록 바깥 여백도 단추의 터치 영역이다. 여기서 목록 쪽으로 밀었다면 손을 떼도 누름이 아니다.
+        assert await p.evaluate("([x,y])=>!document.elementFromPoint(x,y).closest('.sheet-body')", [x, roof - 8])
+        await touch('Start', (x, roof - 8))
+        for dy in (5, 12, 20, 31): await touch('Move', (x + dy / 2, roof - 8 + dy))
+        await touch('End')
+        assert await count('pref') == n, '목록 가장자리에서 민 손이 단추를 눌렀다'
         await tap(x, roof - 8); assert await count('pref') == n + 1, '보이는 데의 곁'
         await p.evaluate("q('.sheet-body').scrollTop+=6"); await p.wait_for_timeout(300); await tap(x, roof - 8); assert await count('pref') == n + 2, '가운데까지 가려진 단추의 보이는 데'
         cl, _, _, cb = await box('.sheet-header .tool'); x, y = cl - 5, min(cb - 2, roof - 14)

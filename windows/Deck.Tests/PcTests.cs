@@ -25,10 +25,19 @@ public sealed partial class PcTests
         var r = sound.Now.Report;
         Assert.IsTrue(r.Mixer!.All(x => x.Volume is >= 0 and <= 100));
         Assert.AreEqual(r.Mixer!.Count, r.Mixer.Select(x => x.Ref).Distinct().Count());
+        Assert.IsTrue(r.ForTablet("observe", true) is { Mixer: null, Spotify: null });
+        Assert.IsTrue(r.ForTablet("control", false) is { Mixer: null, Spotify: null });
+        Console.WriteLine($"세션 {r.Mixer.Count}, Spotify 감지 {r.Spotify != null}");
+
+        // 연결을 새로 맺으면 같은 앱이 계속 열려 있어도 예전 화면의 명령은 쓸 수 없다.
+        sound.Forget();
+        Assert.IsTrue(Until(3000, () => sound.Now.Report is { Mixer: null, Spotify: null }));
         sound.Poll(true);
-        Thread.Sleep(1200);
+        Assert.IsTrue(Until(6000, () => sound.Now.Report.Mixer != null));
         var next = sound.Now.Report;
-        Console.WriteLine($"세션 {r.Mixer.Count}, Spotify {r.Spotify != null}, 같은 세션 {r.Spotify?.Gen == next.Spotify?.Gen}");
+        Assert.IsFalse(r.Mixer.Select(x => x.Ref).Intersect(next.Mixer!.Select(x => x.Ref)).Any());
+        if (r.Spotify is { } old && next.Spotify is { } current)
+            Assert.IsGreaterThan(old.Gen, current.Gen);
         sound.Forget();
         Assert.IsTrue(Until(3000, () => sound.Now.Report is { Mixer: null, Spotify: null }));
     }

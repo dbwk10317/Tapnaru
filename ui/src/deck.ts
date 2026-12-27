@@ -58,6 +58,7 @@ const footer = el('footer', 'bottom'), sheetNotice = div('sheet-notice'), notice
 top.append(notice, alerts.toast);
 fitMessage(top, notice, alerts.toast);
 const sheet = glass(el('section', 'sheet'), 'sheet'), sheetBody = div('sheet-body'), sheetHead = div('sheet-header');
+sheet.id = 'deck-panel';
 sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
 sheet.hidden = true;
 sheet.tabIndex = -1;
@@ -318,15 +319,16 @@ function dropStalePresses() {
   keyed(keys.header, scene, d.modeId ?? '');
 }
 let lastIndicator = '', outcome = '';
-/** 도구의 이름은 여는 판의 이름과 같다. 열린 판의 도구는 눌린 모습이고, 다시 누르면 닫는다. */
+/** 도구의 이름은 여는 판의 이름과 같다. 다시 누르면 닫히는 패널은 열림 상태로 알린다. */
 function opener(glyph: string, name: Sheet, cls = name as string) {
   const run = () => show(page === name ? '' : name);
   const b = glyph ? tool(glyph, tr(name), run, cls) : btn(tr('demo'), run, '', cls);
   b.dataset.opens = name;
+  b.setAttribute('aria-controls', sheet.id);
   return b;
 }
 function paintTools() {
-  for (const b of tools.querySelectorAll<HTMLElement>('[data-opens]')) b.ariaPressed = String(b.dataset.opens === page);
+  for (const b of tools.querySelectorAll<HTMLElement>('[data-opens]')) b.ariaExpanded = String(b.dataset.opens === page);
 }
 function header() {
   const { route: r, prefs: p, meta, hosts, edit } = state;

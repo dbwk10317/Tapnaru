@@ -10,6 +10,7 @@ export function controls(ctx: Session) {
   const act = (fn: () => void) => { show(''); fn(); };
   const os = s.hosts.find(h => h.id === s.route.target)?.os;
   const available = packs.filter(p => !os || supports(p, os));
+  const modes = available.find(p => p.id === s.library.foreground)?.modes ?? [];
   const app = select(tr('foreground'), available.map(p => [p.id, tx(p.name)]), s.library.foreground ?? '', id => act(() => demo.foreground(id)));
   const list = named(div('scene-list'), tr('scene'));
   for (const key of scenes) {
@@ -22,8 +23,7 @@ export function controls(ctx: Session) {
   }
   const route = btn(tr('switch'), () => act(() => demo.switch()), 'swap', 'solid');
   route.disabled = s.hosts.length < 2;
-  return stack(note(tr('toolsHint')), route, heading(tr('foreground')), row(app, ...packs[0]!.modes.map(m => btn(tx(m.label), () => act(() => {
-    if (s.deck.app?.ref !== 'blender') demo.foreground('blender');
-    demo.follow(m.id);
-  })))), heading(tr('scene')), list);
+  const choices = modes.length > 1 ? modes.map(m => btn(tx(m.label), () => act(() => demo.follow(m.id)))) : [];
+  return stack(note(tr('toolsHint')), route, heading(tr('foreground')), row(app, ...choices),
+    heading(tr('scene')), list);
 }

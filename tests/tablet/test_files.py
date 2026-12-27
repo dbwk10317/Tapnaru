@@ -7,16 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from device import adb, bring, menu, sh, until
+from device import ROOT, adb, bring, menu, sh, until
 
 FOLDER = '/sdcard/Download'
+REASONS = json.loads((ROOT / 'contract/reasons.json').read_text('utf-8'))['codes']
 
 
 def picker(text):
     """안드로이드의 창에서 그 글을 찾아 누른다."""
     def find():
-        sh('uiautomator dump /sdcard/u.xml')
-        return re.search(rf'<node[^>]*(?:text|content-desc)="(?:{text})"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh('cat /sdcard/u.xml'))
+        ui = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
+        return re.search(rf'<node[^>]*(?:text|content-desc)="(?:{text})"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui)
     x1, y1, x2, y2 = map(int, until(f"고르는 창의 '{text}'", find, 12, .3).groups()); sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
 
 
@@ -34,7 +35,7 @@ def bring_in(app, name): menu(app, '가져오기'); picker(re.escape(name))
 @pytest.fixture(scope='module')
 def file(app, pcs):
     """8번에 연속 동작이 있는 Blender 배열을 내보낸 파일"""
-    sh('rm -f ' + ' '.join(f'{FOLDER}/{name}.json' for name in ['deck-profile','same','new','odd']))
+    sh('rm -f ' + ' '.join(f'{FOLDER}/{name}.json' for name in ['deck-profile','same','new','odd','import_invalid','import_newer']))
     bring(app, pcs, 'blender', 'OBJECT')
     app.say('edit.begin'); app.say('edit.steps', cell=8, steps=['blender.frame', 'wait:3000', 'blender.front']); app.say('edit.commit'); until('저장', lambda: not app.now('edit')['active'] and app.slot(8)['actionId'] == 'deck.steps')
     menu(app, '내보내기'); picker('SAVE|Save|저장'); until('내보냄', lambda: 'deck-profile.json' in sh(f'ls {FOLDER}'))
@@ -66,7 +67,23 @@ def test_choose_and_undo(file, deck, pcs):
     deck.press('되돌리기'); time.sleep(.5); assert now() == before
 
 
-@pytest.mark.parametrize('text, why', [('{oops', '읽을 수 없'), ({'kind': 'deck-profile', 'format': 99, 'apps': []}, '새 버전')], ids=['망가진 파일', '뒤 판의 파일'])
-def test_refused(text, why, deck, file):
-    put('odd.json', text); before = deck.now('deck')['slots']; bring_in(deck, 'odd.json')
-    said = until('알림', lambda: (n := deck.now('notice')) and n['tone'] == 'warn' and n['text']['ko']); assert deck.now('incoming') is None and [s['actionId'] for s in deck.now('deck')['slots']] == [s['actionId'] for s in before], said
+@pytest.mark.parametrize('text, code', [('{oops', 'import_invalid'), ({'kind': 'deck-profile', 'format': 99, 'apps': []}, 'import_newer')])
+def test_refused(text, code, deck, file):
+    """파일마다 새 경고가 정확해야 한다. 파일 선택기에서 돌아와 제어를 되찾아도 배열과 설정은 그대로다."""
+    name = code + '.json'
+    put(name, text)
+    def layout():
+        return [(s['actionId'], s['label']) for s in deck.now('deck')['slots']]
+
+    previous = (deck.now('notice') or {}).get('id')
+    before = layout(), deck.now('prefs')
+    bring_in(deck, name)
+
+    def warning():
+        n = deck.now('notice')
+        return n and n['id'] != previous and n['tone'] == 'warn' and n['text']['ko']
+
+    assert until('파일 경고', warning) == REASONS[code]['short']['ko']
+    assert deck.now('incoming') is None
+    deck.ready()
+    assert (layout(), deck.now('prefs')) == before

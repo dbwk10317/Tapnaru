@@ -18,7 +18,7 @@ test('Chrome에서 밝고 어두운 화면의 잠금·비활성·편집·전환 
   const installed = fileURLToPath(new URL('../../../tools/python/.venv/Scripts/python.exe', import.meta.url));
   const python = process.env.PLAYWRIGHT_PYTHON ?? (existsSync(installed) ? installed : 'python');
   const { outputFiles } = buildSync({
-    absWorkingDir: ui, entryPoints: ['src/deck.ts'], write: false, outdir: '.', bundle: true,
+    absWorkingDir: ui, entryPoints: ['src/deck.ts'], format: 'esm', write: false, outdir: '.', bundle: true,
     target: 'chrome120', define: { __DEV__: 'false' }, external: ['*.otf', '*.webp'],
   });
   const files = (ext: string) => outputFiles.find(f => f.path.endsWith(ext))!.text;

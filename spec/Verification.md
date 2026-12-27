@@ -32,8 +32,8 @@ Windows x64, PowerShell 7 기준이다. 스크립트는 프로젝트와 나란�
 ## 설치 파일
 
 1. 새 프로젝트에서 최초 APK 서명이 필요할 때만 `.\scripts\signing.ps1`을 사용한다. 업데이트에는 최초 서명 키가 필요하다. 키와 설정 파일은 저장소 밖에서 관리한다.
-2. `.\scripts\build.ps1 -Guide`로 두 설치 파일과 체험판을 만든다. [안내서 생성기](../guide/build.py)는 HTML과 PDF의 링크, 글자 대비와 페이지 크기도 확인한다.
-3. `dist/SHA256.txt`의 이름과 SHA-256을 각각 대조한다. APK의 앱 ID와 서명자가 이전 설치본과 같고 버전이 올라갔는지 확인한다. Windows 파일의 배포자 인증은 `Get-AuthenticodeSignature`로 별도 확인한다.
+2. `.\scripts\build.ps1 -Guide`로 두 설치 파일과 체험판, 설명서를 묶은 ZIP을 만든다. ZIP 안의 `SHA256.txt`에는 압축을 풀었을 때의 상대 경로가 들어 있다. [안내서 생성기](../guide/build.py)는 HTML과 PDF의 링크, 글자 대비와 페이지 크기도 확인한다. README 화면을 바꿀 때만 빌드 뒤에 `python guide/build.py --readme`를 실행한다.
+3. `dist/SHA256.txt`의 이름과 SHA-256을 각각 대조한다. ZIP을 임시 폴더에 풀어 내부 목록과 실제 파일을 대조하고 설명서의 링크도 확인한다. APK의 앱 ID와 서명자가 이전 설치본과 같고 버전이 올라갔는지 확인한다. Windows 파일의 배포자 인증은 `Get-AuthenticodeSignature`로 별도 확인한다.
 4. 이전 버전이 등록된 기기에서 덮어 설치한다. 앱 데이터와 사용자 배열이 유지되고 설치 직후 다시 연결되는지 확인한다.
 
 ## 실기 확인표

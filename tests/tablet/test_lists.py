@@ -1,13 +1,27 @@
 """목록을 미는 손과 그 곁의 다른 손. 스크롤은 화면이 직접 하므로(ui/src/flow.ts) 안드로이드의 목록과 같은 느낌인지도 여기서 잰다."""
 import math
 import time
+import xml.etree.ElementTree as ET
 
 import pytest
 
-from device import SCALE, sh, until
+from device import APP, SCALE, adb, sh, until
 
 TOP = "document.querySelector('.sheet-body').scrollTop"
 X, LOW = 960, 960        # 판의 목록 안. 유리의 px이다.
+
+
+def test_toolbar_names(deck):
+    """웹 화면에 붙인 버튼 이름이 Android 접근성 트리에도 남아야 한다."""
+    def labels():
+        xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
+        if '<?xml' not in xml or '</hierarchy>' not in xml:
+            return False
+        ui = ET.fromstring(xml[xml.index('<?xml'):xml.index('</hierarchy>')+len('</hierarchy>')])
+        names = {n.get('text') or n.get('content-desc') for n in ui.iter('node')
+                 if n.get('package') == APP and n.get('clickable') == 'true'}
+        return {'앱 보관함', '최근 기록', '키 편집', '설정'} <= names
+    until('도구 버튼 네 개의 접근성 이름', labels, 16, .3)
 
 
 @pytest.fixture
@@ -25,6 +39,22 @@ def pull(f, far, speed=700, slot=0, x=X, y=LOW, every=8):
     for i in range(1, n + 1):
         f.move(x, y - far * SCALE * i / n, slot)
         if i < n: f.wait(every)
+
+
+def test_pull_from_edge(settings, finger):
+    """목록 바로 위에서 시작하는 짧은 누름과 목록 안으로 미는 손을 구분한다."""
+    x, y = settings.js("""(() => {
+      const list=document.querySelector('.sheet-body'), top=list.getBoundingClientRect().top;
+      const b=list.querySelector(':scope > button');
+      list.scrollTop+=b.getBoundingClientRect().top-top+2;
+      const r=b.getBoundingClientRect();
+      return [(r.left+r.right)/2,top-8]
+    })()""")
+    time.sleep(.4)
+    finger.play(lambda f: f.tap(x * SCALE, y * SCALE), 380)
+    assert settings.js('clicks') == 1, '가장자리에서 바로 누른 단추'
+    finger.play(lambda f: (pull(f, -31, speed=150, x=x*SCALE, y=y*SCALE), f.wait(30), f.up()), 380)
+    assert settings.js('clicks') == 1, '목록 안으로 민 손이 단추를 눌렀다'
 
 
 def thrown(speed):

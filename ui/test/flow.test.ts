@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reached, speedOf, thrown } from '../src/flow.ts';
+import { drags, reached, speedOf, thrown } from '../src/flow.ts';
+
+test('목록 가장자리의 단추는 그 목록을 미는 방향과 거리에서만 누름을 취소한다', () => {
+  const list = [{ axis: 'y' }] as const, strip = [{ axis: 'x' }] as const;
+  assert.ok(drags(list, 18, -31));
+  assert.ok(drags(list, -4, 12));
+  assert.ok(!drags(list, 4, -11));
+  assert.ok(!drags(list, 31, -18));
+  assert.ok(drags(strip, -20, 6));
+  assert.ok(!drags(strip, 19, 6));
+  assert.ok(!drags([], 18, -31));
+});
 
 const near = (a: number, b: number, by: number, what = '') => assert.ok(Math.abs(a - b) <= by, `${what} ${a} ≠ ${b}`);
 /** 90Hz로 온 자리들. 마지막 자리는 놓은 때(0ms)보다 late만큼 먼저 왔다. */

@@ -32,12 +32,12 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
 .deck .top .tools [data-opens]{position:relative;isolation:isolate;background:none}
 .deck .top .tools [data-opens]::before{content:"";position:absolute;inset:4px;border-radius:100vmax;z-index:-1}
 .deck .top .tools .demo::before{inset-inline:0}
-.deck .top .tools [data-opens][aria-pressed=true]{
+.deck .top .tools [data-opens][aria-expanded=true]{
   color:var(--milk-ink);--rim:url(#sd-rim-lead);--pane:var(--pane-lead);--sheen:var(--sheen-lead)
 }
-.deck .top .tools [data-opens][aria-pressed=true]::before{background:var(--milk-fill)}
+.deck .top .tools [data-opens][aria-expanded=true]::before{background:var(--milk-fill)}
 .deck .top .tools [data-opens]:enabled:is(:active,[data-touch])::before{background:color-mix(in srgb,var(--ink) 15%,transparent)}
-.deck .top .tools [data-opens][aria-pressed=true]:enabled:is(:active,[data-touch])::before{
+.deck .top .tools [data-opens][aria-expanded=true]:enabled:is(:active,[data-touch])::before{
   background:color-mix(in srgb,var(--milk-fill) 88%,var(--milk-ink))
 }
 /* 홈 위의 글자도 첫 접촉 프레임에 반응한다. 유리 칸의 좌표는 그대로 둔다. */

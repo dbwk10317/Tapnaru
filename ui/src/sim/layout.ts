@@ -1,36 +1,18 @@
 import type { Deck, Edit, HostView, Legend, Library, Reason, Slot, Tone } from '../../../contract/deck-ui.ts';
 import { legendOf, type Pack, type PackAction } from '../../../contract/pack.ts';
-import blender from '../../../contract/packs/blender.json' with {type: 'json'};
-import resolve from '../../../contract/packs/resolve.json' with {type: 'json'};
-import common from '../../../contract/packs/common.json' with {type: 'json'};
-import affinity from '../../../contract/packs/affinity.json' with {type: 'json'};
-import spotify from '../../../contract/packs/spotify.json' with {type: 'json'};
-import chrome from '../../../contract/packs/chrome.json' with {type: 'json'};
-import finalcut from '../../../contract/packs/finalcut.json' with {type: 'json'};
-import safari from '../../../contract/packs/safari.json' with {type: 'json'};
-import vscode from '../../../contract/packs/vscode.json' with {type: 'json'};
-import obs from '../../../contract/packs/obs.json' with {type: 'json'};
-import files from '../../../contract/packs/files.json' with {type: 'json'};
-import hwp from '../../../contract/packs/hwp.json' with {type: 'json'};
-import outlook from '../../../contract/packs/outlook.json' with {type: 'json'};
-import olk from '../../../contract/packs/olk.json' with {type: 'json'};
-import outlookmac from '../../../contract/packs/outlookmac.json' with {type: 'json'};
-import word from '../../../contract/packs/word.json' with {type: 'json'};
-import excel from '../../../contract/packs/excel.json' with {type: 'json'};
-import powerpoint from '../../../contract/packs/powerpoint.json' with {type: 'json'};
-import krita from '../../../contract/packs/krita.json' with {type: 'json'};
-import hancell from '../../../contract/packs/hancell.json' with {type: 'json'};
-import terminal from '../../../contract/packs/terminal.json' with {type: 'json'};
-import consolePack from '../../../contract/packs/console.json' with {type: 'json'};
-import chromium from '../../../contract/packs/chromium.json' with {type: 'json'};
+import ids from '../../../contract/packs.json' with { type: 'json' };
 import table from '../../../contract/agents.json' with {type: 'json'};
 import { distant, distantMode, place, remote, standing } from './live.ts';
 import type { Live } from '../../../contract/protocol.ts';
 import { tile } from './tiles.ts';
 import { literal, words } from '../strings.ts';
 
-export const packs = [blender, resolve, affinity, finalcut, chrome, spotify, safari, vscode, obs, files, hwp, word, excel, powerpoint, outlook, olk, outlookmac, krita, hancell, terminal, consolePack, chromium, common] as Pack[];
-export const pack = (id: string) => packs.find(p => p.id === id) ?? packs.at(-1)!;
+// 빌드에서 JSON을 모두 묶는다. 체험판도 두 설치 앱과 같은 목록을 쓴다.
+export const packs: Pack[] = await Promise.all(ids.map(async id =>
+  (await import(`../../../contract/packs/${id}.json`, { with: { type: 'json' } })).default,
+));
+const common = packs.find(p => p.id === 'common')!;
+export const pack = (id: string) => packs.find(p => p.id === id) ?? common;
 export function supports(p: Pack, os: HostView['os']) {
   return p.id === 'common' || p.match[os].length > 0 || (os === 'windows' && !!p.match.window?.length);
 }

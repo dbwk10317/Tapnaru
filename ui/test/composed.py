@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         page.add_style_tag(content=sources["css"].replace("fonts/Pretendard-", Path("../assets/fonts").resolve().as_uri() + "/Pretendard-"))
         # 브라우저에 외부 요청을 만들지 않는다. 실제 장면마다 새 문서와 체험 엔진을 연다.
         page.evaluate("name=>{window.scene=name}", scene)
-        page.add_script_tag(content="(()=>{const location={search:'?scene='+window.scene};" + sources["js"] + "})();")
+        page.add_script_tag(type="module", content="const location={search:'?scene='+window.scene};" + sources["js"])
         if scene == "pending":
             page.wait_for_selector(".keys.pending")
         else:

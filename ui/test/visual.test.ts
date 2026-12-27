@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import names from '../../contract/packs.json' with {type: 'json'};
 import registry from '../../contract/icons.json' with {type: 'json'};
 import { models } from '../src/symbols/index.ts';
 import { closestPalette } from '../src/palette.ts';
@@ -81,6 +82,8 @@ test('홈을 펼치면 복귀할 앱 이름을 남기고 보관함 초대 키를
 });
 test('새 팩이나 창 클래스만 있는 앱도 체험판과 전수 검사에 포함된다', () => {
   const files = readdirSync(new URL('../../contract/packs/', import.meta.url)).filter(f => f.endsWith('.json'));
+  assert.deepEqual(packs.map(p => p.id), names);
+  assert.equal(pack('no-such-id').id, 'common');
   assert.deepEqual(packs.map(p => p.id + '.json').sort(), files.sort());
   for (const p of packs) {
     if (p.match.window?.length) assert.ok(supports(p, 'windows'));

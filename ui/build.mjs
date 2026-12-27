@@ -8,6 +8,7 @@
  * 배포본에는 외부 주소, 개발용 통로, 소스맵이 들어가지 않는다. 마지막에 스스로 검사하고 어긋나면 실패한다.
  */
 import { build } from 'esbuild';
+import product from '../contract/product.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -76,11 +77,15 @@ async function single(html, { js, css }, images, file) {
     const data = `data:image/webp;base64,${(await readFile(src(n))).toString('base64')}`;
     css = css.replaceAll(n, data); js = js.replaceAll(n, data);
   }
+  const mark = await readFile(path.join(here, 'design', 'windows-32.svg'), 'base64');
+  const title = product.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const script = js.replaceAll('</script', '<\\/script');
   const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
   const csp = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(css)}; font-src data:; img-src data:; base-uri 'none'; form-action 'none'`;
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, text
+    .replace('<title></title>', () => '<title>' + title + ' · Demo</title>')
+    .replace('href="data:,"', 'href="data:image/svg+xml;base64,' + mark + '"')
     .replace('<!--head-->', () => `<meta http-equiv="Content-Security-Policy" content="${csp}">\n<style>${css}</style>`)
     .replace('<!--body-->', () => `<script type="module">${script}</script>`));
 }

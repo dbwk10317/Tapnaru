@@ -5,6 +5,7 @@ temp/tapnaru/guide에 두고 검사를 마친 파일만 배포 위치에 쓴다.
 """
 from __future__ import annotations
 
+import argparse
 import base64
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -292,29 +293,48 @@ def fonts(body):
     return '\n'.join(styles)
 
 
-# 인쇄에서만 쪽을 나눈다. 값은 각 팩을 처음부터 몇 쪽씩 꺼낼지 정한다.
-# 같은 모드를 최대한 함께 두고 큰 판은 한 면에 네 개, 작은 판은 여섯 개를 둔다.
-PLAN = [
-    [('common',4)],
-    [('blender',6)], [('blender',6)], [('blender',1),('obs',4)],
-    [('resolve',6)], [('affinity',6)],
-    [('vscode',4)], [('chrome',2),('spotify',1),('files',1)]
-]
+def print_plan():
+    # 앱을 추가할 때는 계약의 목록만 바꾼다. 인쇄판은 Windows에서 쓰는 배열만 센다.
+    packs = {}
+    for name in json.loads(read(ROOT / 'contract/packs.json')):
+        pack = json.loads(read(ROOT / 'contract/packs' / (name + '.json')))
+        if pack['modes'] and (name == 'common' or pack['match'].get('windows') or pack['match'].get('window')):
+            packs[name] = pack
+    counts = {k: sum(len(m['pages']) for m in p['modes']) for k,p in packs.items()}
+    # 차례 밑은 네 판, 그 뒤는 두 열로 최대 여섯 판. 한 앱의 배열은 붙여 둔다.
+    pages = []
+    while counts:
+        name = 'common' if not pages else max(counts, key=counts.get)
+        n = counts.pop(name)
+        if not pages:
+            pages.append([(name, min(4,n))])
+            n -= 4
+        while n > 6:
+            pages.append([(name,6)])
+            n -= 6
+        if n <= 0:
+            continue
+        page = [(name,n)]
+        if n <= 2:
+            # 마지막 한 줄과 함께 들어가는 팩을 고른다. 작은 팩만 있으면 두 줄을 채운다.
+            other = next((k for k in reversed(counts) if counts[k] == 4), None)
+            if other:
+                page.append((other,counts.pop(other)))
+            else:
+                for key in sorted(counts, key=counts.get, reverse=True):
+                    if counts[key] <= 2 and n + counts[key] <= 4:
+                        n += counts[key]
+                        page.append((key,counts.pop(key)))
+        pages.append(page)
+    return packs, pages
 
 
-def packs():
-    data = {}
-    for path in sorted((ROOT / 'contract/packs').glob('*.json')):
-        pack = json.loads(read(path))
-        if pack.get('modes') and (pack['id']=='common' or pack['match'].get('windows') or pack['match'].get('window')):
-            data[pack['id']] = pack
-    require(set(data) == {name for page in PLAN for name,_ in page}, '팩이 바뀌었습니다. 인쇄용 PLAN을 확인하세요.')
-    return data
+PACKS, PLAN = print_plan()
 
 
 def atlas(first):
     """실제 팩, 토큰, 체험판의 SVG 정의를 쓴다. 기호의 빈 곳에 쓰이는 clipPath도 포함한다."""
-    source = packs()
+    source = PACKS
     tokens = read(ROOT / 'ui/src/tokens.css')
     colors = dict(re.findall(r'\[data-palette=(\w+)\]\s*\{--accent-ink:(#[a-fA-F0-9]+)',tokens))
     nights = dict(re.findall(r'\[data-theme=dark\]\[data-palette=(\w+)\]\s*\{--hue:(#[a-fA-F0-9]+)',tokens))
@@ -398,6 +418,8 @@ def atlas(first):
             visited.add(name)
         # 여섯 판을 넣는 면은 공통 세로 간격을 사용한다.
         size = 'index' if i == 0 else 'single' if len(groups)==1 else 'mixed'
+        if size == 'mixed' and count <= 4:
+            size += ' compact'
         pages.append((f'atlas {size} count-{count}',plate))
     require(not any(grids.values()) and stats['cells']==sum(n for page in PLAN for _,n in page)*12,('부록 누락',stats))
     defs = []
@@ -412,6 +434,10 @@ def atlas(first):
 
 def document():
     manuscript = read(SRC / 'content.html').replace('{{version}}', VERSION).replace('{{product}}', NAME)
+    # 부록에 실제로 실리는 Windows 전용 배열을 본문에서도 안내한다.
+    names = {'files': '파일 탐색기', 'chrome': 'Chrome 계열'}
+    apps = (names.get(k, p['name']['ko']) for k, p in PACKS.items() if k != 'common')
+    manuscript = manuscript.replace('{{windows-apps}}', escape(', '.join(apps)))
     sheets = manuscript.strip().split('<!-- sheet -->')
     contents, pages = [], []
     for i,src in enumerate(sheets,1):
@@ -664,7 +690,7 @@ def finish_pdf(contents):
             root = [item('차례','cover')]
             for key,number,title,_ in contents:
                 root.append(item(f'{number}  {title}',key))
-            data = packs()
+            data = PACKS
             for name in dict.fromkeys(k for page in PLAN for k,_ in page):
                 root[-1].children.append(item(data[name]['name']['ko'],'pack-'+name))
             outline.root[:] = root
@@ -684,7 +710,7 @@ def check_pdf(path, expected, contents):
                 first.setdefault(key,num)
                 require(destinations['/pack-'+key] == first[key],('부록 시작 쪽',key))
         with pdf.open_outline() as outline:
-            require(len(outline.root)==len(contents)+1 and len(outline.root[-1].children)==len(packs()),
+            require(len(outline.root)==len(contents)+1 and len(outline.root[-1].children)==len(PACKS),
                     '책갈피 확인 실패')
         jumps,refs_external=0,0
         for i,p in enumerate(pdf.pages,1):
@@ -697,7 +723,7 @@ def check_pdf(path, expected, contents):
                 elif '/A' in a:
                     require(str(a.A.get('/URI'))=='spec/Keys.md',('PDF 외부 연결',i))
                     refs_external += 1
-        require(jumps>=len(contents)+len(packs()) and refs_external, '빠진 PDF 링크')
+        require(jumps>=len(contents)+len(PACKS) and refs_external, '빠진 PDF 링크')
         require(len(pdf.pages[0].Annots)==len(contents),'표지의 차례가 모두 연결되지 않았습니다.')
     local = next((WS/'tools/apps').glob('poppler-*/**/pdffonts.exe'), None)
 
@@ -722,20 +748,25 @@ def check_pdf(path, expected, contents):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Tapnaru의 HTML과 PDF 설명서를 만든다.')
+    parser.add_argument('--readme', action='store_true', help='README의 화면 이미지도 갱신한다.')
+    args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome',headless=True)
         names = sorted(set(original(n) for n in re.findall(r'\{\{img ([-\w]+)\|',read(SRC/'content.html'))))
         for theme in ('light','dark'):
             capture(browser,names,theme)
-        readme(browser)
+        if args.readme:
+            readme(browser)
         expected,contents = document()
         check_document(browser,TMP/'Guide.html')
         browser.close()
     finish_pdf(contents)
     check_pdf(TMP/'Guide.pdf',expected,contents)
     outputs = {TMP / f'Guide.{ext}':ROOT / f'Guide.{ext}' for ext in ['html','pdf']}
-    outputs.update({TMP / ('readme-'+k+'.png'):ROOT/'assets'/('readme-'+k+'.png')
-                    for k in ['hero','home','obs','computer']})
+    if args.readme:
+        outputs.update({TMP / ('readme-'+k+'.png'):ROOT/'assets'/('readme-'+k+'.png')
+                        for k in ['hero','home','obs','computer']})
     for path in outputs:
         limit = {'.html':12_000_000,'.pdf':20_000_000,'.png':700_000}[path.suffix]
         require(0 < path.stat().st_size < limit, ('용량 초과',path.name))

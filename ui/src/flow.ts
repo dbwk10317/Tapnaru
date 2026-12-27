@@ -25,6 +25,14 @@ export const SLOP = 8;
 export const DRIFT = 12;
 /** 이만큼 움직인 손가락은 누르려던 것이 아니라 밀려던 것이다. 누르는 손끝은 옆으로 더 크게 구른다. */
 const MEANT = { x: SLOP + DRIFT, y: DRIFT };
+const direction = (dx: number, dy: number): Axis => Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+
+/** 손이 목록 밖의 여백에서 출발해도 단추가 속한 목록을 기준으로 누름과 밀기를 가른다. */
+export function drags(boxes: readonly Pick<Box, 'axis'>[], dx: number, dy: number): boolean {
+  const axis = direction(dx, dy);
+  return Math.max(Math.abs(dx), Math.abs(dy)) >= MEANT[axis] && boxes.some(b => b.axis === axis);
+}
+
 /** 빠르기는 마지막 이만큼(ms)의 움직임에서 잰다. 이만큼(ms) 동안 SLOW보다 느렸으면 멈춘 손이다. */
 const TRAIL = 100, STILL = 40;
 /** 이만큼(ms) 동안 이만큼(px)도 움직이지 않은 손가락은 쉬는 것이다. 얹힌 손끝도 조금씩은 떨린다. */
@@ -206,7 +214,7 @@ function begin(touch: Touch, at: number) {
     trail.push(now);
     while (now.at - trail[0]!.at > TRAIL + STILL) trail.shift();
     if (isPalm(me.pointer)) { me.leave(); return; }
-    const dx = now.x - from.x, dy = now.y - from.y, axis = box?.axis ?? (Math.abs(dy) > Math.abs(dx) ? 'y' : 'x');
+    const dx = now.x - from.x, dy = now.y - from.y, axis = box?.axis ?? direction(dx, dy);
     const far = Math.abs(axis === 'y' ? dy : dx), step = was[axis] - now[axis];
     // 글 상자를 오래 눌러 글자를 고른 손이다. 끌면 고른 데가 늘어난다. 글을 밀지 않는다.
     if (!box && now.at - at > PICK && picked(el)) { me.leave(); return; }

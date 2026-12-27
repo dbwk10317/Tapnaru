@@ -371,11 +371,10 @@ nav a b { font-weight:400; margin-left:auto; color:var(--quiet) }
   .count-4:not(.index) .cell small { font-size:8pt }
   .count-4:not(.index) .boards { row-gap:14mm }
   .count-4:not(.index) .pack .app-title { margin-bottom:8.5mm }
-  .count-4.mixed .pack+.pack { margin-top:13mm }
-  .count-4.mixed:has(#pack-files) { display:grid; grid-template-columns:1fr 1fr; gap:7mm; align-content:start }
-  .atlas #pack-chrome { grid-column:1/-1 }
-  .atlas #pack-spotify,.atlas #pack-files { margin:0 }
-  .atlas #pack-spotify .boards,.atlas #pack-files .boards { display:block }
+  .atlas.compact { display:grid; grid-template-columns:1fr 1fr; gap:7mm; align-content:start }
+  .compact .pack { margin:0 }
+  .compact .pack:has(.grid:nth-child(2)) { grid-column:1/-1 }
+  .compact .boards:has(.grid:only-child) { display:block }
 }
 
 #start .shot,#sound .shot{max-width:740px;margin:1.1em auto}

@@ -23,7 +23,7 @@
   <tr><th scope="row">Windows PC</th><td data-label="필요한 것">Windows 10 버전 2004 이상, 64비트</td><td data-label="설치 파일"><code>{{product}}-{{version}}-Windows.exe</code></td></tr>
 </tbody></table>
 <ul>
-  <li>설치 파일은 <code>dist</code> 폴더에 있습니다.</li>
+  <li>ZIP을 풀면 설치 파일 두 개와 <code>SHA256.txt</code>가 나옵니다. 직접 빌드했다면 <code>dist</code> 폴더를 여세요.</li>
   <li>PC와 태블릿을 같은 네트워크에 연결합니다. PC는 유선으로 연결해도 됩니다.</li>
 </ul>
 </section>
@@ -31,17 +31,17 @@
 <section id="tablet">
 <h2>태블릿에 설치하기</h2>
 <ol>
-  <li>직접 만든 설치 파일인지 먼저 확인합니다. PC에서 <code>Get-FileHash</code>로 구한 SHA-256 값과 <code>dist/SHA256.txt</code>의 APK 항목이 달라졌으면 설치를 멈춥니다.</li>
+  <li>믿을 수 있는 곳에서 받은 파일만 사용하세요. PC에서 <code>Get-FileHash</code>로 구한 값이 <code>SHA256.txt</code>의 APK 항목과 다르면 설치를 멈춥니다.</li>
   <li><code>{{product}}-{{version}}-Tablet.apk</code>를 태블릿으로 옮깁니다. PC에 USB로 이어져 있으면 태블릿의 USB 알림에서 파일 전송을 고른 뒤, 파일 탐색기에서 태블릿의 Download 폴더에 넣습니다. Quick Share로 보내도 됩니다.</li>
-  <li>태블릿의 <strong>내 파일</strong>에서 APK를 누릅니다. 설치가 차단되면 출처와 파일을 다시 확인합니다. 필요한 경우에만 ‘내 파일’의 설치 권한과 ‘보안 위험 자동 차단’ 설정을 잠시 변경합니다.</li>
-  <li>설치가 끝나면 바꾼 권한과 보안 설정을 <strong>원래대로 돌립니다.</strong></li>
+  <li>태블릿의 <strong>내 파일</strong>에서 APK를 누릅니다. 설치 권한을 묻는다면 파일 출처를 확인한 뒤 ‘내 파일’에만 허용합니다. 기기 보안 정책으로 차단된 경우 설치를 중단하세요.</li>
+  <li>설치가 끝나면 ‘내 파일’에 허용한 설치 권한을 <strong>원래대로 돌립니다.</strong></li>
 </ol>
 <p class="note">평소에는 USB 디버깅이 필요 없습니다. 처음 열면 ‘체험판 열기’로 키 배치를 먼저 둘러볼 수 있습니다.</p>
 </section>
 <section id="windows">
 <h2>Windows PC에 설치하기</h2>
 <ol>
-  <li><code>{{product}}-{{version}}-Windows.exe</code>를 두 번 누릅니다. 이 파일은 코드 서명이 없습니다. 경고가 뜨면 직접 만든 판인지 확인한 뒤 진행합니다.</li>
+  <li><code>{{product}}-{{version}}-Windows.exe</code>를 두 번 누릅니다. 이 시험판에는 배포자 서명이 없습니다. 출처가 불분명하거나 확인한 해시가 다르면 실행하지 마세요.</li>
   <li>‘{{product}} 설치’ 창에서 ‘설치’를 누릅니다. 이 사용자 계정에만 설치하며 관리자 권한은 필요 없습니다.</li>
   <li>창에 ‘방화벽’ 안내가 보이면 <strong>‘허용하기’</strong>를 누르고 관리자 승인을 한 번 합니다. 같은 네트워크에 있는 기기만 연결할 수 있게 엽니다. 허용하지 않으면 태블릿이 연결되지 않습니다.
     {{img pc-firewall|Windows의 {{product}} 개요에서 방화벽 안내와 허용하기 찾기}}</li>
@@ -138,10 +138,10 @@
 <!-- sheet -->
 <section id="apps">
 <h2>앱마다 다른 키</h2>
-<p class="intro">앱을 앞에 두면 그 앱의 키가 열립니다. <a href="#layouts">부록</a>에 모든 배열이 있습니다.</p>
+<p class="intro">PC에서 앱을 바꾸면 태블릿의 키도 바뀝니다. <a href="#layouts">부록에서 키 배열을 확인하세요.</a></p>
 <dl>
-<dt>전용 배열</dt><dd>Blender, DaVinci Resolve, OBS Studio, Affinity, VS Code, Spotify, Chrome 계열, 파일 탐색기 등은 설치된 앱을 확인하면 전용 키가 나타납니다.</dd>
-<dt>공통 키를 그 앱의 단축키에 맞춘 앱</dt><dd>한글, 한셀, Word, Excel, PowerPoint, Outlook, Krita, 터미널</dd>
+<dt>전용 배열</dt><dd>{{windows-apps}}</dd>
+<dt>그 밖의 앱</dt><dd>복사, 붙여넣기, 찾기 같은 공통 키를 씁니다. 자주 쓰는 동작은 직접 추가할 수 있습니다.</dd>
 </dl>
 <div class="example"><div><h3>새 앱 찾기</h3><p>‘앱 보관함’에서 이름을 검색해 ‘이 앱 추가’를 누릅니다. 안 보이면 PC에서 먼저 실행해 보세요. 추가한 앱은 ‘열기’로 바로 실행합니다.</p></div>{{img unregistered|앱 이름 옆에 있는 이 앱 추가 버튼}}</div>
 <div class="example"><div><h3>앱 빼기</h3><p>‘더 보기’ → ‘보관’으로 내 배열을 남겨 두고 공통 키만 씁니다. 키를 모두 막으려면 ‘보내지 않기’를 누릅니다. ‘배열 영구 삭제’는 이전 버전과 단축키도 지웁니다.</p></div>{{img library|앱 보관함에서 더 보기로 여는 앱 메뉴}}</div>
