@@ -4,8 +4,9 @@
 시험을 층별로 돌린다. 이름을 적으면 그 층만 돌린다.
 
 .DESCRIPTION
-이름 없이 부르면 아래 네 가지를 차례로 돌린다. 창은 뜨지 않는다.
+이름 없이 부르면 아래 다섯 가지를 차례로 돌린다. 창은 뜨지 않는다.
 
+    lint       빌드 도구와 시험용 Python 코드 검사
     contract   계약, 앱의 덱, 문서의 표, 세 언어가 함께 푸는 문제집
     ui         화면의 형식과 판단, 크롬에서 실제로 누르고 그리는 회귀 시험
     android    태블릿의 판단과 통신, 저장, 린트
@@ -28,14 +29,16 @@
 .\scripts\test.ps1 android mac
 #>
 [CmdletBinding()]
-param([Parameter(ValueFromRemainingArguments)][ValidateSet('contract', 'ui', 'android', 'windows', 'mac', 'screens', 'storm', 'pc', 'install', 'blender', 'tablet', 'hands')][string[]] $Name)
+param([Parameter(ValueFromRemainingArguments)][ValidateSet('lint', 'contract', 'ui', 'android', 'windows', 'mac', 'screens', 'storm', 'pc', 'install', 'blender', 'tablet', 'hands')][string[]] $Name)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
-if (-not $Name) { $Name = 'contract', 'ui', 'android', 'windows' }
+if (-not $Name) { $Name = 'lint', 'contract', 'ui', 'android', 'windows' }
 
 $count = { param($said) if (($said | Select-String '^ℹ pass (\d+)' | Select-Object -Last 1)) { "$(($said | Select-String '^ℹ pass (\d+)' | Select-Object -Last 1).Matches.Groups[1].Value)건" } }
 $last = { param($said) ($said | Where-Object { $_.Trim() } | Select-Object -Last 1) }
 $tests = 'windows\Deck.Tests\bin\Release\net10.0-windows10.0.19041.0\Deck.Tests.exe'
+
+function Test-Lint { Wait-Step (Start-Step 'Python 정적 검사' '.' $python @('-m', 'ruff', 'check', '--no-cache', '.') $last) }
 
 function Test-Contract { Wait-Step (Start-Step '계약과 덱' 'ui' $node @('--test', '../tests/*.test.ts') $count) }
 
@@ -88,6 +91,7 @@ function Test-Screens {
     if (-not $script:builtUi -and -not (Wait-Step (Start-Step '화면 묶기' 'ui' $node @('build.mjs')))) { return $false }
     $marks = { param($said) "$(@($said | Select-String '^통과').Count)건" }
     $good = Wait-Step @(
+        Start-Step '두 앱의 접근성' 'ui' $python @('test/accessibility.py') $last
         Start-Step '유리 그려 견주기' 'ui' $python @('tools/glass.py') $marks
         Start-Step '장면 그림 위 글자의 대비' 'ui' $python @('tools/contrast.py') $last
         Start-Step '컴퓨터 창의 대비' 'ui' $python @('tools/host_verify.py') $last
@@ -159,6 +163,7 @@ $begun = [Diagnostics.Stopwatch]::StartNew(); $bad = @()
 foreach ($one in $Name | Select-Object -Unique) {
     Write-Host $one
     $good = switch ($one) {
+        'lint' { Test-Lint }
         'contract' { Test-Contract }
         'ui' { Test-Ui }
         'android' { Test-Android }

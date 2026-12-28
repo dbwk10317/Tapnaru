@@ -11,9 +11,24 @@ namespace Deck.Pc;
 /// <param name="DarkBar">작업 표시줄의 밝기. 알림 영역 아이콘은 이것을 따른다.</param>
 internal sealed record Theme(bool Dark, bool DarkBar, bool Contrast, bool Still)
 {
+    public int Paper { get; init; }
+    private Theme WithPaper(string id) => Contrast ? this : this with { Paper = Presentation.Paper(id, Dark) };
+
     // Windows 고대비와 작업 표시줄은 사용자가 지정한 시스템 색을 유지한다.
     public Theme ForApp(string appearance) => Contrast || appearance is not ("light" or "dark")
         ? this : this with { Dark = appearance == "dark" };
+
+    // 동기화는 연결이 유지되는 동안 화면에만 적용한다. 설정 파일과 시스템 고대비는 바꾸지 않는다.
+    public (string Skin, bool Synced, Theme Window) Resolve(Settings settings, string? remote, bool? dark)
+    {
+        if (settings.Skin == "tablet" && Presentation.HasSkin(remote) && dark is { } shade)
+            return (remote!, true, ForApp(shade ? "dark" : "light").WithPaper(remote!));
+        var mode = settings.Appearance;
+        if (mode == "preset" && settings.Skin != "tablet") mode = Presentation.IsDark(settings.Skin) ? "dark" : "light";
+        var window = ForApp(mode);
+        var id = settings.Skin == "tablet" ? (window.Dark ? "space" : "silver") : settings.Skin;
+        return (id, false, window.WithPaper(id));
+    }
 
     public static unsafe Theme Read()
     {

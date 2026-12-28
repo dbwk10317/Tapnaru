@@ -48,7 +48,7 @@ class ScreenTest {
         assertEquals("false", text("pairing.matched")); intent("pair.match", "same" to true); assertEquals("compare", text("pairing.step")); assertEquals("true", text("pairing.matched"), "태블릿의 답을 기다린다")
         t.say(ToHost.PairAccept); assertEquals("done", text("pairing.step")); assertEquals("false", text("pairing.matched")); assertEquals("control", text("tablets.0.role")); intent("pair.close"); assertEquals("closed", text("pairing.step"))
         intent("pair.open"); now += 120_000; host.tick(); assertEquals("failed", text("pairing.step")); assertEquals("pair_expired", text("pairing.reason.code"))
-        assertEquals(listOf("등록하지 못함", "내 태블릿 등록"), log)
+        assertEquals(listOf("등록 실패", "내 태블릿 등록"), log)
     }
 
     @Test fun `제어 상태는 자격을 그대로 따른다`() {
@@ -58,8 +58,8 @@ class ScreenTest {
         t.lease(2, "manual"); assertEquals("elsewhere", text("status.control")); assertEquals("Shift", text("confirm.key")); assertEquals(Ask.Confirm("내 태블릿", "Shift"), sim.asked)
         host.tapped(null); assertEquals("manual", text("status.control")); assertEquals(JsonNull, section("confirm"))
         t.session.closed(); assertEquals("none", text("status.control")); assertEquals("down", text("tablets.0.link")); assertNotNull(text("tablets.0.lastSeenAt"))
-        assertEquals(listOf("내 태블릿 연결 끊김", "내 태블릿 제어 마침", "내 태블릿에서 제어 시작", "태블릿 입력 다시 받음", "내 태블릿 제어 마침", "태블릿 입력 멈춤", "내 태블릿에서 제어 시작", "내 태블릿 연결", "내 태블릿 등록").toSet(), log.toSet())
-        assertEquals("host_paused", section("log").jsonArray.map { it.jsonObject }.last { it.getValue("text").jsonObject.getValue("ko").jsonPrimitive.content == "내 태블릿 제어 마침" }.getValue("reason").jsonObject.getValue("code").jsonPrimitive.content)
+        assertEquals(listOf("내 태블릿 연결 끊김", "내 태블릿 제어 종료", "내 태블릿 제어 시작", "태블릿 입력 재개", "내 태블릿 제어 종료", "태블릿 입력 일시 정지", "내 태블릿 제어 시작", "내 태블릿 연결", "내 태블릿 등록").toSet(), log.toSet())
+        assertEquals("host_paused", section("log").jsonArray.map { it.jsonObject }.last { it.getValue("text").jsonObject.getValue("ko").jsonPrimitive.content == "내 태블릿 제어 종료" }.getValue("reason").jsonObject.getValue("code").jsonPrimitive.content)
     }
 
     @Test fun `기록 창에서는 보인 조합만 저장하고 Enter와 Esc로 끝낸다`() {
@@ -80,7 +80,7 @@ class ScreenTest {
         assertEquals(own, text("shortcuts.0.id")); assertEquals("새 키 Ctrl+J", text("shortcuts.0.label")); assertEquals("J", text("shortcuts.0.legend.keys.1"))
         t.lease(1, "single"); t.act(1, 1, own); assertEquals("sent", t.results.last().state); assertTrue(own in t.last<FromHost.ActionMap>().items)
         intent("shortcut.remove", "id" to own); assertEquals(setOf(any), saved.user.keys); assertFalse(own in t.last<FromHost.ActionMap>().items); assertTrue(any in t.last<FromHost.ActionMap>().items)
-        t.act(2, 1, own); assertEquals("not_approved", t.results.last().code); t.act(3, 1, any); assertEquals("sent", t.results.last().state); assertEquals("단축키 지움 · 새 키 Ctrl+J", log[2])
+        t.act(2, 1, own); assertEquals("not_approved", t.results.last().code); t.act(3, 1, any); assertEquals("sent", t.results.last().state); assertEquals("단축키 삭제 · 새 키 Ctrl+J", log[2])
         intent("shortcut.remove", "id" to own); intent("shortcut.remove", "id" to "blender.move"); assertEquals(1, saved.user.size); assertEquals("0", text("apps.0.customKeys"))
     }
 
@@ -118,8 +118,26 @@ class ScreenTest {
         sim.open(SimPc.Window("windows:chrome", "Chrome", "chrome")); h.changed(); assertFalse(h.typing)
     }
 
+    @Test fun agentReadings() {
+        assertEquals(JsonArray(emptyList()), screen.whole()["agents"])
+        host.usage(listOf(Agent("claude", 200, listOf(Agent.Limit(300, null, 36, 5000)))))
+        assertNull(screen.patch(all = false))
+        now += 1250
+        val patch = screen.patch()!!
+        assertEquals(setOf("agents"), patch.keys)
+        val read = patch.getValue("agents").jsonArray.single().jsonObject
+        assertEquals(1450, read.getValue("ageMs").jsonPrimitive.int)
+        assertEquals(3750, read.getValue("limits").jsonArray.single().jsonObject.getValue("leftMs").jsonPrimitive.int)
+        now += 4000
+        assertNull(screen.patch())
+        val current = screen.whole().getValue("agents").jsonArray.single().jsonObject
+        assertEquals(0, current.getValue("limits").jsonArray.single().jsonObject.getValue("used").jsonPrimitive.int)
+        host.usage(emptyList())
+        assertEquals(JsonArray(emptyList()), screen.patch()!!["agents"])
+    }
+
     @Test fun `달라진 구획만 보내고 시간만 흐른 것은 보내지 않는다`() {
-        assertEquals(setOf("status", "devices", "pairing", "tablets", "apps", "approvals", "shortcuts", "recorder", "confirm", "log"), screen.patch()!!.keys); assertNull(screen.patch())
+        assertEquals(setOf("status", "devices", "pairing", "tablets", "apps", "approvals", "shortcuts", "recorder", "confirm", "log", "agents"), screen.patch()!!.keys); assertNull(screen.patch())
         intent("pair.open"); assertEquals(setOf("pairing"), screen.patch()!!.keys); now += 3000; assertNull(screen.patch())
         assertFalse(screen.intent(JsonObject(mapOf("t" to JsonPrimitive("quit"))))); intent("tablet.role", "id" to "none", "role" to "control"); intent("app.state", "ref" to "windows:notes", "state" to "nonsense"); assertNull(screen.patch()); assertEquals(GIVEN, saved.apps.keys)
     }

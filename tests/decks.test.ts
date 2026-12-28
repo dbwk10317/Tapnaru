@@ -2,8 +2,8 @@
  * 문서의 배열표와 조합표는 contract/packs에서 뽑는다. 손으로 고친 표나 잊고 고치지 않은 표가 남지 않는다.
  * 팩을 고친 뒤에는 DECKS=write node --test tests/decks.test.ts 로 다시 쓴다.
  *
- * spec/Decks.md  <!-- 이름 --> 와 <!-- /이름 --> 사이만 쓴다. 나머지는 사람이 쓴 글이다.
- * spec/Keys.md   통째로 쓴다.
+ * docs/Decks.md  <!-- 이름 --> 와 <!-- /이름 --> 사이만 쓴다. 나머지는 사람이 쓴 글이다.
+ * docs/Keys.md   통째로 쓴다.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +69,7 @@ const exceptions = () => table(['앱', '다르게 보내는 조합', '보내지 
 const layouts = () => ORDER.map(id => packs.get(id)!).filter(p => p.modes.length)
   .map(p => {
     const windows = p.id === 'common' || p.match.windows.length || p.match.window?.length;
-    return '## ' + p.name.ko + (windows ? '' : ' · macOS 보관본') + '\n\n' + layout(p);
+    return '## ' + p.name.ko + (windows ? '' : ' · macOS 전용') + '\n\n' + layout(p);
   }).join('\n\n');
 
 const parts = new Map([['앱', summary], ['배열', layouts], ['공통 조합', exceptions]]);
@@ -94,15 +94,15 @@ function keys(): string {
 
 test('문서의 배열표와 조합표가 팩과 같다', () => {
   assert.deepEqual([...packs.keys()].sort(), [...ORDER].sort(), '문서에 나오는 차례에 빠진 팩이 있다');
-  let doc = text('spec/Decks.md');
+  let doc = text('docs/Decks.md');
   for (const [name, make] of parts) {
     const [open, shut] = [`<!-- ${name} -->`, `<!-- /${name} -->`], a = doc.indexOf(open), b = doc.indexOf(shut);
-    assert.ok(a >= 0 && b > a && doc.indexOf(open, a + 1) < 0, `spec/Decks.md에 '${open} … ${shut}'가 한 번 있어야 한다`);
+    assert.ok(a >= 0 && b > a && doc.indexOf(open, a + 1) < 0, `docs/Decks.md에 '${open} … ${shut}'가 한 번 있어야 한다`);
     const now = `${open}\n\n${make()}\n\n${shut}`;
     if (writing) doc = doc.slice(0, a) + now + doc.slice(b + shut.length);
-    else assert.equal(doc.slice(a, b + shut.length), now, `spec/Decks.md의 '${name}'이 팩과 다르다. DECKS=write로 다시 쓴다`);
+    else assert.equal(doc.slice(a, b + shut.length), now, `docs/Decks.md의 '${name}'이 팩과 다르다. DECKS=write로 다시 쓴다`);
   }
-  for (const [, name] of doc.matchAll(/<!-- (?!\/)(.+?) -->/g)) assert.ok(parts.has(name!), `spec/Decks.md: 모르는 자리 ${name}`);
-  if (writing) { writeFileSync(new URL('spec/Decks.md', root), doc); writeFileSync(new URL('spec/Keys.md', root), keys()); }
-  else assert.equal(text('spec/Keys.md'), keys(), 'spec/Keys.md가 팩과 다르다. DECKS=write로 다시 쓴다');
+  for (const [, name] of doc.matchAll(/<!-- (?!\/)(.+?) -->/g)) assert.ok(parts.has(name!), `docs/Decks.md: 모르는 자리 ${name}`);
+  if (writing) { writeFileSync(new URL('docs/Decks.md', root), doc); writeFileSync(new URL('docs/Keys.md', root), keys()); }
+  else assert.equal(text('docs/Keys.md'), keys(), 'docs/Keys.md가 팩과 다르다. DECKS=write로 다시 쓴다');
 });

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "hwp",
   "version": "1.0.0",
-  "name": { "ko": "한글", "en": "Hangul" },
+  "name": { "ko": "한글", "en": "Hancom Hangul" },
   "match": { "windows": ["hwp.exe"], "macos": [] },
   "support": "template",
   "palette": "blue",

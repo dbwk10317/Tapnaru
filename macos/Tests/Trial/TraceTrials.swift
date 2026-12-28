@@ -290,7 +290,7 @@ extension ToHost {
         case .pairAccept: ["t": "pair.accept"]
         case .resync: ["t": "resync"]
         case let .probe(id): .object(["t": "probe", "id": id])
-        case let .want(metrics, activity): .object(["t": "want", "metrics": metrics, "activity": activity])
+        case let .want(metrics, activity, skin, dark): .object(["t": "want", "metrics": metrics, "activity": activity, "skin": skin, "dark": dark])
         case .beat: ["t": "beat"]
         case let .leaseRequest(epoch, basis): .object(["t": "lease.request", "epoch": epoch, "basis": basis])
         case let .leaseAnswer(epoch, nonce): .object(["t": "lease.answer", "epoch": epoch, "nonce": nonce])

@@ -1,5 +1,6 @@
 import type { Deck, DeckState, Edit, Incoming, Legend, Reason, Result, Run, Slot, Step, Text } from '../../../contract/deck-ui.ts';
-import { literal, reasonText } from '../strings.ts';
+import { textOf } from '../presentation.ts';
+import { literal, phrase, reasonText, translated, words } from '../strings.ts';
 import { layoutId, pack, shortcut } from './layout.ts';
 import { remote } from './live.ts';
 import { tile } from './tiles.ts';
@@ -11,7 +12,7 @@ type Action = Edit['actions'][number];
 
 const plain = { tone: 0, picture: null, gesture: 'tap', state: 'ready', reason: null, only: 'step' } as const;
 const none: Legend = { kind: 'none' }, computer: Legend = { kind: 'host' };
-const waits: Text = { ko: '기다리기', en: 'Wait' }, sound: Text = { ko: '소리', en: 'Sound' };
+const waits = words.wait!, sound = words.sound!;
 
 /** 켜고 끄는 동작은 단계에서 어느 쪽인지 정한다. 기다리기와 소리, 단계가 여는 앱의 동작도 여기서 나온다. engine의 stepActions와 같다. */
 export function withSteps(list: Action[], s: DeckState): Action[] {
@@ -30,15 +31,15 @@ export function withSteps(list: Action[], s: DeckState): Action[] {
   const others = [...opened].map(pack).filter(p => p !== own && p.modes.length).flatMap(p => Object.entries(p.actions).filter(([, a]) => !remote(a) && !a.list).map(([name, a]): Action =>
     ({ ...plain, id: p.id + '.' + name, label: a.label, icon: a.icon, gesture: a.gesture ?? 'tap', legend: shortcut(a, mac, p.support === 'linked'), group: p.name }))).filter(a => a.legend.kind !== 'none');
   const wait = [500, 1000, 2000, 3000, 5000, 10_000, 20_000, 30_000, 60_000].map((ms): Action => ({
-    ...plain, id: 'wait:' + ms, label: ms % 60_000 ? { ko: ms / 1000 + '초 기다리기', en: `Wait ${ms / 1000} s` } : { ko: ms / 60_000 + '분 기다리기', en: `Wait ${ms / 60_000} min` }, icon: 'timer', group: waits, legend: none,
+    ...plain, id: 'wait:' + ms, label: ms % 60_000 ? phrase('waitSec', { n: ms / 1000 }) : phrase('waitMin', { n: ms / 60_000 }), icon: 'timer', group: waits, legend: none,
   }));
   const set = (id: string, label: Text, icon: string): Action => ({ ...plain, id, label, icon, group: sound, legend: computer });
   const out = s.audio.output;
   return [...base, ...sides, ...others, ...wait,
-    set('host.mic=on', { ko: '마이크 켜기', en: 'Mic On' }, 'mic'), set('host.mic=off', { ko: '마이크 끄기', en: 'Mic Off' }, 'mic-off'),
-    set('host.mute=on', { ko: '소리 끄기', en: 'Mute' }, 'sound-off'), set('host.mute=off', { ko: '소리 켜기', en: 'Unmute' }, 'volume-up'),
-    ...out.choices.map(c => set('host.output:' + c.name, out.switchable ? { ko: '소리 출력: ' + c.name, en: 'Sound to ' + c.name } : { ko: '소리 출력 확인: ' + c.name, en: 'Check Output: ' + c.name }, 'desktop-audio')),
-    ...Array.from({ length: 11 }, (_, i) => set('host.volume:' + i * 10, { ko: '음량 ' + i * 10, en: 'Volume ' + i * 10 }, 'volume-up'))];
+    set('host.mic=on', words.micOn!, 'mic'), set('host.mic=off', words.micOff!, 'mic-off'),
+    set('host.mute=on', words.mute!, 'sound-off'), set('host.mute=off', words.unmute!, 'volume-up'),
+    ...out.choices.map(c => set('host.output:' + c.name, phrase(out.switchable ? 'outputTo' : 'outputCheck', { device: c.name }), 'desktop-audio')),
+    ...Array.from({ length: 11 }, (_, i) => set('host.volume:' + i * 10, phrase('volumeAt', { n: i * 10 }), 'volume-up'))];
 }
 
 /** 고른 차례대로 단계를 만든다. 지금 고를 수 없는 것이라도 이미 있던 단계는 그대로 둔다. 모르는 단계가 있으면 null */
@@ -51,9 +52,9 @@ function steps(ids: string[], s: DeckState, old: Step[] = []): Step[] | null {
     if (!a && !kept) return null;
     // 앱의 동작은 그 앱이 앞에 있을 때만 된다. 여는 단계가 앞에 있어야 한다.
     const [source] = id.split('.'), wants = id.includes('.') && !['common', 'host', 'obs'].includes(source!) ? source! : null;
-    const reason: Reason | null = wants && here !== wants ? { code: 'step_order', params: { app: pack(wants).name.en, host: host?.name ?? '' } } : null;
+    const reason: Reason | null = wants && here !== wants ? { code: 'step_order', params: { app: textOf(pack(wants).name, s.prefs.lang), host: host?.name ?? '' } } : null;
     const look = a ?? kept!;
-    made.push({ id, label: id.startsWith('open:') && a ? { ko: a.label.ko + ' 열기', en: 'Open ' + a.label.en } : look.label, icon: look.icon, tone: look.tone, picture: look.picture, view: null, legend: look.legend, reason });
+    made.push({ id, label: id.startsWith('open:') && a ? phrase('openNamed', { app: a.label }) : look.label, icon: look.icon, tone: look.tone, picture: look.picture, view: null, legend: look.legend, reason });
     if (id.startsWith('open:')) here = id.slice(5);
     if (id === 'common.folder') here = 'files';
   }
@@ -61,8 +62,8 @@ function steps(ids: string[], s: DeckState, old: Step[] = []): Step[] | null {
 }
 /** 이름을 정하지 않은 연속 동작의 이름 */
 export function title(list: Step[]): Text {
-  const first = list[0]!, head = first.id.startsWith('open:') ? { ko: first.label.ko.replace(/ 열기$/, ''), en: first.label.en.replace(/^Open /, '') } : first.label;
-  return list.length === 1 ? head : { ko: `${head.ko} 외 ${list.length - 1}개`, en: `${head.en} +${list.length - 1}` };
+  const first = list[0]!, head = first.id.startsWith('open:') ? pack(first.id.slice(5)).name : first.label;
+  return list.length === 1 ? head : phrase('moreKeys', { first: head, n: list.length - 1 });
 }
 /** 칸을 연속 동작으로 바꾸거나 단계를 고친다. 이름과 기호는 남는다. 받아들일 수 없으면 그대로 둔다. */
 export function setSteps(slot: Slot, ids: string[], s: DeckState): Slot {
@@ -84,7 +85,7 @@ export function setSteps(slot: Slot, ids: string[], s: DeckState): Slot {
 /** 무엇이 몇 단계에서 왜 멈췄는지 알리는 말. 사용자가 멈췄으면 말하지 않는다. */
 export function halted(r: Run, product: string): Text | null {
   if (r.state !== 'stopped' || !r.reason || r.reason.code === 'run_stopped') return null;
-  return { ko: `‘${r.label.ko}’ ${r.step + 1}단계에서 멈췄습니다\n${reasonText(r.reason, 'ko', product)}`, en: `“${r.label.en}” stopped at step ${r.step + 1}\n${reasonText(r.reason, 'en', product)}` };
+  return phrase('stepFailed', { title: r.label, n: r.step + 1, error: translated(l => reasonText(r.reason, l, product)) });
 }
 
 const BOUNCE = 600, LINGER = 1600;
@@ -133,7 +134,7 @@ export class Sequence {
     this.desk.changed();
     this.timer = window.setTimeout(() => {
       if (this.run !== r || !this.live) return;
-      if (!ms) this.desk.act(step, { ko: `${r.label.ko} · ${step.label.ko}`, en: `${r.label.en} · ${step.label.en}` });
+      if (!ms) this.desk.act(step, phrase('stepTitle', { title: r.label, step: step.label }));
       this.timer = window.setTimeout(() => { if (this.run === r && this.live) { r.step++; this.step(); } }, ms ? 0 : 320);
     }, ms || (step.id.startsWith('open:') ? 520 : 180));
   }
@@ -163,7 +164,7 @@ export class Sequence {
 
 /** 체험판이 보여 주는 연속 동작. 첫째는 계획서에 적은 그대로다. */
 export const samples: { label?: Text; steps: string[] }[] = [
-  { label: { ko: '편집 시작', en: 'Start Editing' }, steps: ['open:resolve', 'common.folder', 'host.output:USB DAC', 'common.last'] },
+  { label: words.editStart!, steps: ['open:resolve', 'common.folder', 'host.output:USB DAC', 'common.last'] },
   { steps: ['save', 'wait:3000', 'render'] },
 ];
 

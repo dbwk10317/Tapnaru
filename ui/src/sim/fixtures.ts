@@ -1,4 +1,5 @@
-import type { AgentUsage, Audio, DeckState, HostMetrics, HostView, Phase, Route, Setup } from '../../../contract/deck-ui.ts';
+import { agents } from './usage.ts';
+import type { Audio, DeckState, HostMetrics, HostView, Phase, Route, Setup } from '../../../contract/deck-ui.ts';
 import { literal, words } from '../strings.ts';
 import { layout, library } from './layout.ts';
 import { obs } from './live.ts';
@@ -81,20 +82,6 @@ function metrics(mac: boolean): HostMetrics {
     vramTotal: mac ? null : 16, temp: mac ? null : 64, diskUsed: 53, history: { cpu, gpu }
   };
 }
-const HOUR = 3_600_000, WEEK = 10_080;
-/** 주소의 agents=로 고른 사용량. 값은 모두 지어낸 것이다. */
-export function agents(kind: string | null): AgentUsage[] {
-  const limit = (minutes: number, used: number, hours: number | null, model: string | null = null) => ({ minutes, used, model, leftMs: hours === null ? null : Math.round(hours * HOUR) });
-  const claude = { id: 'claude', name: 'Claude', ageMs: 40_000, limits: [limit(300, 36, 3.6), limit(WEEK, 5, 9.7), limit(WEEK, 0, null, 'Fable')] };
-  const codex = { id: 'codex', name: 'Codex', ageMs: 40_000, limits: [limit(WEEK, 62, 166)] };
-  const gemini = { id: 'gemini', name: 'Gemini', ageMs: 540_000, limits: [limit(300, 84, 2.2), limit(WEEK, 4, 165)] };
-  if (kind === 'off') return [];
-  if (kind === 'two') return [claude, codex];
-  if (kind === 'full') return [{ ...claude, limits: [limit(300, 100, 1.4), limit(WEEK, 41, 60)] }, { ...codex, limits: [limit(WEEK, 100, 166)] }, gemini];
-  if (kind === 'stale') return [claude, codex, gemini].map(a => ({ ...a, ageMs: 2.4 * HOUR }));
-  if (kind === 'unknown') return [claude, { ...codex, ageMs: null, limits: [] }, { ...gemini, limits: [limit(300, 0, null), limit(WEEK, 0, null)] }];
-  return [claude, codex, gemini];
-}
 export function setup(): Setup {
   return {
     pairing: { step: 'idle', nearby: machines.map(h => ({ name: h.name, os: h.os, key: h.id })), hostId: null, hostName: null, hostOs: null, code: null, accepted: false, reason: null },
@@ -105,7 +92,7 @@ export function initial(): DeckState {
   return {
     meta: { product: product.name, device: 'Galaxy Tab A11+', version: product.version, mode: 'demo', hasVibrator: true, insets: { top: 0, right: 0, bottom: 0, left: 0 },
       dark: typeof matchMedia !== 'function' || matchMedia('(prefers-color-scheme: dark)').matches },
-    prefs: { theme: 'auto', skin: 'glass', railView: 'auto', keyLayout: 'auto', legends: false, lang: 'ko', textScale: 1, motion: 'system', haptics: true, clickSound: false, dimAfterMin: 0 },
+    prefs: { theme: 'preset', skin: 'space', railView: 'auto', keyLayout: 'auto', dock: true, legends: false, lang: 'ko', textScale: 1, motion: 'system', haptics: true, clickSound: false, dimAfterMin: 0 },
     hosts, route: r, deck: layout({ host, library: lib, pinned: null, home: false, editing: false, revision: 1, page: 0, mode: 'object', peek: null, scene: '', layouts: {}, live: obs('', 'ko') }, 'followed'),
     monitor: { hosts: { win: metrics(false), mac: metrics(true) }, nodes: [{ id: 'nas', name: 'NAS', state: 'ok', storageUsed: 62, detail: literal('4.9 / 8 TB'), ageMs: 0 }] },
     jobs: [{ hostId: 'mac', app: 'Blender', id: '1', state: 'running', kind: 'render', done: 108, total: 240, unit: 'frame', elapsedMs: 194400, etaMs: 237600, ageMs: 0 }],

@@ -1,8 +1,6 @@
 """빌드한 WebView를 Chrome에서 검사한다. API 모의 상태와 브라우저 체험판을 각각 사용한다."""
 from __future__ import annotations
 
-import sys
-sys.dont_write_bytecode=True
 import argparse
 from contextlib import ExitStack
 import asyncio
@@ -18,7 +16,6 @@ import statistics
 import subprocess
 import threading
 import time
-import hands
 import host_verify
 from contrast import LOCATE, MASK, RESTORE, pixels
 
@@ -165,6 +162,23 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
             desc = f"{product} {scene} {theme} {lang} {w}x{h} ×{scale}"
             await page.set_viewport_size({"width": w, "height": h})
             model = "Deck" if not host and scene == "first" else "Tapnaru Studio"
+            # 정확한 1280×800 격자는 독을 켜고 끈 두 경우 모두 확인한다.
+            basic = not host and scene == "controlling" and w == 1280 and scale == 1
+            if basic:
+                await page.goto(f"{base}/{product}/index.html?scene={scene}&theme={theme}&lang={lang}&scale={scale}&product={model}&dock=0")
+                await page.locator('.cap').first.wait_for()
+                assert not await page.locator('.app-dock').is_visible()
+                await page.evaluate("""grid=>{
+                  const caps=[...document.querySelectorAll('.cap')];
+                  if(caps.length!==grid.keys.length)throw Error('missing buttons');
+                  caps.forEach((el,i)=>{
+                    const r=el.getBoundingClientRect(), box=grid.keys[i], art=el.querySelector('.key-art').getBoundingClientRect();
+                    if(r.x!==box.x || r.y!==box.y || r.width!==box.w || r.height!==box.h || art.width!==72 || art.height!==72 ||
+                       parseFloat(getComputedStyle(el).borderTopLeftRadius)!==box.r ||
+                       el.querySelector('.label').getBoundingClientRect().top-art.bottom!==18 ||
+                       [art.x,art.y].some(n=>Math.abs(n*grid.dpr-Math.round(n*grid.dpr))>.02))throw Error('독을 끈 격자 '+i);
+                  });
+                }""", GRID)
             await page.goto(f"{base}/{product}/index.html?scene={scene}&theme={theme}&lang={lang}&scale={scale}&product={model}")
             await page.evaluate("document.fonts.ready")
             if not host and scene.endswith('&drawer=1'):
@@ -216,14 +230,19 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                   };
                   same(document.querySelector('.top'),grid.header,0);
                   same(document.querySelector('.ports'),grid.target);
-                  same(document.querySelector('.key-area'),grid.sheet,0);
+                  const dock = document.querySelector('.app-dock'), box = dock.getBoundingClientRect();
+                  const saved = grid.dock.h + grid.dock.gap;
+                  if (!dock.inert || box.y!==grid.dock.y || box.height!==grid.dock.h || box.x+box.width/2!==grid.width/2 ||
+                      !dock.querySelector('button') || dock.querySelector('button').offsetWidth!==grid.dock.hit)
+                    throw Error('독의 위치와 크기 ' + JSON.stringify(box));
+                  same(document.querySelector('.key-area'),{...grid.sheet,h:grid.sheet.h-saved},0);
                   document.querySelectorAll('.cap').forEach((el,i)=>{
-                    same(el,grid.keys[i]);
+                    const cell=grid.keys[i]; same(el,{...cell,y:cell.y-Math.floor(i/4)*saved/3,h:cell.h-saved/3});
                     const art=el.querySelector('.key-art').getBoundingClientRect();
                     const label=el.querySelector('.label').getBoundingClientRect();
-                    if (art.width!==72 || art.height!==72 || label.top-art.bottom!==18 ||
+                    if (art.width!==grid.dock.art || art.height!==grid.dock.art || label.top-art.bottom!==grid.dock.labelGap ||
                         [art.x,art.y].some(n=>Math.abs(n*grid.dpr-Math.round(n*grid.dpr))>.02))
-                      throw Error('기호 72px, 물리 화소 정렬, 이름과의 간격 확인 '+i);
+                      throw Error('독을 켠 기호, 물리 화소 정렬, 이름과의 간격 확인 '+i);
                   });
                   same(document.querySelector('.drawer-panel'),grid.drawer);
                   const rail={metrics:'.metrics',job:'.job-button',sound:'.sound-row',volume:'.bar',
@@ -305,7 +324,9 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                     await engine.close()
         await asyncio.gather(photographs(), *(work(browser) for _ in range(3)))
     if GEOMETRY:
-        assert all(boxes == [[key[k] for k in ('x','y','w','h')] for key in GRID['keys']] for boxes in GEOMETRY.values()), "키 좌표가 4열 3행 기준에서 벗어남"
+        cut = (GRID['dock']['h'] + GRID['dock']['gap']) / 3
+        cells = [[key['x'],key['y'] - i // 4 * cut,key['w'],key['h'] - cut] for i,key in enumerate(GRID['keys'])]
+        assert all(boxes == cells for boxes in GEOMETRY.values()), "독을 켠 키 좌표가 4열 3행 기준에서 벗어남"
     for key, (level, label, desc) in MINIMUM.items():
         print(f"{key} 최저 글자 대비 {level:.2f}:1 · {label} · {desc}")
     print(f"{product} {total}화면 검사, 누적 오류 {len(ERRORS)}건", flush=True)
@@ -583,7 +604,7 @@ async def interaction(browser, base, mock):
       patch({...mock.s, hosts:[], route:{...mock.s.route,phase:'unpaired',target:null,epoch:70}});
       window.mark=events.length;
     }""")
-    await page.get_by_text('체험판 열기',exact=True).tap(timeout=2500)
+    await page.get_by_text('체험하기',exact=True).tap(timeout=2500)
     await page.wait_for_timeout(330)
     await page.locator('.cap[data-state=ready]').first.tap()
     assert await page.evaluate("events.length===mark"), "체험 명령이 네이티브로 유출됨"

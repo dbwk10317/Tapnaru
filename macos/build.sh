@@ -67,7 +67,7 @@ build() {
   mkdir -p "${log%/*}"; { sw_vers; uname -m; swift --version; } > "$log" 2>&1 || true
   swift build -c release --product Deck --package-path "$here" 2>&1 | tee -a "$log" \
     || fail "프로그램을 만들지 못했습니다. 위의 오류를 ${log}에 적어 두었습니다. 그 파일이 있으면 고칠 수 있습니다."
-  local bin res part file lang why
+  local bin res part file lang why languages locales=""
   bin=$(swift build -c release --product Deck --package-path "$here" --show-bin-path); res="$app/Contents/Resources"
   rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$res/contract/packs"
   cp "$bin/Deck" "$app/Contents/MacOS/Deck"
@@ -78,14 +78,21 @@ build() {
     for file in "$root/addons/$part"/*; do if [ -f "$file" ]; then cp "$file" "$res/addons/$part/"; fi; done
   done
   cp "$here"/Resources/Menu*.png "$res/"; iconutil -c icns -o "$res/AppIcon.icns" "$here/Resources/AppIcon.iconset"
-  for lang in ko en; do
-    why=$(value native-text.json "text.localNetworkWhy.$lang"); mkdir -p "$res/$lang.lproj"
+  languages=$(plutil -extract languages xml1 -o - "$root/contract/presentation.json" | sed -nE 's|^[[:space:]]*<key>([a-zA-Z0-9-]+)</key>.*|\1|p')
+  [ -n "$languages" ] || fail "언어 목록을 읽을 수 없습니다."
+  for lang in $languages; do
+    case "$lang" in
+      ko|en) why=$(value native-text.json "text.localNetworkWhy.$lang") ;;
+      *) why=$(value native-text.json "text.localNetworkWhy.extra.$lang" 2>/dev/null || value native-text.json text.localNetworkWhy.en) ;;
+    esac
+    locales="$locales<string>$lang</string>"
+    mkdir -p "$res/$lang.lproj"
     plist NSLocalNetworkUsageDescription "<string>$(xml "$why")</string>" > "$res/$lang.lproj/InfoPlist.strings"
   done
   plist CFBundleIdentifier "<string>$(xml "$id")</string>" CFBundleName "<string>$(xml "$name")</string>" CFBundleDisplayName "<string>$(xml "$name")</string>" \
     CFBundleShortVersionString "<string>$(xml "$version")</string>" CFBundleVersion "<string>$(xml "$version")</string>" \
     CFBundleExecutable "<string>Deck</string>" CFBundleIconFile "<string>AppIcon</string>" CFBundlePackageType "<string>APPL</string>" CFBundleInfoDictionaryVersion "<string>6.0</string>" \
-    CFBundleDevelopmentRegion "<string>ko</string>" CFBundleLocalizations "<array><string>ko</string><string>en</string></array>" \
+    CFBundleDevelopmentRegion "<string>ko</string>" CFBundleLocalizations "<array>$locales</array>" \
     LSMinimumSystemVersion "<string>14.0</string>" LSApplicationCategoryType "<string>public.app-category.utilities</string>" LSUIElement "<true/>" \
     NSPrincipalClass "<string>NSApplication</string>" NSHighResolutionCapable "<true/>" \
     NSLocalNetworkUsageDescription "<string>$(xml "$why")</string>" NSBonjourServices "<array><string>_deckhost._tcp</string><string>_deckcheck._tcp</string></array>" > "$app/Contents/Info.plist"

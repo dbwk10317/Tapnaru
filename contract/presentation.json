@@ -1,0 +1,41 @@
+{
+  "languages": {
+    "ko": "한국어",
+    "en": "English"
+  },
+  "skins": {
+    "aurora": {
+      "label": {
+        "ko": "오로라 글라스",
+        "en": "Aurora Glass"
+      },
+      "dark": false,
+      "paper": {
+        "dark": "#18172c",
+        "light": "#ebedf9"
+      }
+    },
+    "silver": {
+      "label": {
+        "ko": "실버 글라스",
+        "en": "Silver Glass"
+      },
+      "dark": false,
+      "paper": {
+        "dark": "#1d2127",
+        "light": "#edeff4"
+      }
+    },
+    "space": {
+      "label": {
+        "ko": "스페이스 글라스",
+        "en": "Space Glass"
+      },
+      "dark": true,
+      "paper": {
+        "dark": "#13151a",
+        "light": "#e3e7ed"
+      }
+    }
+  }
+}

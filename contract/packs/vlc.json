@@ -19,12 +19,12 @@
     "next": {"label": {"ko": "다음 항목", "en": "Next"}, "icon": "track-next", "group": "play", "win": "N"},
     "lower": {"label": {"ko": "VLC 음량 줄이기", "en": "Volume down"}, "icon": "volume-down", "group": "sound", "win": "Ctrl+Down", "repeat": true},
     "raise": {"label": {"ko": "VLC 음량 높이기", "en": "Volume up"}, "icon": "volume-up", "group": "sound", "win": "Ctrl+Up", "repeat": true},
-    "mute": {"label": {"ko": "VLC 음소거 전환", "en": "Toggle mute"}, "icon": "sound-off", "group": "sound", "win": "M"},
+    "mute": {"label": {"ko": "VLC 음소거", "en": "Toggle mute"}, "icon": "sound-off", "group": "sound", "win": "M"},
     "rate": {"label": {"ko": "기본 속도", "en": "Normal speed"}, "icon": "timer", "group": "play", "win": "Equal"},
     "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "view", "win": "F"},
     "exitFull": {"label": {"ko": "전체 화면 해제", "en": "Exit full screen"}, "icon": "maximize", "group": "view", "win": "Esc"},
     "stop": {"label": {"ko": "정지", "en": "Stop"}, "icon": "stop", "group": "play", "win": "S"},
-    "toggle": {"label": {"ko": "재생·일시정지", "en": "Play or pause"}, "icon": "play-pause", "group": "play", "win": "Space"}
+    "toggle": {"label": {"ko": "재생·일시 정지", "en": "Play / pause"}, "icon": "play-pause", "group": "play", "win": "Space"}
   },
   "common": {"save": null, "redo": null, "pastePlain": null},
   "modes": [

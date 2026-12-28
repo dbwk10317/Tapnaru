@@ -3,15 +3,17 @@ import { badge, bold, btn, div, el, group, heading, legend, mark, named, note, p
 import { keyed } from './fresh.ts';
 import { draw, icon, symbol } from './icons.ts';
 import type { Session } from './session.ts';
-import { tr, tx, why } from './strings.ts';
+import { skinChoices } from './presentation.ts';
+import { language, tr, tx, why } from './strings.ts';
 
-const preferenceKeys = ['theme', 'skin', 'textScale', 'legends', 'motion', 'haptics', 'clickSound', 'dimAfterMin', 'railView', 'keyLayout'] as const;
+const preferenceKeys = ['theme', 'skin', 'textScale', 'legends', 'motion', 'haptics', 'clickSound', 'dimAfterMin', 'railView', 'keyLayout', 'dock'] as const;
 type Setting = typeof preferenceKeys[number];
 
 function value(key: Setting, raw: Prefs[Setting]) {
   if (key === 'keyLayout') return tr(raw === 'grid' ? 'grid' : 'byApp');
   if (key === 'railView' && raw === 'tools') return tr('mixerPanel');
-  if (key === 'theme' || key === 'skin' || key === 'railView') return tr(String(raw));
+  if (key === 'skin') return skinChoices(language).find(([id]) => id === raw)?.[1] ?? '—';
+  if (key === 'theme' || key === 'railView') return tr(String(raw));
   if (key === 'textScale') return Math.round(Number(raw) * 100) + '%';
   if (key === 'dimAfterMin') return raw ? raw + ' ' + tr('min') : tr('neverDim');
   return tr((key === 'motion' ? raw === 'reduced' : raw) ? 'litOn' : 'off');

@@ -1,6 +1,7 @@
 /* 등록 중에는 어떤 컴퓨터도 제어 대상으로 보이지 않는다. */
 .deck.setting-up{grid-template-rows:minmax(0,1fr)}
-.setting-up>.top,.setting-up>.bottom,.setting-up>.viewport,.setting-up .sheet-header{display:none}
+/* 등록 직후 독이 도착해도 숨은 둘째 행이 생겨 마치기 단추가 움직이지 않게 한다. */
+.setting-up>.top,.setting-up>.bottom,.setting-up>.viewport,.setting-up>.app-dock,.setting-up .sheet-header{display:none}
 .deck.setting-up .sheet[data-page=setup]{grid-area:1/1/-1/-1;padding:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
 .setting-up .sheet-body{padding:0;animation:none}
 .wizard{

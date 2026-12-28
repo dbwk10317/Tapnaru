@@ -13,7 +13,7 @@ public sealed record Pack(int Format, string Id, string Version, Text Name, Pack
 public sealed record PackChord(string? Win = null, string? Mac = null);
 /// <summary>이 팩을 쓰는 프로그램. Windows는 실행 파일 이름, macOS는 번들 식별자</summary>
 /// <param name="Window">Windows에서 창 클래스 이름의 앞부분. 실행 파일로 팩을 찾지 못한 앱의 창에만 쓴다.</param>
-public sealed record PackMatch(string[] Windows, string[] Macos, string[]? Window = null);
+public sealed record PackMatch(string[] Windows, string[] Macos, string[]? Window = null, string[]? Store = null);
 public sealed record PackAction(
     Text Label, string Scope = "app", string? Win = null, string? Mac = null, bool Command = false, bool Link = false, string? Host = null, string? Os = null, string[]? Modes = null, PackLit? Lit = null, bool List = false)
 {
@@ -34,6 +34,8 @@ public static class Packs
 
     /// <summary>실행 파일 이름으로 팩을 찾는다. 모르는 프로그램이면 null</summary>
     public static Pack? OfProgram(string file) => All.Values.FirstOrDefault(p => p.Match.Windows.Contains(file, StringComparer.OrdinalIgnoreCase));
+    /// <summary>실행 파일이 아닌 도우미로 연결되는 시작 메뉴 항목. 패키지의 다른 앱과 섞이지 않게 전체 ID로 대조한다.</summary>
+    public static Pack? OfStore(string id) => All.Values.FirstOrDefault(p => p.Match.Store?.Contains(id, StringComparer.OrdinalIgnoreCase) == true);
     /// <summary>실행 파일로는 모르는 앱을 창의 종류로 알아본다. 같은 바탕으로 만든 앱은 받는 단축키가 같다.</summary>
     public static Pack? OfWindow(string cls) => All.Values.FirstOrDefault(p => p.Match.Window?.Any(w => cls.StartsWith(w, StringComparison.Ordinal)) == true);
 
@@ -68,5 +70,5 @@ internal static class Texts
 
     public static Text Anywhere => T.Anywhere;
     public static Text Action(string id) => T.Actions.GetValueOrDefault(id) ?? T.Unknown;
-    public static Text Log(string what, string? name) => T.Log.TryGetValue(what, out var t) ? new Text(t.Ko.Replace("{name}", name ?? ""), t.En.Replace("{name}", name ?? "")) : T.Unknown;
+    public static Text Log(string what, string? name) => T.Log.TryGetValue(what, out var t) ? t.Map(value => value.Replace("{name}", name ?? "")) : T.Unknown;
 }

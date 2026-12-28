@@ -40,7 +40,7 @@ package final class Runner {
         loop.post { [self] in
             desk.begin(self)
             let h = Host(desk, spki: spki, saved: vault.load("host", HostSaved.read) ?? HostSaved()) { vault.save("host", $0.json.line) }
-            host = h; screen = HostScreen(h, desk); desk.teach()
+            host = h; screen = HostScreen(h, desk, includeAvailable: true); desk.teach()
         }
     }
     /// 이어진 태블릿에 까닭을 알리고 끝낸다.

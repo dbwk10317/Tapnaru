@@ -53,7 +53,8 @@ final class Window: NSObject, View, NSWindowDelegate, WKNavigationDelegate, WKUI
     /// 재질이 없을 때의 바탕은 ui/src/host.css의 --base와 같다. 화면이 그려지기 전에도 흰 창이 번쩍이지 않는다.
     func wear(_ theme: Theme) {
         func color(_ r: Int, _ g: Int, _ b: Int) -> NSColor { NSColor(srgbRed: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, alpha: 1) }
-        let paper = theme.contrast ? theme.dark ? color(0, 0, 0) : color(0xFF, 0xFF, 0xFF) : theme.dark ? color(0x1D, 0x22, 0x25) : color(0xE9, 0xED, 0xEF)
+        let paper = theme.contrast ? theme.dark ? color(0, 0, 0) : color(0xFF, 0xFF, 0xFF) : color(theme.paper >> 16, (theme.paper >> 8) & 255, theme.paper & 255)
+        window.appearance = theme.contrast ? nil : NSAppearance(named: theme.dark ? .darkAqua : .aqua)
         under.isHidden = !theme.material; web.underPageBackgroundColor = theme.material ? .clear : paper
         if !small { window.backgroundColor = theme.material ? .windowBackgroundColor : paper }
     }
@@ -106,11 +107,24 @@ final class Relay: NSObject, WKScriptMessageHandler, WKURLSchemeHandler {
     var heard: (String) -> Void = { _ in }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.frameInfo.isMainFrame, let text = message.body as? String { heard(text) }
+        guard message.name == "host", message.frameInfo.isMainFrame, message.frameInfo.request.url == Relay.page,
+              let text = message.body as? String, text.utf16.count <= HostLimits.log * 6 + 2048 else { return }
+        // 기록은 JSON 이스케이프와 파일 이름을 포함하므로 본문의 길이로 한도를 확인한다.
+        if text.utf16.count > 65536 {
+            guard let request = try? Json.parse(text), request["t"]?.text == "log.export",
+                  let log = request["text"]?.text, !log.isEmpty, log.utf16.count <= HostLimits.log else { return }
+        }
+        heard(text)
     }
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
-        guard let url = urlSchemeTask.request.url else { return urlSchemeTask.didFailWithError(URLError(.badURL)) }
-        let kind = Relay.kinds[url.pathExtension], data = kind == nil || url.pathComponents.contains("..") ? nil : try? Data(contentsOf: Relay.files.appendingPathComponent(url.path))
+        let request = urlSchemeTask.request
+        guard let url = request.url, request.httpMethod == "GET", url.scheme == Relay.scheme, url.host == "host",
+              url.port == nil, url.user == nil, url.password == nil, url.query == nil, url.fragment == nil
+        else { return urlSchemeTask.didFailWithError(URLError(.badURL)) }
+        let root = Relay.files.resolvingSymlinksInPath()
+        let file = root.appendingPathComponent(url.path).standardizedFileURL.resolvingSymlinksInPath()
+        let kind = Relay.kinds[file.pathExtension]
+        let data = kind != nil && file.path.hasPrefix(root.path + "/") ? try? Data(contentsOf: file) : nil
         // 화면 자체가 없으면 빈 창으로 두지 않고 열지 못했다고 알린다(didFailProvisionalNavigation).
         if data == nil, url == Relay.page { return urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist)) }
         let head = data == nil ? [:] : ["Content-Type": kind ?? "", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"]

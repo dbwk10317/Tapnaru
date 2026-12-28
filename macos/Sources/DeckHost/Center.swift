@@ -17,6 +17,7 @@ package final class Center {
     private let patience: Int
     /// 마지막으로 받은 구획과 마지막으로 채운 구획
     private var now = Ordered<Json>(), own = Ordered<Json>()
+    private var skin = "silver", synced = false
     private var theme: Theme, main: Seat?, overlay: Seat?, view = "overview"
     private var notice: String?, grid: (link: String, json: Json)?, fell: [Int64] = []
     private var full = false, asking = false, over = false
@@ -31,12 +32,13 @@ package final class Center {
 
     package init(_ ui: DispatchQueue, _ shell: Shell, _ body: Body, patience: Int = 15_000) {
         self.ui = ui; self.shell = shell; self.body = body; self.patience = patience; theme = shell.theme
+        _ = applyTheme()
         bar()                                                                                    // 알리는 글은 메뉴 막대의 아이콘에 붙는다. 아이콘을 먼저 만든다.
         if body.fell { notice = "restarted"; shell.say(say("restarted")) }
         refresh()
         body.vault.failed.listen { [weak self] in self?.later { $0.notify("saveFailed") } }
         body.changed.listen { [weak self] in self?.later { $0.refresh() } }
-        body.setup.listen { [weak self] in self?.later { $0.meta(); $0.refresh() } }
+        body.setup.listen { [weak self] in self?.later { _ = $0.applyTheme(); $0.meta(); $0.refresh() } }
         body.runner.loop.post { [weak self, body] in body.runner.show = { p in self?.later { $0.merge(p) } } }
     }
     /// 창의 자리를 저장하고 모두 닫는다. 태블릿에는 끝난다고 알린다.
@@ -52,6 +54,7 @@ package final class Center {
         var patch = patch
         if let p = patch["pairing"] { patch["pairing"] = squares(p) }
         for (name, v) in patch { now[name] = v }
+        if patch["status"] != nil, applyTheme() { meta() }
         send(patch); bar(); prompt()
     }
     /// 등록 주소를 QR 칸으로 바꾼다.
@@ -80,14 +83,14 @@ package final class Center {
                 .whole(["id": c.id, "name": c.name, "state": c.state, "version": c.version, "appVersion": c.appVersion, "steps": c.steps.map(Center.both), "action": c.action])
             })),
             ("monitor", .object(["metrics": s.metrics, "nodes": s.nodes.map { n in Json.object(["id": n.id, "name": n.name, "kind": n.kind, "state": board.nodes.first { $0.id == n.id }?.state ?? "unknown"]) }])),
-            ("settings", .whole(["autostart": shell.autostart, "lang": s.lang, "showInTray": s.tray, "workFolder": s.folder.map(Center.name), "firewall": nil])),
+            ("settings", .whole(["autostart": shell.autostart, "lang": s.lang, "skin": s.skin, "appearance": s.appearance, "showInTray": s.tray, "workFolder": s.folder.map(Center.name), "firewall": nil])),
             ("notice", notice.map { .object(["id": $0, "text": both($0), "tone": "warn"]) } ?? .null),
         ]
         var changed = Ordered<Json>(); for (name, v) in next where own[name] != v { own[name] = v; changed[name] = v }
         if !changed.isEmpty { send(changed) }
         bar()
     }
-    private static func both(_ t: Text) -> Json { .object(["ko": t.ko, "en": t.en]) }
+    private static func both(_ t: Text) -> Json { t.json }
     private static func name(_ path: String) -> String { let n = (path as NSString).lastPathComponent; return n.isEmpty ? path : n }
     /// 저장 창에 채워 둘 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다. Windows로 옮겨도 열리게 그쪽에서 쓸 수 없는 글자도 뺀다.
     package static func file(_ name: String) -> String {
@@ -97,7 +100,7 @@ package final class Center {
 
     private func meta(of s: Seat) -> Json {
         .object(["product": App.name, "version": App.version, "os": "macos", "window": s.small ? "overlay" : "main", "view": view, "lang": lang,
-                 "dark": theme.dark, "contrast": theme.contrast, "material": theme.material, "motion": theme.still ? "reduced" : "full"])
+                 "skin": skin, "synced": synced, "dark": theme.dark, "contrast": theme.contrast, "material": theme.material, "motion": theme.still ? "reduced" : "full"])
     }
     private func meta() { for s in seats where s.live { send(["meta": meta(of: s)], to: s) }; bar() }
 
@@ -118,11 +121,16 @@ package final class Center {
         shell.bar(body.setup.now.tray ? Bar(icon, App.name + " · " + say(tip)) : nil)
     }
     /// 메뉴를 열 때마다 새로 만든다. nil은 나누는 줄이다.
-    package var menu: [Item?] { ["open", "pair", control == "paused" ? "resume" : "pause", nil, "quit"].map { $0.map { Item($0, say($0)) } } }
+    package var menu: [Item?] {
+        let action = control == "paused" ? "resume" : "pause"
+        return [Item("open", say("trayOpen")), Item("apps", say("trayApps")), Item("log", say("trayLog")),
+                Item("settings", say("traySettings")), nil, Item(action, say(action)), Item("pair", say("pair")), nil, Item("quit", say("trayQuit"))]
+    }
     /// 메뉴에서 골랐다.
     package func chose(_ id: String) {
         switch id {
         case "open": open()
+        case "apps", "log", "settings": open(id)
         case "pair": open("tablets"); body.runner.post { if !$0.pairingOpen { _ = $0.openPairing() } }
         case "pause", "resume": body.runner.post { $0.pause(id == "pause") }
         case "quit": shell.quit()
@@ -147,7 +155,30 @@ package final class Center {
         let late = ear { if !$1.awake { $0.fell($1) } }; ui.asyncAfter(deadline: .now() + .milliseconds(patience)) { late() }
     }
     /// 모양이 바뀌었다.
-    package func worn() { let t = shell.theme; if t != theme, !over { theme = t; for s in seats { s.view.wear(t) }; meta() } }
+    /// 연결된 제어용 태블릿의 테마는 창에만 적용한다. 연결 해제 시 컴퓨터의 설정으로 돌아간다.
+    private func applyTheme() -> Bool {
+        let system = shell.theme, s = body.setup.now
+        let tablet = now["status"]?["tablet"]
+        let remote = tablet?["skin"]?.text, shade = tablet?["dark"]?.bool
+        let follow = s.skin == "tablet" && remote != nil && shade != nil
+        let id = (follow ? remote : s.skin) ?? "tablet"
+        var dark = system.dark
+        if !system.contrast {
+            if follow, let shade { dark = shade }
+            else if s.appearance == "preset" { dark = Presentation.skins[id]?["dark"]?.bool ?? dark }
+            else if s.appearance == "dark" || s.appearance == "light" { dark = s.appearance == "dark" }
+        }
+        var next = Theme(dark: dark, contrast: system.contrast, clear: system.clear, still: system.still)
+        let style = id == "tablet" ? (dark ? "space" : "silver") : id
+        if !system.contrast, let hex = Presentation.skins[style]?["paper"]?[dark ? "dark" : "light"]?.text {
+            next.paper = Int(hex.dropFirst(), radix: 16) ?? 0
+        }
+        let update = synced != follow || skin != style || next != theme
+        skin = style; synced = follow
+        if theme != next { theme = next; for seat in seats { seat.view.wear(next) } }
+        return update
+    }
+    package func worn() { if !over, applyTheme() { meta() } }
     /// 다른 앱에 갔다가 돌아왔다. 시스템 설정에서 무엇인가 바꿨을 수 있다.
     package func returned() { if !over { refresh() } }
 
@@ -218,7 +249,13 @@ package final class Center {
         case "node.remove": let id = word("id"); set { $0.nodes.removeAll { $0.id == id } }
         case "setting":
             switch word("key") {
-            case "lang": if case let v = word("value"), ["ko", "en", "system"].contains(v) { set { $0.lang = v } }
+            case "lang": if case let v = word("value"), v == "system" || Presentation.languages.contains(v) { set { $0.lang = v } }
+            case "skin":
+                if case let v = word("value"), v == "tablet" || Presentation.skins[v] != nil {
+                    set { $0.skin = v; $0.appearance = v == "tablet" ? "system" : "preset" }
+                }
+            case "appearance":
+                if case let v = word("value"), ["preset", "system", "light", "dark"].contains(v) { set { $0.appearance = v } }
             case "showInTray": let v = on("value"); set { $0.tray = v }
             case "autostart": shell.autostart = on("value"); own["settings"] = nil; refresh()   // 바꾸지 못했으면 화면의 스위치도 되돌린다.
             default: break

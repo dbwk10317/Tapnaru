@@ -43,7 +43,7 @@ if (-not [IO.Path]::IsPathFullyQualified($signing) -or -not (Test-Path -LiteralP
     Stop-Build 'Android 서명 설정을 찾을 수 없습니다. .\scripts\signing.ps1을 먼저 실행하세요.'
 }
 if ($Guide -and (-not $python -or -not (Get-Command pdftotext.exe -ErrorAction Ignore) -or -not (Get-Command pdffonts.exe -ErrorAction Ignore))) {
-    Stop-Build '설명서를 만들려면 Python과 Poppler가 필요합니다. spec/Verification.md를 확인하세요.'
+    Stop-Build '설명서를 만들려면 Python과 Poppler가 필요합니다. docs/Verification.md를 확인하세요.'
 }
 if (-not (Test-Path (Join-Path $project 'ui\node_modules'))) {
     $npm = Join-Path (Split-Path $node) 'npm.cmd'
@@ -99,7 +99,7 @@ foreach ($one in @('Tapnaru', (Join-Path $project 'LICENSE')), @('[1] Pretendard
 # ── 맥 묶음: 만들고 시험하는 데 필요한 것만 담는다.
 if ($MacSource) {
 $mac = Join-Path $stage "$name-Mac"
-foreach ($part in 'macos\Package.swift', 'macos\build.sh', 'macos\Resources', 'macos\Sources', 'macos\Tests\Trial', 'contract', 'addons', 'ui\dist\host') {
+foreach ($part in 'macos\Package.swift', 'macos\build.sh', 'macos\Resources', 'macos\Sources', 'macos\Tests\Trial', 'macos\Tests\NativeProbe', 'contract', 'addons', 'ui\dist\host') {
     $to = Join-Path $mac $part; $null = New-Item -ItemType Directory -Force (Split-Path $to); Copy-Item (Join-Path $project $part) $to -Recurse
 }
 Get-ChildItem $mac -Recurse -Force -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
@@ -119,7 +119,7 @@ if (Get-ChildItem $mac -Recurse -Include *.sh, *.swift | Where-Object { [IO.File
 [IO.Compression.ZipFile]::CreateFromDirectory($mac, (Join-Path $stage "$name-Mac.zip"), 'Optimal', $true, [Text.Encoding]::UTF8); Remove-Item $mac -Recurse
 }
 Copy-Item (Join-Path $project 'ui\dist\demo\Tablet.html') (Join-Path $stage 'Demo.html')
-if ($Guide -and -not (Wait-Step (Start-Step '설명서와 그림' '.' $python @('guide/build.py')))) { Stop-Build '설명서를 만들지 못했습니다.' }
+if ($Guide -and -not (Wait-Step (Start-Step '설명서와 그림' '.' $python @('docs/guide/build.py')))) { Stop-Build '설명서를 만들지 못했습니다.' }
 
 # 배포 폴더와 압축 파일은 각각 그 안의 파일만 상대 경로로 기록한다.
 function Write-TapnaruHashes([string] $Root) {
@@ -132,14 +132,14 @@ function Write-TapnaruHashes([string] $Root) {
 
 if ($Guide) {
     $kitRoot = Join-Path $logs $name
-    $null = New-Item -ItemType Directory -Path "$kitRoot\spec", "$kitRoot\addons\blender" -Force
+    $null = New-Item -ItemType Directory -Path "$kitRoot\docs", "$kitRoot\addons\blender" -Force
     foreach ($file in "$name-Windows.exe", "$name-Tablet.apk", 'Demo.html', 'Notices.txt') {
         Copy-Item -LiteralPath (Join-Path $stage $file) -Destination $kitRoot
     }
     Copy-Item -LiteralPath "$project\Guide.html", "$project\Guide.pdf" -Destination $kitRoot
-    Copy-Item -LiteralPath "$project\spec\Keys.md" -Destination "$kitRoot\spec"
-    $decks = [IO.File]::ReadAllText("$project\spec\Decks.md").Replace('[앱 팩](../contract/packs)', '앱 팩')
-    [IO.File]::WriteAllText("$kitRoot\spec\Decks.md", $decks)
+    Copy-Item -LiteralPath "$project\docs\Keys.md" -Destination "$kitRoot\docs"
+    $decks = [IO.File]::ReadAllText("$project\docs\Decks.md").Replace('[앱 팩](../contract/packs)', '앱 팩')
+    [IO.File]::WriteAllText("$kitRoot\docs\Decks.md", $decks)
     Copy-Item -LiteralPath "$project\addons\blender\LICENSE", "$project\addons\blender\blender_manifest.toml" -Destination "$kitRoot\addons\blender"
     Copy-Item -Path "$project\addons\blender\*.py" -Destination "$kitRoot\addons\blender"
     Write-TapnaruHashes $kitRoot

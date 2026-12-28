@@ -71,6 +71,7 @@ class Compose(
     private val own: String? = null,
     /** 하고 있는 연속 동작의 칸과 그 이름 */
     private val busy: Pair<Int, String>? = null,
+    private val lang: String = "ko",
 ) {
     private val focus = host.focus
 
@@ -136,9 +137,9 @@ class Compose(
         }
         if (opens(id) || decks(id)) {
             val ref = id.substringAfter(':'); val app = host.apps.firstOrNull { it.ref == ref }?.name ?: name
-            return Known(if (app == null) GONE else if (opens(id)) Text(app) else Text("$app 덱", "$app Deck"), "app", "tap", APPS, 0, picture(ref))
+            return Known(if (app == null) GONE else if (opens(id)) Text(app) else word("appDeck", "app" to app), "app", "tap", APPS, 0, picture(ref))
         }
-        if (id == ADD) return Known(Text("프로그램 추가", "Add Program"), "add", "tap", APPS, 0)
+        if (id == ADD) return Known(word("newProgram"), "add", "tap", APPS, 0)
         Agents.name(id)?.let { return Known(it, "usage", "tap", AGENTS, 0) }
         return Known(Text(map?.items?.get(id)?.label ?: name ?: "?"), "key", "tap", USER, 1)
     }
@@ -184,7 +185,7 @@ class Compose(
 
     /** 이 동작을 지금 보낼 수 없는 이유. 컴퓨터의 검사와 같은 순서로 본다. */
     fun refusal(id: String, target: Target = target(id)): Reason? {
-        fun no(code: String, vararg more: Pair<String, String>) = Reason(code, mapOf("host" to host.name, "app" to appName.ko) + more)
+        fun no(code: String, vararg more: Pair<String, String>) = Reason(code, mapOf("host" to host.name, "app" to appName.of(lang)) + more)
         if (opens(id) || decks(id)) {
             val app = host.apps.firstOrNull { it.ref == id.substringAfter(':') } ?: return no(if (host.apps.isEmpty()) "observing" else "app_absent")
             if (app.state == "blocked") return no("app_blocked")
@@ -193,7 +194,7 @@ class Compose(
             else if (!app.running && !editing) no("app_closed", "app" to app.name) else null
         }
         if (silent(id)) return null
-        Packs.owner(id)?.let { p -> return distant(p, id, target.args?.on)?.let { no(it, "app" to p.name.ko) } }
+        Packs.owner(id)?.let { p -> return distant(p, id, target.args?.on)?.let { no(it, "app" to p.name.of(lang)) } }
         val never = lasting(id)
         if (editing) return never?.takeIf { it != "update_host" }?.let { no(it) }
         if (away && target.scope != "host") return no("away")
@@ -264,7 +265,7 @@ class Compose(
         val head = (deeds[0] as? Steps.Act)?.takeIf { opens(it.action) }?.let { describe(it.action, cell.steps!![0].name).label } ?: steps[0].label; val more = steps.size - 1
         return Slot(
             cell = n, token = listOf(n, meaning, host.session, if (aloof) "" else "${focus?.modeEpoch}|${focus?.map}", mode, page, state).joinToString("|"), meaning = meaning,
-            actionId = Steps.RUN, label = cell.label?.let { Text(it) } ?: if (more == 0) head else Text("${head.ko} 외 ${more}개", "${head.en} +$more"),
+            actionId = Steps.RUN, label = cell.label?.let { Text(it) } ?: if (more == 0) head else word("moreKeys", "first" to head, "n" to more),
             icon = cell.icon ?: "sequence", tone = 1, picture = null, view = null, legend = Legend.NONE, emphasis = false, lit = null,
             gesture = if (busy == null && deeds.any(Steps::heavy)) "hold" else "tap", hold = null, double = null, state = state, reason = reason, steps = steps, own = own(cell),
         )
@@ -277,7 +278,7 @@ class Compose(
         val d = deeds.firstOrNull { it !is Steps.Wait } as? Steps.Act
         d?.let { refusal(it.action, Steps.target(it)) }?.let { return it }
         // 앞의 창으로 가는 단계가 나중에 있어도 그 창은 지금부터 앞에 있어야 한다.
-        val app = focus?.app; val params = mapOf("host" to host.name, "app" to appName.ko)
+        val app = focus?.app; val params = mapOf("host" to host.name, "app" to appName.of(lang))
         return early(deeds)?.takeIf { it !== d }?.let { if (away) "away" else if (app == null) "no_window" else if (app.state == "blocked") "app_blocked" else null }?.let { Reason(it, params) }
     }
 
@@ -293,9 +294,9 @@ class Compose(
     /** 까닭과 그 앱의 이름. loose면 앞의 단계가 창을 바꾸었으므로 지금 앞에 있는 앱으로 판단하지 않는다. */
     private fun fault(d: Steps.Act, name: String?, need: Steps.Need?, loose: Boolean): Pair<String, String>? {
         val id = d.action
-        if (opens(id)) return refusal(id)?.let { it.code to describe(id, name).label.ko }
-        Packs.owner(id)?.let { p -> return lasting(id)?.takeIf { it != "update_host" }?.to(p.name.ko) }
-        if (need?.ok == false) return "step_order" to (Packs.all[id.substringBefore('.')]?.name ?: appName).ko
+        if (opens(id)) return refusal(id)?.let { it.code to describe(id, name).label.of(lang) }
+        Packs.owner(id)?.let { p -> return lasting(id)?.takeIf { it != "update_host" }?.to(p.name.of(lang)) }
+        if (need?.ok == false) return "step_order" to (Packs.all[id.substringBefore('.')]?.name ?: appName).of(lang)
         val app = need?.ref?.takeIf { it != own || loose }?.let { ref -> host.apps.firstOrNull { it.ref == ref } }
         // 여는 앱의 표는 그 앱이 앞에 온 적이 있어야 안다. 모르면 팩에 적힌 것만 본다.
         val item = if (app == null) null else host.mapOf(app.ref)?.items?.get(id)
@@ -303,17 +304,24 @@ class Compose(
             else if (item != null) if (item.via == "none") item.code ?: "unsupported_os" else null
             else if (Packs.absent(id, app?.pack)) "not_in_app"
             else if (Packs.action(id).let { it != null && !it.link && it.host == null } && Packs.chord(id, app?.pack, host.os) == null) "unsupported_os" else null
-        return code?.to(app?.name ?: appName.ko)
+        return code?.to(app?.name ?: appName.of(lang))
     }
     /** 단계의 이름과 모양. 켜고 끄는 동작은 지금 상태와 상관없이 정해 둔 쪽의 모습이다. */
     fun known(d: Steps.Deed, name: String? = null): Known = when (d) {
-        is Steps.Act -> describe(d.action, name, off = d.on == false).let { k -> if (opens(d.action)) Known(Text("${k.label.ko} 열기", "Open ${k.label.en}"), k.icon, k.gesture, k.group, k.tone, k.picture) else k }
-        is Steps.Wait -> { val s = if (d.ms % 1000 == 0L) "${d.ms / 1000}" else "${d.ms / 1000.0}"; if (d.ms % 60_000 == 0L) Known(Text("${d.ms / 60_000}분 기다리기", "Wait ${d.ms / 60_000} min"), "timer", "tap", WAITS, 0) else Known(Text("${s}초 기다리기", "Wait $s s"), "timer", "tap", WAITS, 0) }
-        is Steps.Mic -> if (d.on) Known(Text("마이크 켜기", "Mic On"), "mic", "tap", SOUND, 0) else Known(Text("마이크 끄기", "Mic Off"), "mic-off", "tap", SOUND, 0)
-        is Steps.Mute -> if (d.on) Known(Text("소리 끄기", "Mute"), "sound-off", "tap", SOUND, 0) else Known(Text("소리 켜기", "Unmute"), "volume-up", "tap", SOUND, 0)
-        is Steps.Volume -> Known(Text("음량 ${d.value}", "Volume ${d.value}"), "volume-up", "tap", SOUND, 0)
+        is Steps.Act -> describe(d.action, name, off = d.on == false).let { k -> if (opens(d.action)) Known(word("openNamed", "app" to k.label), k.icon, k.gesture, k.group, k.tone, k.picture) else k }
+        is Steps.Wait -> {
+            val t = when {
+                d.ms % 60_000 == 0L -> word("waitMin", "n" to d.ms / 60_000)
+                d.ms % 1000 == 0L -> word("waitSec", "n" to d.ms / 1000)
+                else -> word("waitSec", "n" to d.ms / 1000.0)
+            }
+            Known(t, "timer", "tap", WAITS, 0)
+        }
+        is Steps.Mic -> if (d.on) Known(word("micOn"), "mic", "tap", SOUND, 0) else Known(word("micOff"), "mic-off", "tap", SOUND, 0)
+        is Steps.Mute -> if (d.on) Known(word("mute"), "sound-off", "tap", SOUND, 0) else Known(word("unmute"), "volume-up", "tap", SOUND, 0)
+        is Steps.Volume -> Known(word("volumeAt", "n" to d.value), "volume-up", "tap", SOUND, 0)
         // 출력을 바꿀 수 없는 컴퓨터에서는 그 장치로 나가는지 확인만 한다.
-        is Steps.Output -> Known(if (host.audio?.switchable != false) Text("소리 출력: ${d.device}", "Sound to ${d.device}") else Text("소리 출력 확인: ${d.device}", "Check Output: ${d.device}"), "desktop-audio", "tap", SOUND, 0)
+        is Steps.Output -> Known(word(if (host.audio?.switchable != false) "outputTo" else "outputCheck", "device" to d.device), "desktop-audio", "tap", SOUND, 0)
     }
 
     /** 연동이 알려 준 지금 모드. 팩이 모르는 상태면 null */
@@ -331,14 +339,14 @@ class Compose(
         const val ADD = "deck.add"
         /** 컴퓨터로 가는 것이 없고 화면이 스스로 창을 여는 칸인가 */
         fun silent(id: String) = id == ADD || Agents.cell(id)
-        private val OTHER = Text("기타", "Other")
-        private val USER = Text("내 단축키", "My Shortcuts")
-        private val APPS = Text("앱 열기", "Open Apps")
-        private val AGENTS = Text("에이전트", "Agents")
-        private val WAITS = Text("기다리기", "Wait")
-        private val SOUND = Text("소리", "Sound")
-        private val SHOW = Text("덱만 보기", "Show Deck Only")
-        private val GONE = Text("없는 앱", "Missing App")
+        private val OTHER = word("otherActions")
+        private val USER = word("myShortcuts")
+        private val APPS = word("appsOpen")
+        private val AGENTS = word("agentGroup")
+        private val WAITS = word("wait")
+        private val SOUND = word("sound")
+        private val SHOW = word("onlyDeck")
+        private val GONE = word("appGone")
         internal val UNSUPPORTED = setOf("unsupported_os", "unsupported_version", "update_host", "host_only", "link_needed", "link_off", "not_in_app", "app_absent", "step_order")
     }
 }

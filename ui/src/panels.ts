@@ -1,7 +1,8 @@
+import { languages, skinChoices } from './presentation.ts';
 import { mixerRow } from './mixer.ts';
 import { matchesApp } from './app-search.ts';
 import type { LibraryApp, Prefs } from '../../contract/deck-ui.ts';
-import { badge, bold, btn, check, chosen, confirmRow, div, field, heading, mark, note, portButton, put, row, segments, span, stack } from './dom.ts';
+import { badge, bold, btn, check, chosen, confirmRow, div, field, heading, mark, note, portButton, preference, put, row, segments, span, stack } from './dom.ts';
 import { icon } from './icons.ts';
 import { silent } from './feedback.ts';
 import { keyed } from './fresh.ts';
@@ -198,9 +199,10 @@ export function settingsView(ctx: Session) {
   const body = stack(s.hosts.length < 2 && div('line pair-shortcut',
     bold(tr('computers')), span('spacer'), btn(tr('pair'), () => send({ t: 'pair.open' }), 'plus')),
     heading(tr('preferences')),
-    options('lang', [['ko', tr('korean')], ['en', tr('english')]]),
-    options('theme', [['auto', tr('auto')], ['light', tr('light')], ['dark', tr('dark')]]),
-    options('skin', (['glass', 'frost', 'solid'] as const).map(id => [id, tr(id)])),
+    preference('lang', languages, p.lang, id => pref('lang', id)),
+    preference('skin', skinChoices(p.lang), p.skin, id => pref('skin', id)),
+    preference('theme', ['preset', 'auto', 'light', 'dark'].map(id => [id, tr(id)]), p.theme, id => pref('theme', id)),
+    div('line settings-actions', check(tr('dock'), p.dock, on => pref('dock', on))),
     options('keyLayout', [['auto', tr('byApp')], ['grid', tr('grid')]]),
     options('railView', [['auto', tr('auto')], ['performance', tr('performance')], ['tools', tr('mixerPanel')]]),
     options('textScale', [1, 1.15, 1.3, 1.5].map(n => [n, Math.round(n * 100) + '%'])),

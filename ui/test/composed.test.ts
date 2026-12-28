@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildSync } from 'esbuild';
+import { skins } from '../src/presentation.ts';
 import { initial } from '../src/sim/fixtures.ts';
 import { validIcon } from '../src/dom.ts';
 import { Editor } from '../src/sim/editor.ts';
@@ -24,7 +25,8 @@ test('Chrome에서 밝고 어두운 화면의 잠금·비활성·편집·전환 
     cwd: ui, encoding: 'utf8', input: JSON.stringify({ js: files('.js'), css: files('.css') }), timeout: 240000,
   });
   assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
-  assert.equal(JSON.parse(result.stdout).surfaces, 48);
+  assert.equal(JSON.parse(result.stdout).surfaces, 56 * skins.length);
+  console.log('테마별 글자 대비 최저값', JSON.parse(result.stdout).minima);
 });
 
 test('보조 동작은 이름 대신 고유 ID로 저장되고 기본 이름은 두 언어를 되살린다', () => {
@@ -92,7 +94,7 @@ test('보관함은 자정과 연도를 넘길 때도 어제와 오늘을 구별�
   assert.equal(savedDate(new Date(2026, 0, 1, 14, 20, 15).getTime(), now), '오늘 14:20');
   assert.equal(savedDate(new Date(2025, 11, 31, 23, 59).getTime(), now), '어제');
   assert.match(savedDate(new Date(2025, 11, 3).getTime(), now), /12월 3일/);
-  assert.match(why({ code: 'no_answer' }, true), /했습니다\. 실행됐을/);
+  assert.match(why({ code: 'no_answer' }, true), /했습니다\. 명령이 실행됐을/);
 });
 
 test('만료 시간은 요청별로 독립적으로 줄어든다', () => {

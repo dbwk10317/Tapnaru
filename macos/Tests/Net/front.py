@@ -4,7 +4,14 @@
 
 맥에서는 운영체제가 하는 일이다. 서버와 판단은 Trial --serve가 하고, 여기서는 암호를 푼 바이트를 표준 입력과 출력으로 넘긴다.
 부탁과 답은 windows/Deck.Lab과 같다: 표준 입력의 한 줄이 부탁 하나(JSON), 표준 출력의 한 줄이 답이다. 입력이 닫히면 끝난다."""
-import asyncio, json, os, ssl, struct, subprocess, sys, threading
+import asyncio
+import json
+import os
+import ssl
+import struct
+import subprocess
+import sys
+import threading
 
 
 class Line:

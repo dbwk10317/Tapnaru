@@ -2,7 +2,11 @@ import { HOST_LIMITS, webAddress, type AppLink, type HostBridge, type HostIntent
 import native from '../../../contract/native-text.json' with { type: 'json' };
 import product from '../../../contract/product.json' with { type: 'json' };
 import { isForbidden } from '../../../contract/pack.ts';
-import { literal, words } from '../strings.ts';
+import { darkMode, isSkin, languageOf, textOf } from '../presentation.ts';
+import type { Lang } from '../../../contract/deck-ui.ts';
+import { literal, translated, word, words } from '../strings.ts';
+import { agents } from './usage.ts';
+import { tile } from './tiles.ts';
 import { qr } from './qr.ts';
 import { confirmation, otherDeviceDelay } from './confirmation.ts';
 
@@ -10,7 +14,7 @@ export const scenes = ['overview', 'permissions', 'chosenApps', 'firewall', 'fir
 
 const tablet = 'Galaxy Tab A11+';
 /** 네이티브가 채우는 문구. 제품 이름은 가장 흔한 길이로 둔다. */
-const named = (id: keyof typeof native.text) => ({ ko: native.text[id].ko.replace('{product}', product.name), en: native.text[id].en.replace('{product}', product.name) });
+const named = (id: keyof typeof native.text) => translated(lang => textOf(native.text[id], lang).replace('{product}', product.name));
 const registered = (name: string, role: Tablet['role']): Tablet => ({ id: name, name, role, link: 'up', pairedAt: Date.now() - 86400000, lastSeenAt: Date.now() });
 function integrationScene(scene: string) {
   const blender: AppLink = { id: 'blender', name: 'Blender', state: 'connected', version: '1.0', appVersion: '5.3', steps: null, action: 'remove' };
@@ -38,11 +42,11 @@ function integrationScene(scene: string) {
   }
   return [blender, resolve, obs];
 }
-function shortcuts(scene: string, lang: 'ko' | 'en', mac: boolean): Shortcut[] {
+function shortcuts(scene: string, lang: Lang, mac: boolean): Shortcut[] {
   if (scene === 'linkSetup') return [];
   const ctrl = mac ? '⌘' : 'Ctrl', shift = mac ? '⇧' : 'Shift';
   const samples: [string | null, string, string, string[] | null][] = [
-    [null, words.allApps![lang], 'sampleSpace', [ctrl, shift, '1']],
+    [null, word('allApps', lang), 'sampleSpace', [ctrl, shift, '1']],
     ['0', 'Blender', 'sampleRender', ['F12']],
     ['0', 'Blender', 'sampleSave', [ctrl, shift, 'S']],
     ['0', 'Blender', 'sampleMarker', null],
@@ -54,7 +58,7 @@ function shortcuts(scene: string, lang: 'ko' | 'en', mac: boolean): Shortcut[] {
   const many = scene === 'manyShortcuts';
   return Array.from({ length: many ? 200 : samples.length }, (_, i) => {
     const [ref, app, label, keys] = samples[i % samples.length]!;
-    return { ref, app, id: 'key-' + i, label: words[label]![lang] + (many ? ' ' + (i + 1) : ''),
+    return { ref, app, id: 'key-' + i, label: word(label, lang) + (many ? ' ' + (i + 1) : ''),
       legend: keys ? { kind: 'keys', keys } : null };
   });
 }
@@ -69,13 +73,15 @@ export function initial(id: string, params = new URLSearchParams(location.search
   const code = matched || id === 'compare' || id === 'pair-compare' ? '482913' : null;
   const pairOpen = id === 'qr';
   const missing = id === 'unpaired' || code !== null;
-  const lang = params.get('lang') === 'en' ? 'en' : 'ko';
+  const lang = languageOf(params.get('lang'), 'ko');
   const custom = shortcuts(id, lang, mac);
-  const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const skin = params.get('skin');
+  const dark = theme ? theme === 'dark' : isSkin(skin) ? darkMode(skin, 'preset', false) : matchMedia('(prefers-color-scheme: dark)').matches;
   const chord = { kind: 'keys' as const, keys: id === 'shortcutConflict' ? ['F12'] : mac ? ['⇧', '⌘', 'F'] : ['Ctrl', 'Shift', 'F'] };
   return {
     meta: {
       product: params.get('product') === 'Tapnaru Studio' ? 'Tapnaru Studio' : product.name, version: product.version, os: mac ? 'macos' : 'windows', lang, view, window: overlay ? 'overlay' : 'main', dark,
+      skin: isSkin(skin) ? skin : dark ? 'space' : 'silver', synced: false,
       contrast: (typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches),
       material: params.get('material') === '1', motion: 'full'
     },
@@ -91,23 +97,24 @@ export function initial(id: string, params = new URLSearchParams(location.search
       : id === 'firewallPartly' ? [{ id: 'firewall', state: 'missing', title: named('firewallTitle'), why: named('firewallPartly'), required: false }] : [],
     pairing: { step: id === 'pairFailed' ? 'failed' : pairOpen ? 'open' : code ? 'compare' : 'closed', qr: pairOpen ? qr : null, expiresInMs: pairOpen ? 120000 : code ? 60000 : null, tablet: code ? tablet : null, code, matched, reason: id === 'pairFailed' ? { code: 'pair_expired' } : null },
     tablets: missing ? [] : id === 'oneTablet' ? [registered(tablet, 'control')] : [registered(tablet, 'control'), { ...registered('iPad mini', 'observe'), link: 'down', lastSeenAt: Date.now() - 8200000 }],
-    apps: (id === 'manyApps' ? Array.from({ length: 200 }, (_, i) => words.app![lang] + ' ' + (i + 1))
+    apps: (id === 'manyApps' ? Array.from({ length: 200 }, (_, i) => word('app', lang) + ' ' + (i + 1))
       : ['Blender', 'DaVinci Resolve', 'Chrome', 'Affinity', ...(id === 'apps' ? ['Visual Studio Code', 'Edge'] : [])]).map((name, i) => ({
-      ref: String(i), name, icon: null,
+      ref: String(i), name, icon: id === 'manyApps' ? null : tile(['blender', 'resolve', 'chrome', 'affinity', 'vscode'][i] ?? ''),
       state: i >= 4 && id === 'apps' ? 'available' : i === 3 ? 'excluded' : 'active', running: i < 3, support: i < 2 ? 'linked' : 'keys', customKeys: custom.filter(k => k.ref === String(i)).length
     })),
     links: integrationScene(id), shortcuts: custom,
-    approvals: missing || view === 'apps' && id !== 'approvals' && id !== 'apps' && id !== 'shortcutConflict' ? [] : [{ id: 'a', app: 'Blender', label: words.sampleAction!.ko, legend: chord }, { id: 'b', app: 'Chrome', label: words.sampleFind!.ko, legend: { kind: 'keys', keys: mac ? ['⌘', 'F'] : ['Ctrl', 'F'] } }]
-      .map((a, i) => ({ ...a, label: words[i ? 'sampleFind' : 'sampleAction']![lang], legend: a.legend as typeof chord })),
+    approvals: missing || view === 'apps' && id !== 'approvals' && id !== 'apps' && id !== 'shortcutConflict' ? [] : [{ id: 'a', app: 'Blender', label: word('sampleAction', lang), legend: chord }, { id: 'b', app: 'Chrome', label: word('sampleFind', lang), legend: { kind: 'keys', keys: mac ? ['⌘', 'F'] : ['Ctrl', 'F'] } }]
+      .map((a, i) => ({ ...a, label: word(i ? 'sampleFind' : 'sampleAction', lang), legend: a.legend as typeof chord })),
     recorder: ['recorder', 'captured', 'rejected'].includes(id) ? {
-      app: 'Blender', label: words.sampleFind![lang], state: id === 'recorder' ? 'waiting' : id === 'captured' ? 'captured' : 'rejected',
+      app: 'Blender', label: word('sampleFind', lang), state: id === 'recorder' ? 'waiting' : id === 'captured' ? 'captured' : 'rejected',
       legend: id === 'recorder' ? null : id === 'captured' ? chord : { kind: 'keys', keys: ['Alt', 'Tab'] }, reason: id === 'rejected' ? { code: 'rec_os_combo' } : null, expiresInMs: 45000
     } : null,
     confirm: id === 'confirm' ? { tablet, shared: params.get('shared') !== '0', ...confirmation, key: params.get('key') === 'F13' ? 'F13' : confirmation.key } : null,
+    agents: missing ? [] : agents(params.get('agents')).map(({ id, ageMs, limits }) => ({ id, ageMs, limits })),
     monitor: { metrics: true, nodes: id === 'fullMonitor'
       ? Array.from({ length: HOST_LIMITS.nodes }, (_, n) => ({ name: 'NAS ' + (n + 1), id: 'nas-' + n, kind: 'web', state: 'ok' }))
       : [{ name: 'NAS', id: 'nas', kind: 'folder', state: 'ok' }] },
-    settings: { autostart: true, lang: 'system', ...(!mac && {appearance: 'system' as const}), showInTray: true, workFolder: 'Studio', firewall: id === 'firewall' ? 'blocked' : id === 'firewallPartly' ? 'partly' : 'open' },
+    settings: { autostart: true, lang: 'system', skin: isSkin(skin) ? skin : 'tablet', appearance: isSkin(skin) ? 'preset' : 'system', showInTray: true, workFolder: 'Studio', firewall: id === 'firewall' ? 'blocked' : id === 'firewallPartly' ? 'partly' : 'open' },
     log: [{ id: 'c', kind: 'command', at: Date.now(), text: words.sampleUndo!, result: 'done', reason: null },
     { id: 'd', kind: 'command', at: Date.now() - 6000, text: words.sampleRender!, result: 'failed', reason: { code: 'app_refused', params: { app: 'Blender' } } },
     { id: 'b', kind: 'control', at: Date.now() - 16000, text: words.hostControl!, result: null, reason: null },
@@ -262,7 +269,7 @@ export class HostSimulator implements HostBridge {
         if (s.monitor.nodes.length >= HOST_LIMITS.nodes) return;
         const url = i.kind === 'web' ? webAddress(i.url) : null;
         if (i.kind === 'web' && !url) return;
-        const name = url ? new URL(url).host.slice(0, HOST_LIMITS.name) : words.sampleNode![s.meta.lang] + ' ' + this.seq;
+        const name = url ? new URL(url).host.slice(0, HOST_LIMITS.name) : word('sampleNode', s.meta.lang) + ' ' + this.seq;
         s.monitor.nodes.push({ name, id: String(++this.seq), kind: i.kind, state: 'ok' });
         break;
       }
@@ -270,11 +277,13 @@ export class HostSimulator implements HostBridge {
       case 'node.rename': s.monitor.nodes.find(n => n.id === i.id)!.name = i.name; break;
       case 'setting':
         Object.assign(s.settings, { [i.key]: i.value });
-        if (i.key === 'lang') s.meta.lang = s.settings.lang === 'system' ? (navigator.language.startsWith('ko') ? 'ko' : 'en') : s.settings.lang;
-        if (i.key === 'appearance' && !s.meta.contrast) {
+        if (i.key === 'lang') s.meta.lang = s.settings.lang === 'system' ? languageOf(navigator.language) : s.settings.lang;
+        if (i.key === 'skin') s.settings.appearance = i.value === 'tablet' ? 'system' : 'preset';
+        if (i.key === 'appearance' || i.key === 'skin') {
           const theme = new URLSearchParams(location.search).get('theme');
           const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-          s.meta.dark = i.value === 'system' ? dark : i.value === 'dark';
+          s.meta.skin = isSkin(s.settings.skin) ? s.settings.skin : dark ? 'space' : 'silver';
+          if (!s.meta.contrast) s.meta.dark = darkMode(s.meta.skin, s.settings.appearance ?? 'system', dark);
         }
         break;
       case 'folder.choose': s.settings.workFolder = 'Studio'; break;
@@ -283,7 +292,7 @@ export class HostSimulator implements HostBridge {
       case 'log.export': {
         if (!i.text || i.text.length > HOST_LIMITS.log) return;
         const notice = words.previewDemo!;
-        s.notice = { id: String(++this.seq), tone: 'info', text: { ko: i.name + ' — ' + notice.ko, en: i.name + ' — ' + notice.en } };
+        s.notice = { id: String(++this.seq), tone: 'info', text: translated(lang => i.name + ' — ' + textOf(notice, lang)) };
         break;
       }
       case 'quit': case 'close': this.exit('demoOnly'); return;

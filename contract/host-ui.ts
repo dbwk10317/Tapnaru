@@ -10,7 +10,7 @@
  * 연결 상대와 권한에 관한 판단은 모두 네이티브 쪽이 한다. 화면은 사용자의 뜻만 전한다.
  */
 
-import type { AppRef, Lang, Legend, Reason, Result, Text } from './deck-ui.ts';
+import type { AgentUsage, AppRef, Lang, Skin, Legend, Reason, Result, Text } from './deck-ui.ts';
 
 export interface HostState {
   meta: HostMeta;
@@ -26,6 +26,7 @@ export interface HostState {
   recorder: Recorder | null;
   confirm: Confirm | null;
   monitor: MonitorSettings;
+  agents: Omit<AgentUsage, 'hostId' | 'name'>[]; // 이 컴퓨터가 공유 중인 값. 계정 정보는 없다.
   settings: HostSettings;
   log: HostLogEntry[];             // 최근 50개. 창 제목·입력 내용·경로는 들어 있지 않다.
   notice: { id: string; text: Text; tone: 'info' | 'warn' } | null;
@@ -42,6 +43,8 @@ export interface HostMeta {
   window: 'main' | 'overlay';
   view: HostView;                  // 네이티브가 먼저 보여 달라고 한 화면
   lang: Lang;
+  skin?: Skin;                     // 화면에 반영할 테마
+  synced?: boolean;                // 제어용 태블릿의 테마를 적용 중
   dark: boolean;                   // 창에 실제로 적용한 밝기
   contrast: boolean;               // 고대비 설정
   /** 창 뒤에 운영체제의 반투명 재질이 깔려 있다(Windows의 Mica와 아크릴, macOS의 vibrancy). 참이면 옆 목록과 덮개 창의 바탕을 칠하지 않는다. 고대비에서는 거짓이다. */
@@ -54,7 +57,7 @@ export interface HostStatus {
   /** 지금 태블릿이 이 컴퓨터를 제어하는지. elsewhere: 태블릿은 이어져 있지만 이 컴퓨터를 제어하지 않는다. 다른 컴퓨터를 제어하는지는 알지 못한다. */
   control: 'none' | 'here' | 'manual' | 'elsewhere' | 'paused';
   reason: Reason | null;
-  tablet: { name: string; link: 'up' | 'down' } | null;   // 등록한 태블릿이 없으면 null
+  tablet: { name: string; link: 'up' | 'down'; skin?: Skin; dark?: boolean } | null;   // 등록한 태블릿이 없으면 null
   /** 이전 호스트의 호환 필드 */
   hub?: 'here' | 'away' | 'unknown';
   network: 'ready' | 'offline' | 'blocked';                // blocked: 방화벽이 태블릿의 연결을 막고 있다.
@@ -151,7 +154,8 @@ export interface MonitorSettings {
 export interface HostSettings {
   autostart: boolean;
   lang: Lang | 'system';
-  appearance?: 'system' | 'light' | 'dark';
+  skin?: Skin | 'tablet';
+  appearance?: 'preset' | 'system' | 'light' | 'dark';
   showInTray: boolean;  // Windows에서는 창이 열려 있는 동안의 선택. 창을 닫으면 트레이에 항상 표시한다.
   workFolder: string | null;       // 폴더 이름만. 전체 경로는 화면에 보내지 않는다.
   /** 방화벽이 태블릿을 들여보내는가. partly: 이 컴퓨터가 쓰는 네트워크 가운데 일부에서만 막는다. null이면 확인할 수 없다. */
@@ -215,7 +219,7 @@ export type HostIntent =
   | { t: 'node.add'; kind: 'folder' }              // 네이티브가 폴더 선택 창을 연다
   | { t: 'node.add'; kind: 'web'; url: string }    // webAddress를 지난 주소
   | { t: 'node.rename'; id: string; name: string } | { t: 'node.remove'; id: string }
-  | { t: 'setting'; key: 'autostart' | 'lang' | 'appearance' | 'showInTray'; value: unknown }
+  | { t: 'setting'; key: 'autostart' | 'lang' | 'skin' | 'appearance' | 'showInTray'; value: unknown }
   | { t: 'folder.choose' } | { t: 'folder.clear' }
   /** 화면이 저장할 내용을 먼저 보여 준 뒤에 보낸다. 네이티브는 저장할 곳만 묻고 받은 글을 그대로 쓴다. name은 확장자(.txt)까지 적은 파일 이름 */
   | { t: 'log.export'; name: string; text: string }

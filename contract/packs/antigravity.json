@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "antigravity",
+  "version": "1.0.0",
+  "name": {"ko": "Antigravity", "en": "Antigravity"},
+  "match": {"windows": ["antigravity.exe"], "macos": ["com.google.antigravity"]},
+  "support": "keys",
+  "palette": "violet",
+  "checked": {"windows": "Antigravity App · Command cheat sheet", "macos": "Antigravity App · Command cheat sheet"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "quote": {"label": {"ko": "입력창·인용", "en": "Focus or quote"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+L", "mac": "Cmd+L"},
+    "ask": {"label": {"ko": "선택 영역 질문", "en": "Ask about selection"}, "icon": "comment", "group": "talk", "win": "Ctrl+E", "mac": "Cmd+E"},
+    "models": {"label": {"ko": "모델 선택", "en": "Choose model"}, "icon": "list", "group": "talk", "win": "Ctrl+Slash", "mac": "Cmd+Slash"},
+    "search": {"label": {"ko": "대화 검색", "en": "Search chats"}, "icon": "search-all", "group": "go", "win": "Ctrl+K", "mac": "Cmd+K"},
+    "files": {"label": {"ko": "파일 찾기", "en": "Find file"}, "icon": "file-find", "group": "go", "win": "Ctrl+P", "mac": "Cmd+P"},
+    "commands": {"label": {"ko": "명령 찾기", "en": "Find command"}, "icon": "command", "group": "go", "win": "Ctrl+Shift+P", "mac": "Shift+Cmd+P"},
+    "sidebar": {"label": {"ko": "사이드바", "en": "Sidebar"}, "icon": "sidebar", "group": "tools", "win": "Ctrl+B", "mac": "Cmd+B"},
+    "term": {"label": {"ko": "터미널", "en": "Terminal"}, "icon": "terminal", "group": "tools", "win": "Ctrl+J", "mac": "Cmd+J"},
+    "split": {"label": {"ko": "대화 분할", "en": "Split chat"}, "icon": "split-view", "group": "go", "win": "Ctrl+D", "mac": "Cmd+D"}
+  },
+  "common": {"cut": null, "undo": null, "redo": null, "paste": null, "pastePlain": null, "selectAll": null, "new": null, "open": null, "save": null, "copy": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "navigation", "lead": 1, "cells": ["quote", "ask", "models", "search", "files", "commands", "sidebar", "term", "split", "common.windows", "common.last", "common.emoji"]}
+    ] }
+  ]
+}

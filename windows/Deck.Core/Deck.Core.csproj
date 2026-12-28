@@ -3,6 +3,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../contract/packs.json" LogicalName="packs.json" />
     <EmbeddedResource Include="../../contract/packs/*.json" LogicalName="packs/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../contract/presentation.json" LogicalName="presentation.json" />
     <EmbeddedResource Include="../../contract/keys.json" LogicalName="keys.json" />
     <EmbeddedResource Include="../../contract/reasons.json" LogicalName="reasons.json" />
     <EmbeddedResource Include="../../contract/agents.json" LogicalName="agents.json" />

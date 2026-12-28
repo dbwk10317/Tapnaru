@@ -42,6 +42,7 @@ class Route(private val send: (host: String, message: ToHost) -> Unit) {
     private var epoch = 0
     private var online = true
     private var awake = true
+    private var candidate: String? = null
     private var chooseAt = 0L
     private var coldUntil = 0L
     private var episodeAt = 0L
@@ -62,7 +63,7 @@ class Route(private val send: (host: String, message: ToHost) -> Unit) {
         this.preferred = preferred?.takeIf { it in sides }
         selected = selected?.takeIf { it in sides }
         if (from !in sides) from = null
-        if (selected == null) chooseAt = now + SETTLE
+        candidate = null
         step(now)
     }
 
@@ -74,7 +75,7 @@ class Route(private val send: (host: String, message: ToHost) -> Unit) {
 
     fun restart(now: Long) {
         drop()
-        chooseAt = now + SETTLE
+        candidate = null
         episodeAt = now
         step(now)
     }
@@ -86,6 +87,8 @@ class Route(private val send: (host: String, message: ToHost) -> Unit) {
         if (lease?.host == host) lease = null
         if (highest in 0..Limits.EPOCHS) epoch = maxOf(epoch, highest)
         s.reset(); s.link = true; s.control = control
+        // 연결 뒤의 첫 화면이 오기 전에 다른 쪽을 확정하지 않는다.
+        if (host == preferred && selected == null) candidate = null
         step(now)
     }
 
@@ -176,12 +179,18 @@ class Route(private val send: (host: String, message: ToHost) -> Unit) {
         fun wake(t: Long) { if (t > now) wakeAt = minOf(wakeAt ?: t, t) }
         val ready = sides.values.filter { it.blocked() == null }
         if (selected == null && awake && online) {
+            // 앱을 켠 시각에는 두 컴퓨터 모두 연결 중일 수 있다. 먼저 제어할 수 있게 된
+            // 후보가 생겼을 때부터 기다린다. 이전 권한이 만료될 때까지는 선택도 열어 둔다.
+            val first = ready.firstOrNull()?.id
+            if (first != candidate) { candidate = first; chooseAt = now + SETTLE }
+            val settled = sides.values.all { it.link && (!it.control || it.screen != null) }
+            val deadline = if (settled) chooseAt else maxOf(chooseAt, coldUntil)
             selected = when {
                 sides.size == 1 -> sides.keys.first()
                 ready.any { it.id == preferred } -> preferred
-                ready.isEmpty() -> null
-                ready.size == sides.size || now >= chooseAt -> ready.first().id
-                else -> { wake(chooseAt); null }
+                first == null -> null
+                ready.size == sides.size || now >= deadline -> first
+                else -> { wake(deadline); null }
             }
         }
         val id = selected ?: sides.values.firstOrNull { it.link }?.id ?: sides.keys.firstOrNull()

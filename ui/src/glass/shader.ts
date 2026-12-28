@@ -16,6 +16,8 @@ uniform sampler2D uMap, uRamp;
 uniform highp vec4 uView;   // 화면 픽셀을 지도의 0~1로: 배율, 옮김
 uniform vec4 uTone;         // 어두운 끝, 너비, 굽음, 사다리의 끝
 uniform highp vec4 uFlow;   // 색이 바뀌는 정도, 물결의 너비, 화면 크기의 역수
+uniform vec3 uSky[3];       // 왼쪽 위, 오른쪽 위, 아래에서 유리에 비치는 테마의 색
+uniform float uWash;
 uniform highp vec2 uPast;   // 다 바뀌기 전에 또 바뀌었을 때, 앞서 간 두 물결이 바꾼 정도. 1이면 없다
 
 // 3차 B-스플라인. 지도를 두 배로 늘려도 격자가 비치지 않는다. 선형 표본 네 번으로 열여섯 점을 읽는다.
@@ -49,6 +51,18 @@ vec3 tint(float g, highp vec2 at) {
       under = mix(first, under, wave(uPast.x, way));
     }
     c = mix(under, c, wave(uFlow.x, way));
+  }
+  // 같은 빛이 배경과 굴절된 유리를 함께 통과한다. 움직임이 멈추면 다시 그리지 않는다.
+  if (uWash > .0) {
+    vec2 p = clamp(at * uFlow.zw, 0., 1.);
+    float x = p.x + (p.y - .5) * .24;
+    float bend = p.y + .39 * p.x + .22 * (1. - 4. * (x - .5) * (x - .5));
+    vec3 sky = mix(uSky[0], uSky[1], smoothstep(.02, .88, x));
+    sky = mix(sky, uSky[2], smoothstep(.62, 1.48, bend));
+    float veil = 1. - .52 * smoothstep(.02, .42, abs(bend - .78));
+    // 어두운 유리는 재질의 명암을 지키고 색만 더한다. 불투명하게 덮으면 가장자리가 사라진다.
+    if (uTone.x < .3) sky += (c - .17) * .95;
+    c = mix(c, sky, uWash * veil * (1. - smoothstep(.64, 1.16, g)));
   }
   return c;
 }
@@ -154,12 +168,13 @@ function normal([x, y]: [number, number]) { const l = Math.hypot(x, y); return [
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 interface Program { it: WebGLProgram; at: Uniforms }
-const names = ['uMap', 'uRamp', 'uView', 'uTone', 'uFlow', 'uPast', 'uGlass', 'uPress', 'uMilky', 'uMilk', 'uPill', 'uLive', 'uInk'];
+const names = ['uMap', 'uRamp', 'uView', 'uTone', 'uFlow', 'uPast', 'uSky[0]', 'uWash', 'uGlass', 'uPress', 'uMilky', 'uMilk', 'uPill', 'uLive', 'uInk'];
 
 export interface Scene {
   view: [number, number, number, number];
   /** 색이 바뀐 정도(0~1). 새 물결부터 */
   flow: [number, number, number];
+  sky: Float32Array; wash: number;
   milk: number[]; pill: number[]; live: number[]; ink: number[];
 }
 
@@ -288,6 +303,8 @@ export class Painter {
       gl.useProgram(p.it);
       gl.uniform4f(p.at.uView!, ...scene.view);
       gl.uniform4f(p.at.uFlow!, scene.flow[0], .9, 1 / w, 1 / h);
+      gl.uniform3fv(p.at['uSky[0]']!, scene.sky);
+      gl.uniform1f(p.at.uWash!, scene.wash);
       gl.uniform2f(p.at.uPast!, scene.flow[1], scene.flow[2]);
       if (p === this.wall) { gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     }

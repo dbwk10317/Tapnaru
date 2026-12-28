@@ -20,13 +20,19 @@ export function fresh(part: Element): void {
   since.set(part, performance.now());
   for (const tell of told) tell(part);
 }
-export const whenFresh = (tell: (part: Element) => void) => { told.add(tell); };
-
-/** at에 el에 닿은 손은 지금의 화면을 보고 누른 것일 수 있는가 */
-export function seen(el: Element | null, at: number): boolean {
-  for (; el; el = el.parentElement) if (at - (since.get(el) ?? -Infinity) < GUARD_DEFAULTS.reactMs) return false;
-  return true;
+export function whenFresh(tell: (part: Element) => void, signal?: AbortSignal): void {
+  told.add(tell);
+  signal?.addEventListener('abort', () => told.delete(tell), { once: true });
 }
+
+/** 이 단추나 단추가 있는 판이 움직인 뒤 다시 터치를 받을 수 있는 시각. */
+export function readyAt(el: Element | null): number {
+  let latest = -Infinity;
+  for (; el; el = el.parentElement) latest = Math.max(latest, since.get(el) ?? -Infinity);
+  return latest + GUARD_DEFAULTS.reactMs;
+}
+
+export const seen = (el: Element | null, at: number) => at >= readyAt(el);
 
 const identities = new WeakMap<Element, string>();
 /** 목록의 어느 줄인지 적는다. '더 보기'처럼 줄마다 같은 이름도 어느 줄의 것인지로 가른다. */

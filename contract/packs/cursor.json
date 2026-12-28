@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "cursor",
+  "version": "1.0.0",
+  "name": {"ko": "Cursor", "en": "Cursor"},
+  "match": {"windows": ["cursor.exe"], "macos": ["com.todesktop.230313mzl4w4u92"]},
+  "support": "keys",
+  "palette": "silver",
+  "checked": {"windows": "Cursor · Editor", "macos": "Cursor · Editor"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "inline": {"label": {"ko": "코드 바로 편집", "en": "Inline edit"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+K", "mac": "Cmd+K"},
+    "chat": {"label": {"ko": "AI 대화", "en": "Chat"}, "icon": "chat", "group": "talk", "win": "Ctrl+L", "mac": "Cmd+L"},
+    "commands": {"label": {"ko": "명령 찾기", "en": "Find command"}, "icon": "command", "group": "go", "win": "Ctrl+Shift+P", "mac": "Shift+Cmd+P"},
+    "files": {"label": {"ko": "파일 찾기", "en": "Find file"}, "icon": "file-find", "group": "go", "win": "Ctrl+P", "mac": "Cmd+P"},
+    "sidebar": {"label": {"ko": "사이드바", "en": "Sidebar"}, "icon": "sidebar", "group": "tools", "win": "Ctrl+B", "mac": "Cmd+B"},
+    "all": {"label": {"ko": "전체 검색", "en": "Search files"}, "icon": "search-all", "group": "go", "win": "Ctrl+Shift+F", "mac": "Shift+Cmd+F"},
+    "diff": {"label": {"ko": "소스 제어", "en": "Source control"}, "icon": "source-control", "group": "tools", "win": "Ctrl+Shift+G", "mac": "Ctrl+Shift+G"},
+    "split": {"label": {"ko": "편집기 분할", "en": "Split editor"}, "icon": "split-view", "group": "tools", "win": "Ctrl+Backslash", "mac": "Cmd+Backslash"},
+    "term": {"label": {"ko": "터미널", "en": "Terminal"}, "icon": "terminal", "group": "tools", "win": "Ctrl+Backquote", "mac": "Ctrl+Backquote"}
+  },
+  "common": {"pastePlain": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "navigation", "lead": 1, "cells": ["chat", "inline", "commands", "files", "all", "common.find", "split", "sidebar", "common.undo", "common.save", "diff", "term"]}
+    ] }
+  ]
+}

@@ -15,8 +15,8 @@
   "actions": {
     "bold": {"label": {"ko": "굵게", "en": "Bold"}, "icon": "text", "group": "type", "win": "Ctrl+B"},
     "italic": {"label": {"ko": "기울임", "en": "Italic"}, "icon": "pen", "group": "type", "win": "Ctrl+I"},
-    "smaller": {"label": {"ko": "글자 작게", "en": "Smaller type"}, "icon": "zoom-out", "group": "type", "win": "Ctrl+LBracket", "repeat": true},
-    "larger": {"label": {"ko": "글자 크게", "en": "Larger type"}, "icon": "zoom-in", "group": "type", "win": "Ctrl+RBracket", "repeat": true},
+    "smaller": {"label": {"ko": "글자 크기 줄이기", "en": "Smaller text"}, "icon": "zoom-out", "group": "type", "win": "Ctrl+LBracket", "repeat": true},
+    "larger": {"label": {"ko": "글자 크기 키우기", "en": "Larger text"}, "icon": "zoom-in", "group": "type", "win": "Ctrl+RBracket", "repeat": true},
     "normal": {"label": {"ko": "표준 스타일", "en": "Normal style"}, "icon": "format", "group": "style", "win": "Ctrl+Shift+N"},
     "heading": {"label": {"ko": "제목 1", "en": "Heading 1"}, "icon": "list", "group": "style", "win": "Ctrl+Alt+1"},
     "subheading": {"label": {"ko": "제목 2", "en": "Heading 2"}, "icon": "layer-down", "group": "style", "win": "Ctrl+Alt+2"},

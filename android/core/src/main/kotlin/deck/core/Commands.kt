@@ -6,7 +6,7 @@ class Commands(private val send: (String, ToHost) -> Unit, private val wall: () 
         fun finished(ref: Int, result: String, reason: Reason?)
         fun logged()
     }
-    private class Waiting(val host: String, val ref: Int?, val entry: String?, val at: Long, val after: (result: String, reason: Reason?) -> Unit)
+    private class Waiting(val host: String, val app: String?, val ref: Int?, val entry: String?, val at: Long, val after: (result: String, reason: Reason?) -> Unit)
     private val waiting = LinkedHashMap<Int, Waiting>()
     private var last = 0
     private var entries = 0
@@ -24,7 +24,7 @@ class Commands(private val send: (String, ToHost) -> Unit, private val wall: () 
         val window = focus.takeIf { target.scope != "host" }
         send(permit.host, ToHost.Action(id, permit.epoch, permit.nonce, target.action, window?.epoch, window?.modeEpoch, window?.map, target.args))
         val line = if (quiet) null else entry?.takeIf { rewrite(it, "pending", null) } ?: note(permit.host, app, label, "pending", null)
-        waiting[id] = Waiting(permit.host, ref, line, now, after)
+        waiting[id] = Waiting(permit.host, app, ref, line, now, after)
         return line
     }
 
@@ -36,7 +36,12 @@ class Commands(private val send: (String, ToHost) -> Unit, private val wall: () 
     /** 여러 명령으로 이루어진 누름이 끝났다. 하나하나는 따로 기록했다. */
     fun finish(ref: Int, result: String, reason: Reason?) = events.finished(ref, result, reason)
 
-    fun result(host: String, m: FromHost.ActionResult, reason: Reason?) { if (waiting[m.id]?.host == host) close(m.id, m.state, reason) }
+    fun result(host: String, m: FromHost.ActionResult, reason: Reason?) {
+        val w = waiting[m.id]?.takeIf { it.host == host } ?: return
+        // 답이 도착하기 전에 다른 창이 앞으로 와도 누른 순간의 앱 이름으로 안내한다.
+        val why = if (reason == null || w.app == null) reason else reason.copy(params = reason.params.orEmpty() + ("app" to w.app))
+        close(m.id, m.state, why)
+    }
     /** 연결이 끝났다. 기다리던 명령은 실행됐는지 알 수 없다. */
     fun lost(host: String) = waiting.filterValues { it.host == host }.keys.toList().forEach { close(it, "unknown", Reason("no_answer")) }
     fun tick(now: Long) = waiting.filterValues { now - it.at >= Limits.RESULT }.keys.toList().forEach { close(it, "unknown", Reason("no_answer")) }

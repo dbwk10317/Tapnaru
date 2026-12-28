@@ -14,7 +14,13 @@ Swift와 Microsoft의 C++ 도구, Windows SDK를 쓴다. PATH에 swift와 swiftc
 문서에 없는 선언은 macos/Tests/Types/Extra.swift에 적어 둔다. Windows의 Swift가 알지 못하는 표기가 든 Bridge.swift만 검사하지 못하고, 이름과 자리가 같은 Twin.swift로 바꿔 본다.
 두 운영체제에 다 있는 C 함수는 Windows의 선언으로 풀린다. 맥에서도 형이 같은지 확인한 것(SAME)이 아니면 쓰지 못하게 한다.
 """
-import os, re, shutil, subprocess, sys, time, xml.etree.ElementTree as tree
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as tree
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 

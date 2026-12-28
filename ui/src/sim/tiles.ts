@@ -12,6 +12,10 @@ const tiles: Record<string, [string, string, string]> = {
   blender: ['#fff7e6', '#ffd4a0', '#ff982b'], resolve: ['#fbf8ff', '#cebcff', '#7655d6'],
   finalcut: ['#ffadc7', '#df2d70', '#ffeff4'], chrome: ['#effff5', '#a5ffd5', '#168561'],
   spotify: ['#e5fff0', '#a4f9bb', '#116d3f'],
+  orca: ['#fff', '#88caff', '#14345f'], chatgpt: ['#fff', '#94eddc', '#076655'],
+  claude: ['#fff6eb', '#ffd3b2', '#a3442b'], gemini: ['#fff', '#90e6ff', '#2846ad'],
+  antigravity: ['#fff', '#ccb5ff', '#443783'], cursor: ['#fff', '#a9c3e6', '#192028'],
+  lmstudio: ['#fff', '#d3c4ff', '#55379e'],
   vscode: ['#f4f9ff', '#aae2ff', '#2273d3'],
   files: ['#aaf5ff', '#1d68b7', '#eff9ff'],
   hwp: ['#84e3ff', '#2b6ac9', ''], word: ['#a9baff', '#503cbf', '#fcfbff'], excel: ['#a6e6bd', '#1f8a52', '#fbfffc'], powerpoint: ['#ffc2a6', '#c9502a', '#fffcfb'],
@@ -42,7 +46,28 @@ export function tile(id: string) {
     c.fillStyle = ink;
     c.fill(new Path2D(d), 'evenodd');
   }
-  if (id === 'zoom') {
+  if (id === 'orca') {
+    shape('M-44 4Q-23 -3 -17 -24Q-8 -39 16 -33Q6 -22 14 -8Q-16 -17 -19 6Z', light);
+    shape('M-44 13Q-21 -3 3 8T44 0Q33 28 3 22T-44 24Z', deep);
+  } else if (id === 'chatgpt') {
+    shape('M-39 -15Q-39 -34 -19 -34H17Q37 -34 37 -14V5Q37 23 17 23H-5L-26 39V22Q-39 19 -39 6Z', light);
+    shape('M-24 -13H22V-6H-24Z M-24 1H6V8H-24Z', ground);
+  } else if (id === 'claude') {
+    shape('M-38 -25Q-17 -31 0 -17Q17 -31 38 -25V28Q17 22 0 34Q-17 22 -38 28Z', deep);
+    shape('M-28 -36Q-9 -32 -4 -18V20Q-12 7 -28 5Z M28 -36Q9 -32 4 -18V20Q12 7 28 5Z',light);
+  } else if (id === 'gemini') {
+    shape('M-7 -42Q-3 -10 27 -6Q-3 -1 -7 32Q-12 -1 -43 -6Q-12 -10 -7 -42Z',light);
+    shape('M27 -2Q29 15 44 18Q29 21 27 39Q24 21 9 18Q24 15 27 -2Z',deep);
+  } else if (id === 'antigravity') {
+    shape('M-39 24L0 1L39 24L0 45Z M-24 24L0 37L24 24L0 11Z',deep);
+    shape('M-29 -12L0 -43L29 -12H10V14H-10V-12Z',light);
+  } else if (id === 'cursor') {
+    shape('M-34 -39L37 -5L9 4L-2 32Z',light);
+    shape('M13 10L21 7L38 29L27 38L9 19Z',deep);
+  } else if (id === 'lmstudio') {
+    shape('M-44 19L-10 -37L7 -9L-9 19Z M-41 27H39V34H-41Z',light);
+    shape('M1 19L22 -17L42 19Z',deep);
+  } else if (id === 'zoom') {
     shape('M-41 -22H-3Q9 -22 9 -10V23H-28Q-41 23 -41 10Z', light);
     shape('M16 -9L40 -24V24L16 10Z', deep);
   } else if (id === 'teams') {

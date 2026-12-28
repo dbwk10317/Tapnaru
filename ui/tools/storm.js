@@ -2,7 +2,7 @@
 (() => {
   const EDGE = 13.5;             // finger.ts의 EDGE(12)에 반올림을 더한 것. 이보다 멀리 닿았거나 나갔으면 그 단추를 누른 것이 아니다.
   const REACT = 279;             // guard.ts의 reactMs(280). 이보다 빨리 닿은 손은 바뀐 것을 보고 누른 것일 수 없다.
-  const lab = window.lab = { now: {}, bad: [], acts: [], results: {}, errors: [], kept: null, presses: [], opened: [], tally: {}, orders: {}, due: 0, drags: {} };
+  const lab = window.lab = { now: {}, bad: [], acts: [], results: {}, errors: [], kept: null, presses: [], appRequests: [], tally: {}, orders: {}, due: 0, drags: {} };
   const bad = (why, ...what) => { if (lab.bad.length < 30) lab.bad.push(why + what.map(w => ' ' + (typeof w === 'string' ? w : JSON.stringify(w))).join('').slice(0, 2600)); };
   addEventListener('error', e => { if (e.message) lab.errors.push(e.message); });
   addEventListener('unhandledrejection', e => lab.errors.push(String(e.reason?.stack ?? e.reason)));
@@ -93,11 +93,18 @@
   const digits = t => t.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60);
   /** 판을 여닫기만 하는 것. 적힌 값이 달라져도 하는 일은 같다. */
   const OPENERS = ['[data-opens]', '.drawer-toggle', '.drawer-close', '.metrics', '.job-button', '.output', '.toast .tool'];
-  const REGIONS = '.toast,.notice,.sheet-notice,.scanner,.sheet,.gate,.bottom,.run-dock,.rail,.drawer-head,.keys,.app-header,.top', region = b => b.closest(REGIONS)?.classList[0] ?? '';
+  const dockIds = new WeakMap();
+  let nextDockId = 0;
+  const REGIONS = '.toast,.notice,.sheet-notice,.scanner,.sheet,.gate,.bottom,.run-dock,.app-dock,.rail,.drawer-head,.keys,.app-header,.top', region = b => b.closest(REGIONS)?.classList[0] ?? '';
   const setup = ({ pairing: p }) => JSON.stringify([p.step, p.hostId, p.code, p.reason]);
   /** 단추가 하는 일의 이름. '더 보기'처럼 줄마다 같은 이름은 줄의 이름을 붙이고, 알림과 등록은 몇 번째 것인지도 붙인다. */
   function sense(b) {
     if (b.matches('.cap')) return '칸' + b.dataset.cell + (lab.now.edit?.active ? ' 고치기' : '');
+    // 같은 아이콘이 '현재 앱'으로 바뀌어도 대상은 같다. 동명 앱이나 교체된 단추는 구별한다.
+    if (b.matches('.app-dock button')) {
+      if (!dockIds.has(b)) dockIds.set(b, ++nextDockId);
+      return 'dock ' + dockIds.get(b) + ' ' + b.title;
+    }
     const plain = OPENERS.find(s => b.matches(s)); if (plain) return plain + (b.dataset.opens ?? '');
     if (b.matches('.mic')) return 'mic ' + digits(b.textContent);       // 이름표에는 잠긴 까닭도 붙는다. 잠금이 풀린 것은 새로 나타난 것이 아니다
     const sheet = b.closest('.sheet')?.dataset.page ?? ''; let row = b.closest('.segments')?.parentElement ?? b.parentElement;
@@ -106,7 +113,7 @@
     return [digits(b.getAttribute('aria-label') || b.textContent || b.className), names.length === 1 ? digits(names[0].textContent) : '', sheet, b.closest('.notice,.sheet-notice') ? lab.now.notice?.id : sheet === 'setup' ? setup(lab.now.setup) : ''].join(' · ');
   }
   const look = () => [...document.querySelectorAll('button')].map(b => {
-    const all = b.getBoundingClientRect(), box = b.closest('.tabs,.sheet-body,.viewport,.rail')?.getBoundingClientRect() ?? all;
+    const all = b.getBoundingClientRect(), box = b.closest('.tabs,.sheet-body,.viewport,.rail,.app-dock')?.getBoundingClientRect() ?? all;
     // 흐르는 상자에 반쯤 잘린 것은 남은 자리만 본다.
     const r = { left: Math.max(all.left, box.left), top: Math.max(all.top, box.top), right: Math.min(all.right, box.right), bottom: Math.min(all.bottom, box.bottom) };
     const hit = r.right > r.left && r.bottom > r.top && getComputedStyle(b).visibility === 'visible' && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
@@ -203,7 +210,7 @@
     if (cap) {
       const clear = far(cap, a.x, a.y) === 0 && [-1, 1].every(d => far(cap, a.x + d, a.y + d) === 0) && cap.dataset.phase === 'ready' && a.at > (ready[a.cell] ?? 0) && a.slot?.state === 'ready' && !a.edit;
       a.ready = clear && a.slot.gesture === 'tap' && !others.some(o => o.cap);
-      a.leads = /^agent:/.test(a.slot?.actionId) ? 'agents' : a.slot?.actionId === 'deck.add' ? 'library' : '';
+      a.leads = a.slot?.actionId?.startsWith('agent:') ? 'agents' : a.slot?.actionId === 'deck.add' ? 'library' : '';
       // 길게 누르기는 화면에 닿은 것이 그 손가락뿐일 때만 일한다.
       a.holds = clear && kind === 'touch' && !a.leads && !others.length && (a.slot.gesture === 'hold' || !!a.slot.hold);
     }
@@ -440,7 +447,17 @@
       !s.hosts.some(h => h.id === i.hostId && h.link === 'up' && h.control))) bad('고를 수 없는데 골랐다:', i);
     if (i.t === 'app.open') {
       if (!known.has(i.ref) || i.hostId !== s.route.target || s.route.phase !== 'controlling') bad('제어 중인 컴퓨터의 앱이 아니다:', i);
-      lab.opened.push([i.hostId, i.ref]);
+      lab.appRequests.push([i.hostId, 'host.open', i.ref]);
+    }
+    if (i.t === 'app.focus') {
+      // 독에 보인 실행 중인 창만 전환한다. 앱 실행과 창 전환은 서로 대신할 수 없다.
+      const dock = s.library.dock, app = dock?.apps.find(a => a.ref === i.ref);
+      const button = by && window.event.target.closest?.('.app-dock button');
+      if (!button || !app || button.title !== app.name || button.disabled || !s.prefs.dock || s.edit.active ||
+          s.deck.pending || s.route.phase !== 'controlling' || s.route.target !== i.hostId ||
+          by.route.target !== i.hostId || by.route.epoch !== i.epoch || s.route.epoch !== i.epoch ||
+          dock.hostId !== i.hostId || s.deck.hostId !== i.hostId) bad('누른 독 아이콘과 전환할 창이 다르다:', i);
+      lab.appRequests.push([i.hostId, 'host.focus', i.ref]);
     }
     const a = by || lab.acts.findLast(a => a.button), o = s.audio?.output;
     if (i.t === 'app.add' && !known.has(i.ref)) bad('모르는 앱을 더했다:', i);

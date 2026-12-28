@@ -1,7 +1,7 @@
 import type { Job, Lang, Slot } from '../../../contract/deck-ui.ts';
 import type { Pack, PackAction, PackMode } from '../../../contract/pack.ts';
 import type { Live } from '../../../contract/protocol.ts';
-import { literal } from '../strings.ts';
+import { literal, word } from '../strings.ts';
 
 /** 다른 앱을 쓰는 동안에도 연동으로 실행하는 동작 */
 export const remote = (a: PackAction | undefined) => a?.scope === 'host' && !!a.link;
@@ -10,10 +10,10 @@ export const distant = (p: Pack) => Object.values(p.actions).some(remote);
 export const distantMode = (p: Pack, m: PackMode) => m.pages.some(s => s.cells.some(c => c && remote(p.actions[c.split(/[:|]/)[0]!])));
 
 const MINUTE = 60_000;
-const scenes = { ko: ['대기 화면', '게임', '카메라', '화면 공유', '채팅', '마무리'], en: ['Starting Soon', 'Gameplay', 'Camera', 'Screen Share', 'Chatting', 'Ending'] };
 /** 체험판의 OBS. 이름과 시각은 모두 지어낸 것이다. */
 export function obs(scene: string, lang: Lang): Live {
-  const on = !['obs-closed', 'obs-off'].includes(scene), names = scene === 'obs-one' ? scenes[lang].slice(0, 1) : scene === 'obs-many' ? [...scenes[lang], ...scenes[lang].map(n => n + ' 2')] : scenes[lang];
+  const scenes = Array.from({ length: 6 }, (_, i) => word("obsScene" + (i + 1), lang));
+  const on = !['obs-closed', 'obs-off'].includes(scene), names = scene === 'obs-one' ? scenes.slice(0, 1) : scene === 'obs-many' ? [...scenes, ...scenes.map(n => n + ' 2')] : scenes;
   const live: Live = {
     t: 'live', pack: 'obs', link: scene === 'obs-off' ? 'none' : on ? 'on' : 'lost', code: scene === 'obs-off' ? 'link_off' : on ? null : 'app_closed', items: {},
     list: names.map((name, i) => ({ ref: 's' + (i + 1), name })), now: on ? names.length > 1 ? 's2' : 's1' : null, next: scene === 'obs-studio' ? 's4' : null,

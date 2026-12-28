@@ -25,10 +25,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.core.graphics.toColorInt
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import deck.core.Prefs
+import deck.core.Presentation
 import android.graphics.Insets as Edges
 import deck.core.Insets as Margins
 
@@ -43,11 +45,14 @@ class MainActivity : ComponentActivity(), Face {
     private var page: Page? = null
     private var ground = 0
     private var theme = ""
+    private var look: Prefs? = null
 
     private fun now() = SystemClock.elapsedRealtime()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 등록 번호와 실행 중인 앱 목록을 최근 앱 미리보기에 남기지 않는다.
+        setRecentsScreenshotEnabled(false)
         val root = FrameLayout(this)
         feel = Feel(this, root)
         if (!Page.ready(this)) { setContentView(root); Outdated.show(this, root); return }
@@ -188,17 +193,22 @@ class MainActivity : ComponentActivity(), Face {
     override fun prefs(prefs: Prefs) {
         feel.haptics = prefs.haptics; feel.sound = prefs.clickSound
         rest.after = prefs.dimAfterMin * 60_000L; settle()
-        if (prefs.theme == theme) return
-        theme = prefs.theme
+        if (look?.skin != prefs.skin || theme != prefs.appearance) { look = prefs; paintGround() }
+        if (prefs.appearance == theme) return
+        theme = prefs.appearance
         // 안드로이드가 기억해 두고 다음에 켤 때 시작 화면부터 따른다. AUTO는 이 앱만의 선택을 거두고 기기를 따른다는 뜻이다.
         getSystemService(UiModeManager::class.java).setApplicationNightMode(when (theme) { "light" -> UiModeManager.MODE_NIGHT_NO; "dark" -> UiModeManager.MODE_NIGHT_YES; else -> UiModeManager.MODE_NIGHT_AUTO })
     }
     /** 밝은 화면과 어두운 화면 가운데 지금 것에 맞춘다. */
     private fun light() {
-        ground = getColor(R.color.ground)
+        paintGround()
+        tablet.dark(resources.configuration.isNightModeActive)
+    }
+    private fun paintGround() {
+        ground = look?.let { Presentation.paper(it.skin, it.dark(resources.configuration.isNightModeActive)).toColorInt() }
+            ?: getColor(R.color.ground)
         window.setBackgroundDrawable(ground.toDrawable())
         page?.ground(ground, scanning)
-        tablet.dark(resources.configuration.isNightModeActive)
     }
 
     // ── 카메라 ──

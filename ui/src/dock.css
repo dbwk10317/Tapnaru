@@ -1,0 +1,74 @@
+/* 독은 별도 행을 차지한다. 좁은 화면에서는 키만 세로로 스크롤된다. */
+.deck:has(>.app-dock:not([hidden])){
+  --dock-hit:clamp(48px,6.75dvh,62px);
+  --dock-gap:clamp(10px,1.75dvh,18px);
+  --dock-space:calc(var(--dock-hit) + 10px + var(--dock-gap))
+}
+.deck:has(>.app-dock:not([hidden])) .viewport{margin-bottom:var(--dock-space)}
+.app-dock{
+  grid-area:2/1/3/-1;align-self:end;justify-self:center;position:relative;isolation:isolate;
+  display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;padding:5px 8px;
+  overflow:auto hidden;overscroll-behavior:contain;scrollbar-width:none;scroll-padding:8px;
+  border-radius:calc(var(--dock-hit) * .36 + 5px);
+  background:linear-gradient(132deg,#fff3,#ffffff06 58%,#ffffff15),var(--dock-glass,#ffffffb8);
+  backdrop-filter:blur(22px) saturate(145%);
+  box-shadow:inset 0 1px 1px #ffffff96,inset 0 0 0 1px #ffffff47,0 0 0 .65px #13213a18,0 4px 12px #19233720
+}
+[data-theme=dark] .app-dock{
+  background:linear-gradient(145deg,#ffffff21,#e4e8ff0b 66%,#ffffff16),var(--dock-glass,#31323bad);
+  box-shadow:inset 0 1px 1px #fff4,0 0 0 .65px #fff2,0 5px 12px #0003,inset 0 -2px 6px #ffffff0c
+}
+.app-dock button{
+  position:relative;flex:none;width:var(--dock-hit);height:var(--dock-hit);border-radius:36%;padding:0;
+  background:transparent;scroll-margin-inline:5px
+}
+.app-dock button[aria-current]{
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent)
+}
+.app-dock .badge{width:79%;height:79%;border-radius:23%;filter:drop-shadow(0 2px 2px #10172226);transition:transform var(--rest) var(--curve)}
+.app-dock [aria-current] .badge{transform:translateY(-3px)}
+.app-dock button[aria-current]::after{
+  content:"";position:absolute;left:calc(50% - 6px);bottom:1px;width:12px;height:3px;background:var(--ink);border-radius:2px
+}
+.app-dock button:enabled:is(:active,[data-touch]) .badge{transform:scale(.91);transition:none}
+:root.keyboard .app-dock button:focus{outline-offset:-2px}
+.deck.open .app-dock{visibility:hidden}
+@media (hover:hover){.app-dock button:enabled:hover .badge{transform:translateY(-3px) scale(1.05)}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+  html[data-theme] .app-dock{backdrop-filter:none;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
+}
+@media (forced-colors:active){.app-dock button[aria-current]{outline:2px solid Highlight;outline-offset:-2px}}
+@media (min-width:960px) and (orientation:landscape){
+  .deck:has(.app-dock:not([hidden]),.agent-bar:not([hidden])) .viewport{
+    --key:calc((var(--grid-stage) * var(--u) - var(--dock-space,0px) - var(--usage-space,0px) - 2 * var(--gap)) / 3);
+    --glyph:calc(var(--key) * .33 / var(--scale))
+  }
+  .deck:has(.app-dock:not([hidden]),.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .key-art{
+    margin-top:calc(var(--key) * .395 - var(--glyph) / 2);left:calc(var(--u) / -6)
+  }
+  .deck:has(.app-dock:not([hidden]),.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .cap:nth-child(even) .key-art{left:calc(var(--u) / 6)}
+  .deck:has(.app-dock:not([hidden]),.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .label{margin-top:calc(.07 * var(--key))}
+  .deck:has(>.app-dock:not([hidden])) [data-shape=focus] .cap:nth-child(n+3){--art-top:31}
+  /* 사용량을 더해도 키와 단축키가 한 화면에 들어오도록 같은 줄의 기호 기준선을 함께 옮긴다. */
+  .deck .agent-bar:not([hidden]) + .stage [data-shape=navigation] .cap{--art-top:38}
+  .deck .agent-bar:not([hidden]) + .stage [data-shape=navigation] .cap:nth-child(-n+3){--art-top:46}
+  .deck .agent-bar:not([hidden]) + .stage [data-shape=navigation] .cap:nth-child(n+9){--art-top:46}
+  .deck .agent-bar:not([hidden]) + .stage [data-shape=focus] .cap:nth-child(-n+2){--art-top:48}
+  .deck .agent-bar:not([hidden]) + .stage [data-shape=focus] .cap:nth-child(n+3){--art-top:35;--symbol:calc(50 * var(--u))}
+  .large .deck .agent-bar:not([hidden]) + .stage [data-shape=focus] .cap:nth-child(n+3){--art-top:20;--symbol:calc(46 * var(--u))}
+  .deck .agent-bar:not([hidden]) + .stage [data-shape] .keys .cap .key-face:not([data-view]){
+    gap:calc(6 * var(--u));padding-bottom:3px
+  }
+  .legends .deck .agent-bar:not([hidden]) + .stage [data-shape=focus] .cap:nth-child(n+3){--symbol:calc(42 * var(--u))}
+  .large .deck:has(.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .key-art{
+    --glyph:calc(var(--key) * .21);margin-top:max(30px,calc(var(--key) * .235))
+  }
+  .large .deck:has(.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .label{margin-top:calc(.035 * var(--key));font-size:min(var(--name),22px)}
+  .deck:has(.app-dock:not([hidden]),.agent-bar:not([hidden])) .key-area:not([data-shape]) .keys:not(.roomy) .key-face.long-reason .key-art{
+    --glyph:calc(var(--key) * .29 / var(--scale));margin-top:calc(.32 * var(--key) - var(--glyph) / 2)
+  }
+}
+@media (max-height:550px) and (orientation:landscape){
+  .deck.open .app-dock{display:none}
+}

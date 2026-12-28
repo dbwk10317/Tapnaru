@@ -169,6 +169,8 @@ package struct Gate {
             guard let now = now.audio, now.switchable else { return .no("output_switch_unsupported") }
             return audio(now.choices.contains { $0.ref == a.ref }, "endpoint_changed")
         case "host.output.open": return .run(.host)
+        case "host.focus":
+            return a.ref.flatMap { now.apps[$0] } == "active" ? .run(.host) : .no("not_approved")
         case "host.open":
             let state = a.ref.flatMap { now.apps[$0] }
             return state == "active" || state == "excluded" ? .run(.host) : .no("not_approved")

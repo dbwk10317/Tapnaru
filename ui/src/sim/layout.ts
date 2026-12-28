@@ -21,7 +21,7 @@ export function supports(p: Pack, os: HostView['os']) {
 export function library(id: string, foreground: string): Library {
   return {
     hostId: id, foreground, apps: packs.filter(p => p.id !== 'common' && supports(p, id === 'mac' ? 'macos' : 'windows')).map(p => ({
-      ref: p.id, name: p.name.en, icon: tile(p.id), running: ['blender', 'chrome', foreground].includes(p.id),
+      ref: p.id, name: p.name.en, icon: tile(p.id), running: ['blender', 'chrome', 'spotify', 'resolve', 'vscode', 'orca', foreground].includes(p.id),
       state: p.support === 'template' ? 'available' : p.id === 'obs' ? 'excluded' : 'active', support: p.support,
       linkState: p.support === 'linked' ? ['blender', foreground].includes(p.id) ? 'on' : 'wait' : null, customKeys: p.id === 'obs' ? 3 : 0,
       modes: p.modes.length, savedAt: p.support === 'template' ? null : Date.now() - 60000,
@@ -97,7 +97,7 @@ export function layout(ctx: Context, cause: Deck['cause']): Deck {
   const d: Deck = {
     ...(!ctx.editing && mode.pages[page]?.shape ? { shape: mode.pages[page]!.shape } : {}),
     hostId: host.id, revision, cause, pending: scene === 'pending', pinned: !!pinned, blocked: app?.state === 'blocked',
-    app: scene === 'observing' ? null : { ref: source.id, name: source.name, link: live?.link === 'lost' || scene === 'lost' ? 'lost' : linked ? 'linked' : 'keys', icon: app?.icon ?? null, palette: source.palette },
+    app: scene === 'observing' ? null : { ref: source.id, pack: p.id, name: source.name, link: live?.link === 'lost' || scene === 'lost' ? 'lost' : linked ? 'linked' : 'keys', icon: app?.icon ?? null, palette: source.palette },
     away: pinned && pinned !== library.foreground && !behindLive ? { name: pack(library.foreground!).name.en, canReturn: true } : null,
     home: named ? null : { back: ctx.home ? behind?.name ?? null : null },
     unregistered: app?.state === 'available' ? { appRef: app.ref, name: app.name } : null,
@@ -216,7 +216,7 @@ function distantActions(p: Pack, live: Live): Edit['actions'] {
 /** 에이전트의 사용량을 보이는 칸. 컴퓨터로 보내는 것이 없다. */
 function agentActions(known: readonly string[] = table.agents.map(a => a.id)): Edit['actions'] {
   return table.agents.filter(a => known.includes(a.id)).map(a => ({
-    id: 'agent:' + a.id, label: literal(a.name), icon: 'usage', picture: null, group: { ko: '에이전트', en: 'Agents' }, gesture: 'tap',
+    id: 'agent:' + a.id, label: literal(a.name), icon: 'usage', picture: null, group: words.agentGroup!, gesture: 'tap',
     tone: 0, legend: { kind: 'none' }, state: 'ready', reason: null
   }));
 }

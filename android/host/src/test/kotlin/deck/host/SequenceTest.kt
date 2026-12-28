@@ -30,7 +30,7 @@ class SequenceTest {
 
     @Test fun `계획서의 보기대로 앱을 열고 폴더를 열고 소리를 확인하고 돌아온다`() {
         val w = ready(); w.add("resolve"); w.bare(); w.make(12, resolve, "common.folder", "host.output:Shared Speaker", "common.last", label = "편집 시작")
-        assertEquals(listOf("ready", "tap", "sequence", "편집 시작"), w.slot(12).let { listOf(it.state, it.gesture, it.icon, it.label.ko) }); assertEquals(listOf("DaVinci Resolve 열기", "작업 폴더", "소리 출력 확인: Shared Speaker", "직전 창"), w.slot(12).steps!!.map { it.label.ko })
+        assertEquals(listOf("ready", "tap", "sequence", "편집 시작"), w.slot(12).let { listOf(it.state, it.gesture, it.icon, it.label.ko) }); assertEquals(listOf("DaVinci Resolve 열기", "작업 폴더", "출력 장치 확인 · Shared Speaker", "이전 창"), w.slot(12).steps!!.map { it.label.ko })
         val seen = w.watch(); val home = w.screen.deck.app!!.ref; val ref = w.press(12); w.run(1); assertEquals(12, w.screen.run!!.cell); assertEquals("편집 시작", w.screen.run!!.label.ko)
         assertNotNull(w.wait(3000) { w.screen.deck.app!!.ref != home }); assertNull(w.screen.run!!.cell, "배열이 바뀌면 누른 키가 화면에 없다"); assertEquals("running", w.screen.run!!.state)
         w.over(); assertEquals(listOf("host.open", "common.folder", "common.last"), w.actions()); assertEquals("windows:resolve", w.desk.sim.front!!.ref); assertEquals("done", w.result(ref).result)
@@ -38,12 +38,12 @@ class SequenceTest {
         // 앱이 앞에 와서 자리를 잡은 뒤에야 다음 것을 보낸다.
         for ((a, b) in w.desk.sim.executed.zipWithNext()) assertTrue(b.at - a.at >= Run.SETTLE, "${b.action} ${b.at - a.at}")
         w.run(1500); assertNotNull(w.screen.run); w.run(200); assertNull(w.screen.run); assertNull(w.screen.notice)
-        assertEquals(listOf("편집 시작 · 직전 창", "편집 시작 · 작업 폴더", "편집 시작 · DaVinci Resolve 열기"), w.screen.log.take(3).map { it.label.ko }); assertTrue(w.screen.log.take(3).all { it.result == "done" })
+        assertEquals(listOf("편집 시작 · 이전 창", "편집 시작 · 작업 폴더", "편집 시작 · DaVinci Resolve 열기"), w.screen.log.take(3).map { it.label.ko }); assertTrue(w.screen.log.take(3).all { it.result == "done" })
     }
 
     @Test fun `기다리기 단계는 남은 시간을 보이고 그만큼 쉰다`() {
         val w = ready(); w.make(10, "blender.frame", "wait:2000", "blender.move"); val ref = w.press(10); assertNotNull(w.wait(1000) { w.screen.run!!.step == 1 }); val from = w.now
-        assertTrue(w.screen.run!!.leftMs!! in 1900..2000, "${w.screen.run}"); assertEquals(listOf("선택에 초점", "2초 기다리기", "이동"), w.screen.run!!.steps.map { it.label.ko }); assertEquals("timer", w.screen.run!!.steps[1].icon)
+        assertTrue(w.screen.run!!.leftMs!! in 1900..2000, "${w.screen.run}"); assertEquals(listOf("선택 항목 보기", "2초 기다리기", "이동"), w.screen.run!!.steps.map { it.label.ko }); assertEquals("timer", w.screen.run!!.steps[1].icon)
         w.run(1000); assertEquals(1, w.actions().size); w.screen.clear(); w.ui("ready"); assertTrue(w.screen.run!!.leftMs!! in 900..1000, "화면이 새로 떠도 남은 시간이 맞다")
         w.over(); assertEquals(listOf("blender.frame", "blender.move"), w.actions()); assertTrue(w.desk.sim.executed.last().at - from >= 2000); assertEquals("done", w.result(ref).result); assertNull(w.screen.run!!.leftMs)
         // 기다리는 동안 상태가 바뀌어도 시간은 다시 세지 않는다.
@@ -53,7 +53,7 @@ class SequenceTest {
     @Test fun `켜고 끄는 단계는 정한 쪽으로만 가고 이미 그러면 넘어간다`() {
         val w = ready(); w.desk.change { obs() }; w.run(500); val scene = w.desk.sim.live.list[1].ref
         w.make(10, "obs.scene:$scene", "obs.record=on", "host.mic=off", "host.mute=on", "host.volume:30", label = "시작")
-        assertEquals(listOf("게임", "녹화 시작", "마이크 끄기", "소리 끄기", "음량 30"), w.slot(10).steps!!.map { it.label.ko })
+        assertEquals(listOf("게임", "녹화 시작", "마이크 끄기", "음소거", "음량 30%"), w.slot(10).steps!!.map { it.label.ko })
         fun sent() = w.desk.sim.executed.map { "${it.action} ${it.value}" }.also { w.desk.sim.executed.clear() }
         w.sent(w.press(10).also { w.over() }); assertEquals(listOf("obs.scene true", "obs.record true", "host.mic false", "host.mute true", "host.volume 30"), sent()); assertEquals(scene, w.desk.sim.live.now)
         // 한 번 더 눌러도 거꾸로 되지 않는다. 소리는 이미 그러므로 보낼 것이 없다.
@@ -80,7 +80,7 @@ class SequenceTest {
         val w = ready(); w.make(10, "blender.frame", "wait:3000", "blender.move"); w.make(11, "common.capture", "wait:1000", "common.lock")
         val one = w.press(10); w.run(700); w.refused(w.press(11, w.slot(11).gesture), "run_busy"); assertEquals("running", w.screen.run!!.state)
         // 앞의 창과 상관없는 일은 끼어드는 것이 아니다.
-        w.sent(w.tap("blender.scale").also { w.stopped(one, "run_key", limit = 0) }); assertEquals(listOf("blender.frame", "blender.scale"), w.actions()); assertEquals("‘선택에 초점 외 2개’ 2단계에서 멈췄습니다\n다른 키를 눌렀습니다", w.screen.notice!!.text.ko)
+        w.sent(w.tap("blender.scale").also { w.stopped(one, "run_key", limit = 0) }); assertEquals(listOf("blender.frame", "blender.scale"), w.actions()); assertEquals("‘선택 항목 보기 외 2개’ 2단계에서 멈췄습니다\n다른 키를 눌렀습니다", w.screen.notice!!.text.ko)
         w.run(5000); assertEquals(2, w.actions().size); val two = w.press(10); w.run(300); w.ui("volume", "token" to w.screen.audio.token, "value" to 55, "final" to true); w.run(100); w.ui("capture"); w.over(); w.sent(two); assertEquals(listOf("host.volume", "common.capture", "blender.move"), w.actions().takeLast(3))
         // 컴퓨터에 부탁하는 일은 배열의 키로 눌러도 끼어드는 것이 아니다.
         w.ui("edit.begin"); w.ui("edit.assign", "cell" to 9, "actionId" to "common.next"); w.ui("edit.commit"); w.run(200); assertEquals("common.next", w.slot(9).actionId); val three = w.press(10); w.run(700); w.sent(w.press(9)); assertEquals("running", w.screen.run!!.state); w.over(); w.sent(three); assertEquals(listOf("blender.frame", "common.next", "blender.move"), w.actions().takeLast(3))
@@ -112,7 +112,7 @@ class SequenceTest {
         assertEquals("running" to "run_opening", w.screen.run!!.let { it.state to it.reason?.code }); assertEquals("DaVinci Resolve", w.screen.run!!.reason!!.params!!["app"]); w.run(11_000); assertEquals("running", w.screen.run!!.state, "처음 켜는 앱은 오래 걸린다"); assertEquals(1, w.actions().size)
         w.desk.change { open(app("resolve")) }; w.over(Run.LINK + 4000); w.sent(ref); assertEquals(listOf("host.open", "resolve.marker"), w.actions()); assertEquals("windows:resolve", w.desk.sim.executed.last().app)
         // 이미 켜진 앱은 그만큼 기다리지 않는다.
-        w.desk.change { open(app("blender")) }; w.run(2500); val at = w.now; w.stopped(w.press(10), "run_late", limit = 20_000); assertTrue(w.now - at in 10_000..11_000, "${w.now - at}"); assertEquals("‘DaVinci Resolve 외 1개’ 1단계에서 멈췄습니다\nDaVinci Resolve 창이 앞으로 오지 않았습니다", w.screen.notice!!.text.ko); assertEquals(3, w.actions().size)
+        w.desk.change { open(app("blender")) }; w.run(2500); val at = w.now; w.stopped(w.press(10), "run_late", limit = 20_000); assertTrue(w.now - at in 10_000..11_000, "${w.now - at}"); assertEquals("‘DaVinci Resolve 외 1개’ 1단계에서 멈췄습니다\nDaVinci Resolve 창으로 전환하지 못했습니다", w.screen.notice!!.text.ko); assertEquals(3, w.actions().size)
         // 켜는 동안 다른 창을 보고 있어도 그 창에 치지 않는다.
         w.desk.change { windows.removeIf { it.ref == "windows:resolve" } }; w.run(2000); w.stopped(w.press(10).also { w.run(500); w.desk.change { open(app("chrome")) } }, "run_late", limit = 70_000); assertEquals(4, w.actions().size)
     }
@@ -162,7 +162,7 @@ class SequenceTest {
         val ref = w.press(10); w.over(); assertEquals("sent", w.result(ref).result, "키로 보낸 것은 보냈다고만 한다"); assertEquals(4, w.actions().size); assertEquals("windows:blender", w.desk.sim.front!!.ref)
         // 바뀌어야 할 창이 그대로면 엉뚱한 창에 치지 않고 멈춘다.
         w.make(11, "common.last", "common.copy"); w.desk.change { windows.clear(); val b = open(SimPc.Window("windows:blender", "Blender", "blender", "on", "OBJECT")); windows.removeIf { it !== b } }; w.run(600)
-        val n = w.actions().size; w.stopped(w.press(11), "no_window", "cancelled", 9000); assertEquals(n, w.actions().size); assertEquals(1, w.screen.log.count { it.label.ko == "직전 창 외 1개 · 직전 창" }, "다시 해 본 것은 한 줄로 남는다")
+        val n = w.actions().size; w.stopped(w.press(11), "no_window", "cancelled", 9000); assertEquals(n, w.actions().size); assertEquals(1, w.screen.log.count { it.label.ko == "이전 창 외 1개 · 이전 창" }, "다시 해 본 것은 한 줄로 남는다")
         // 했다고는 하는데 앞의 창이 그대로다. 옮겨 갈 화면이 없었던 것이다.
         w.desk.sim.spied = {}; w.make(12, "common.spaceRight", "common.copy"); val at = w.now; w.stopped(w.press(12), "run_same", limit = 9000); assertTrue(w.now - at in Run.CHANGE..Run.CHANGE + 500, "${w.now - at}"); assertEquals(n + 1, w.actions().size)
         w.run(2000); val next = w.press(12); w.run(700); w.desk.change { open(app("chrome")) }; w.over(); assertEquals("sent", w.result(next).result); assertEquals("common.copy" to "windows:chrome", w.desk.sim.executed.last().let { it.action to it.app })
@@ -223,7 +223,7 @@ class SequenceTest {
         for (bad in listOf("obs.record", "deck:windows:obs64", "agent:claude", "deck.steps", "deck.add", "wait:7", "host.volume:55", "host.mic")) { w.steps(10, bad); assertNull(now(), bad) }
         for (bad in listOf("obs.record=on", "wait:500", "host.mic=on", "deck.steps")) { w.ui("edit.assign", "cell" to 10, "actionId" to bad); assertEquals(was, w.slot(10).actionId, bad) }
         w.steps(10, *Array(10) { "wait:500" }); assertEquals(10, now()!!.size); assertEquals("0.5초 기다리기 외 9개", w.slot(10).label.ko)
-        w.steps(10, "blender.frame"); assertEquals("선택에 초점", w.slot(10).label.ko); w.ui("edit.style", "cell" to 10, "label" to "내 이름", "icon" to "star"); w.steps(10, "blender.frame", "blender.move"); assertEquals(listOf("내 이름", "star"), w.slot(10).let { listOf(it.label.ko, it.icon) }); assertEquals(Slot.Own(Text("내 이름"), "star"), w.slot(10).own)
+        w.steps(10, "blender.frame"); assertEquals("선택 항목 보기", w.slot(10).label.ko); w.ui("edit.style", "cell" to 10, "label" to "내 이름", "icon" to "star"); w.steps(10, "blender.frame", "blender.move"); assertEquals(listOf("내 이름", "star"), w.slot(10).let { listOf(it.label.ko, it.icon) }); assertEquals(Slot.Own(Text("내 이름"), "star"), w.slot(10).own)
         w.ui("edit.gesture", "cell" to 10, "hold" to "repeat", "double" to "blender.move"); assertNull(w.slot(10).hold); assertNull(w.slot(10).double)
         w.ui("edit.undo"); assertEquals(listOf("blender.frame"), now()); w.ui("edit.redo"); assertEquals(2, now()!!.size); w.ui("edit.swap", "a" to 10, "b" to 1); assertNull(now()); assertEquals(2, w.slot(1).steps!!.size); w.ui("edit.swap", "a" to 10, "b" to 1)
         w.steps(10); assertEquals("empty", w.slot(10).state); w.ui("edit.undo"); w.ui("edit.assign", "cell" to 10, "actionId" to "blender.add"); assertNull(w.slot(10).steps); w.ui("edit.commit"); w.run(200); assertEquals("blender.add" to "ready", w.slot(10).let { it.actionId to it.state })

@@ -18,7 +18,7 @@
     return true;
   }
   // 스크롤 영역 밖으로 나간 부분은 다른 영역을 누를 수 없다. 같은 영역의 이웃은 전체 경계로 비교한다.
-  const scrollRoot = e => e.closest('.sheet-body,.gate,.rail,.keys,.tabs,.app-context,.app-header,.viewport,.host-pane,.content');
+  const scrollRoot = e => e.closest('.sheet-body,.gate,.rail,.keys,.app-dock,.tabs,.app-context,.app-header,.viewport,.host-pane,.content');
   function hitBox(e) {
     const r = rect(e);
     let {top,bottom,left,right} = r;
@@ -28,12 +28,17 @@
     }
     return bottom > top && right > left ? { left, right, top, bottom } : null;
   }
+  for (const bar of document.querySelectorAll('.app-dock')) if (inView(bar)) {
+    const r = rect(bar);
+    if (r.left < -.6 || r.right > innerWidth + .6 || r.bottom > innerHeight + .6) issue('독 경계',bar);
+    if (bar.scrollWidth > bar.clientWidth + 1 && !['auto','scroll'].includes(getComputedStyle(bar).overflowX)) issue('독 밀기 차단',bar);
+  }
   const actions = [...document.querySelectorAll('button,select,input,[role="slider"]')].filter(inView);
   for (const [i, e] of actions.entries()) {
     const a = rect(e);
     const minimum = e.closest('main.host,main.overlay') ? 32 : 48;
     if (a.width < minimum - .05 || a.height < minimum - .05) issue(minimum + 'px 미달 ' + a.width + '×' + a.height, e);
-    if ((a.left < -.6 || a.right > innerWidth + .6) && !e.closest('.app-header')) issue('가로 경계', e);
+    if ((a.left < -.6 || a.right > innerWidth + .6) && !e.closest('.app-header') && !e.closest('.app-dock')) issue('가로 경계', e);
     for (const f of actions.slice(i + 1)) {
       if (e.closest('[inert]') || f.closest('[inert]')) continue;
       const same = scrollRoot(e) === scrollRoot(f);

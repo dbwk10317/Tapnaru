@@ -22,8 +22,8 @@
     "input": {"label": {"ko": "동적 입력", "en": "Dynamic input"}, "icon": "text", "group": "draw", "win": "F12"},
     "props": {"label": {"ko": "특성 팔레트", "en": "Properties"}, "icon": "inspector", "group": "tools", "win": "Ctrl+1"},
     "calc": {"label": {"ko": "빠른 계산기", "en": "QuickCalc"}, "icon": "list", "group": "tools", "win": "Ctrl+8"},
-    "cmd": {"label": {"ko": "명령행", "en": "Command line"}, "icon": "terminal", "group": "tools", "win": "Ctrl+9"},
-    "clean": {"label": {"ko": "전체 도면", "en": "Clean screen"}, "icon": "fullscreen", "group": "view", "win": "Ctrl+0"}
+    "cmd": {"label": {"ko": "명령줄", "en": "Command line"}, "icon": "terminal", "group": "tools", "win": "Ctrl+9"},
+    "clean": {"label": {"ko": "화면 정리", "en": "Clean screen"}, "icon": "fullscreen", "group": "view", "win": "Ctrl+0"}
   },
   "common": {"pastePlain": null},
   "modes": [

@@ -2,6 +2,7 @@
 from io import BytesIO
 from functools import lru_cache
 import re
+import json
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -119,6 +120,8 @@ def pixels(info, front, back):
 async def stills(browser):
     """실제 JPEG의 극단 두 색, 9:16·21:9 비율과 긴 이름. 영상 대신 한 장만 써도 읽혀야 한다."""
     demo = (Path(__file__).resolve().parents[1] / 'dist/demo/Tablet.html').as_uri()
+    words = json.loads((Path(__file__).resolve().parents[2] / 'contract/ui-text.json').read_text('utf-8'))
+    names = [words[k]['en'] for k in ('obsScene1', 'obsScene2', 'obsScene3', 'obsScene4', 'obsScene5', 'litCurrent', 'litNext')]
     page = await browser.new_page(viewport={'width': 1280, 'height': 800}, device_scale_factor=1.5)
     low = (22., '')
     try:
@@ -152,7 +155,7 @@ async def stills(browser):
                     issues, _ = pixels(info, front, back)
                     assert not issues, (theme, flat, color, issues)
                     # 이름과 현재·다음 표식만 따로 잰다. 가려져서 표본이 사라져도 실패시킨다.
-                    for label in ('Starting', 'Gameplay', 'Camera', 'Screen', 'Chatting', 'Now', 'Next'):
+                    for label in names:
                         boxes = [b for b in info['boxes'] if label in b[0]]
                         assert boxes, label
                         _, measured = pixels(dict(boxes=boxes, issues=[]), front, back)

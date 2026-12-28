@@ -105,6 +105,14 @@ final class Station: Mac {
     func arrange(_ key: Foreground.Key, _ to: Box, _ done: @escaping (Box?) -> Void) { front.arrange(key, to, done) }
     func minimize(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void) { front.minimize(key, done) }
     func raise(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void) { front.raise(key, done) }
+    func focus(_ program: Program, _ done: @escaping (Bool?) -> Void) {
+        let apps = NSWorkspace.shared.runningApplications.filter { app in
+            guard !app.isTerminated, app.activationPolicy == .regular else { return false }
+            return program.id.isEmpty ? app.bundleURL?.path == program.path : app.bundleIdentifier?.lowercased() == program.id.lowercased()
+        }
+        guard let app = apps.first(where: { $0.isActive }) ?? apps.first else { return done(nil) }
+        front.raise(Foreground.Key(process: app.processIdentifier, window: nil)) { done($0) }
+    }
     func open(_ what: String, _ done: @escaping (Bool?) -> Void) {
         let how = NSWorkspace.OpenConfiguration(); how.activates = true
         // 연 뒤에 앞에 나올 때까지 본다. 아직 켜지는 중이면 그렇다고 한다.

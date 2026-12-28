@@ -37,6 +37,9 @@ public sealed class Host
     private Focus focus = new(0, 0, null, "none", null, 0, 0);
     private Input input = new(false, false, null);
     private AudioReport? audio;
+    // 전용 팩이 생기기 전에 등록한 앱도 해당 사용자가 저장한 별칭과 권한을 그대로 따른다.
+    private string spotifyRef = "windows:spotify";
+    public bool SpotifyEnabled => Saved.Apps.GetValueOrDefault(spotifyRef) == "active";
     /// <summary>공유 스피커가 여기 있어야 하는데 보이지 않기 시작한 시각</summary>
     private long? missingAt;
     internal IReadOnlyList<App> Apps { get; private set; } = [];
@@ -47,6 +50,12 @@ public sealed class Host
     /// <summary>이 컴퓨터가 아는 에이전트의 사용량. 아직 읽지 못했으면 null</summary>
     private IReadOnlyList<Agent>? agents;
     private long agentsAt;
+    internal long UsageRevision { get; private set; }
+    internal IReadOnlyList<Agent>? CurrentAgents()
+    {
+        var more = machine.Now() - agentsAt;
+        return agents?.Select(a => a.After(more)).ToList();
+    }
     /// <summary>떨어져서 조종하는 앱의 팩 → 지금 모습. 연동을 켜지 않았어도 그렇다고 알려 준다.</summary>
     private readonly OrderedDictionary<string, FromHost.Live> lives = new(Packs.Far.Select(p => KeyValuePair.Create(p.Id, new FromHost.Live(p.Id, "none", "link_off", new Dictionary<string, FromHost.Live.Item>(), [], null, null))));
     private readonly Queue<long> accepted = [];
@@ -100,7 +109,7 @@ public sealed class Host
     public void Usage(IReadOnlyList<Agent> agents)
     {
         if (agents.Count == 0 && this.agents is { Count: 0 }) return;
-        this.agents = agents; agentsAt = machine.Now();
+        this.agents = agents; agentsAt = machine.Now(); UsageRevision++;
         foreach (var s in sessions.ToList()) if (s.Ready) s.Send(new FromHost.Info(Agents: agents));
     }
 
@@ -134,7 +143,7 @@ public sealed class Host
         if (!Usb.SpeakerDue || there) missingAt = null; else missingAt ??= now;
         var speaker = there ? "here" : missingAt is not { } at ? "none" : now - at < Limits.Speaker ? "pending" : "absent";
         audio = h.Report with {
-            Spotify = Saved.Apps.GetValueOrDefault("windows:spotify") == "active" && !Paused && screen == "ready" ? h.Report.Spotify : null,
+            Spotify = SpotifyEnabled && !Paused && screen == "ready" ? h.Report.Spotify : null,
             Mixer = !Paused && screen == "ready" ? h.Report.Mixer : null,
             Output = h.Report.Output is { } o ? o with { Shared = id is not null && h.Node == id } : null, Speaker = speaker };
     }
@@ -195,6 +204,8 @@ public sealed class Host
         if (given.Count > 0) { Store(given.Aggregate(Saved, (s, a) => s with { Apps = s.Apps.With(a.Ref, "active"), Names = s.Names.With(a.Ref, a.Name) })); KeysChanged(); }
         var next = seen.Select(a => new App(a.Ref, a.Name, a.Pack, a.Icon, Saved.Apps.GetValueOrDefault(a.Ref) ?? "available", a.Running, a.Link)).ToList();
         if (next.SequenceEqual(Apps)) return false;
+        spotifyRef = next.FirstOrDefault(a => a.Pack == "spotify" && a.Running)?.Ref
+            ?? next.FirstOrDefault(a => a.Pack == "spotify")?.Ref ?? "windows:spotify";
         Apps = next; appsRev++;
         return true;
     }
@@ -215,6 +226,8 @@ public sealed class Host
     }
     private Session? Control() => sessions.FirstOrDefault(s => s.Tablet?.Role == "control");
 
+    internal ToHost.Want? TabletLook => Control()?.Look;
+
     public sealed class Session
     {
         private readonly Host host;
@@ -231,6 +244,7 @@ public sealed class Host
         /// <summary>실행한 명령과 그 결과. 결과가 null이면 앱의 답을 기다리는 중</summary>
         private readonly OrderedDictionary<int, (ToHost.Action Action, FromHost.ActionResult? Result)> done = [];
         private ToHost.Want want = new(false, false);
+        internal ToHost.Want? Look => want.Dark.HasValue && Presentation.HasSkin(want.Skin) ? want : null;
         /// <summary>장면의 모습을 찍는 중이다. 한 번에 한 장만 찍는다.</summary>
         private bool shooting;
 
@@ -354,7 +368,7 @@ public sealed class Host
             foreach (var l in host.lives.Values) Send(l);
             Publish(full: true);
             Apps(); Info();
-            if (host.agents is { } list) { var more = host.machine.Now() - host.agentsAt; Send(new FromHost.Info(Agents: [.. list.Select(a => a.After(more))])); }
+            if (host.CurrentAgents() is { } list) Send(new FromHost.Info(Agents: list));
         }
 
         // ── 상태 알리기 ──
@@ -411,7 +425,11 @@ public sealed class Host
                     foreach (var s in host.sessions.ToList()) if (s != this) s.Publish();
                     Publish(probe: m.Id);
                     break;
-                case ToHost.Want m: if (m.Metrics && !want.Metrics) metricsAt = now - MetricsEvery; want = m; break;
+                case ToHost.Want m:
+                    if (m.Metrics && !want.Metrics) metricsAt = now - MetricsEvery;
+                    // 관찰 전용 태블릿의 테마는 반영하지 않는다. 알 수 없는 테마도 저장하지 않는다.
+                    want = mine && Presentation.HasSkin(m.Skin) && m.Dark.HasValue ? m : new(m.Metrics, m.Activity);
+                    break;
                 case ToHost.IconGet m: Send(new FromHost.Icon(m.Ref, host.machine.Icon(m.Ref))); break;
                 case ToHost.ShotGet m: Shoot(m); break;
                 case ToHost.LeaseRequest m:
@@ -450,10 +468,12 @@ public sealed class Host
             host.Read(None, action: a.Name); host.Publish();
             while (host.accepted.TryPeek(out var at) && now - at >= 1000) host.accepted.Dequeue();
             var verdict = host.gate.Judge(a, Tablet!.Role == "control" ? Lease.Check(a.Epoch, a.Nonce, now) : "observe_only",
-                new Now(host.focus, host.input, host.machine.Held(), host.Saved.Apps, host.audio, host.accepted.Count, host.lives));
+                new Now(host.focus, host.input, host.machine.Held(), host.Saved.Apps, host.audio, host.accepted.Count, host.lives, host.spotifyRef));
             done[a.Id] = (a, null);
             if (done.Count > Limits.Results) done.RemoveAt(0);
-            var app = a.Name.StartsWith("host.", StringComparison.Ordinal) ? null : Packs.Owner(a.Name)?.Name.Ko ?? host.focus.App?.Name; var text = host.Named(a);
+            var app = a.Name is "host.focus" or "host.open" ? host.Apps.FirstOrDefault(x => x.Ref == a.Args?.Ref)?.Name :
+                a.Name.StartsWith("host.", StringComparison.Ordinal) ? null : Packs.Owner(a.Name)?.Name.Ko ?? host.focus.App?.Name;
+            var text = host.Named(a);
             var waiting = true;
             void Finish(Done r)
             {

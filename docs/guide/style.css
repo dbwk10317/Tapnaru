@@ -47,7 +47,7 @@ picture,img { width:100%; height:auto; display:block }
 .pairing li+li { margin-top:1.8em }
 .pairing .twin { margin-top:.83em }
 .pairing .note { max-width:44em }
-.legend { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(6,auto); grid-auto-flow:column;
+.legend { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(7,auto); grid-auto-flow:column;
   gap:.9em 2em; margin:1.8em 0 0; line-height:1.56; font-size:.965em }
 .legend li { margin:0; color:var(--secondary); padding-left:2.22em }
 .legend strong { color:var(--ink); margin-right:.21em }
@@ -101,7 +101,7 @@ picture,img { width:100%; height:auto; display:block }
   .pairing .twin { margin:3.4mm auto 0; gap:4.5mm }
   .pairing .twin+.note { margin-top:3mm }
   .pairing li+li { margin-top:6mm }
-  .legend { font-size:10.9pt; margin-top:11mm; gap:5.5mm 7mm }
+  .legend { font-size:10.9pt; margin-top:7mm; gap:4mm 7mm }
   .map { margin:9mm auto }
 }
 /* 장마다 반복되는 표와 예시 그림 */
@@ -330,7 +330,7 @@ nav a b { font-weight:400; margin-left:auto; color:var(--quiet) }
   #home .s-home { margin:5.2mm 0 }
   #home dl { gap:.8em 1.35em; margin:5mm 0 }
   .example { gap:1.6em; margin:7mm 0; grid-template-columns:minmax(0,1fr) 42% }
-  #layouts .s-catalog { width:82%; margin:0 auto }
+  #layouts .s-catalog { width:68%; margin:0 auto }
   #apps dl { gap:.5em 1.4em; margin:5mm 0 }
   #apps .example { margin:5.6mm 0; grid-template-columns:minmax(0,1fr) 43% }
   #apps h3 { font-size:12.4pt; margin-top:0 }

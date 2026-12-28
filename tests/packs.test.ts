@@ -126,6 +126,17 @@ test('앱이 들어갈 자리는 기본 덱에만 있고 차례대로 이어진�
   }
 });
 
+test('앱의 사용량 행은 등록한 팩과 에이전트만 한 번씩 참조한다', () => {
+  const table = read('agents.json') as { agents: {id: string}[]; decks: Record<string, string[]> };
+  const ids = new Set(table.agents.map(a => a.id));
+  for (const [app, list] of Object.entries(table.decks)) {
+    assert.ok(byId.has(app), app);
+    assert.ok(Array.isArray(list) && list.length > 0 && list.length <= 3, app);
+    assert.equal(new Set(list).size, list.length, app);
+    for (const agent of list) assert.ok(ids.has(agent), app + '/' + agent);
+  }
+});
+
 test('에이전트의 자리는 기본 덱의 첫 쪽에 한 번씩만 있고, 읽을 수 없을 때 올 동작이 있다', () => {
   const { agents, limits } = read('agents.json') as { agents: { id: string; name: string; from: string[] }[]; limits: { from: string; model: string | null }[] };
   assert.deepEqual(agents.map((a) => a.id), ['claude', 'codex', 'gemini']);
@@ -318,5 +329,39 @@ test('이유 문구는 두 언어를 갖추고 짧은 문구가 한 줄에 들�
     assert.ok(r.short.ko.length <= 34 && r.short.en.length <= 56, `${code}: 길다`);
     const vars = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort().join();
     assert.equal(vars(r.short.ko), vars(r.short.en), code);
+  }
+});
+
+test('AI 앱 배열은 전용 창에서 사용하며 전송, 확인, 삭제, 터미널 붙여넣기를 기본 키로 두지 않는다', () => {
+  const names = new Map([['orca', 'orca'], ['chatgpt', 'chatgpt'], ['claude', 'claude'], ['antigravity', 'antigravity'],
+    ['gemini', 'gemini'], ['cursor', 'cursor'], ['lmstudio', 'lm studio']]);
+  for (const [id, file] of names) {
+    const p = byId.get(id)!;
+    assert.deepEqual(p.match.windows, [file + '.exe']);
+    assert.equal(p.match.window, undefined);
+    assert.ok(p.modes.length);
+    for (const a of Object.values(p.actions)) {
+      assert.equal(a.scope ?? 'app', 'app');
+      assert.ok(!a.host && !a.link && !a.repeat && !a.command);
+      for (const key of [a.win, a.mac].filter(Boolean)) {
+        // Gemini의 Mac 창 전환 키만 Option + Space를 쓴다. 텍스트 입력 보호는 그대로 둔다.
+        if (id === 'gemini' && key === a.mac) assert.match(key!, /^Opt\+(Shift\+)?Space$/);
+        else assert.doesNotMatch(key!, /(?:^|\+)(?:Enter|Delete|Backspace|Esc|Space)$/);
+      }
+    }
+    if (['orca', 'antigravity', 'cursor'].includes(id)) {
+      for (const m of p.modes) for (const page of m.pages) for (const action of page.cells)
+        assert.ok(!action?.startsWith('common.paste'));
+    }
+  }
+});
+
+test('Store 실행 도우미는 전체 앱 ID로 한 팩에만 연결한다', () => {
+  const used = new Set<string>();
+  for (const { pack } of packs) for (const id of pack.match.store ?? []) {
+    assert.match(id, /^[A-Za-z0-9.-]+_[a-z0-9]{13}![a-zA-Z0-9.-]+$/);
+    assert.ok(pack.match.windows.length);
+    assert.ok(!used.has(id.toLowerCase()), id);
+    used.add(id.toLowerCase());
   }
 });

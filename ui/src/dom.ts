@@ -61,6 +61,19 @@ export function select(label: string, items: [string, string][], value: string, 
 }
 // 안드로이드의 목록과 키보드 조작은 select에 맡기고 닫힌 칸의 화살표만 맞춘다.
 export const menuField = (menu: HTMLSelectElement) => span('menu-field', menu, icon('down'));
+// 기본 선택 목록을 사용해 터치, 키보드, 화면 읽기 동작을 운영체제에 맡긴다.
+export function preference(key: 'lang' | 'skin' | 'theme', items: [string, string][], value: string, change: (id: string) => void, detail = '') {
+  const label = tr(key), menu = select(label, items, value, change);
+  menu.dataset.pref = key;
+  const control = menuField(menu);
+  if (key === 'skin') {
+    const sample = span('skin-sample');
+    sample.ariaHidden = 'true';
+    control.prepend(sample);
+  }
+  const copy = detail ? div('grow', bold(label), note(detail)) : bold(label);
+  return div('line preference', copy, span('spacer'), control);
+}
 export const editField = (label: string, control: HTMLInputElement | HTMLSelectElement, ...after: Child[]) =>
   div('line edit-field', bold(tr(label)), div('field-value', control instanceof HTMLSelectElement ? menuField(control) : control, ...after));
 export function field(label: string, value: string, max = 32) {
@@ -75,8 +88,8 @@ export function glass<T extends HTMLElement>(node: T, kind: 'key' | 'chip' | 'we
   node.dataset.glass = kind;
   return node;
 }
-export function mark(host?: HostView) {
-  const node = span('mark m' + (host?.mark ?? 0), host ? String(host.mark) : '–');
+export function mark(host?: HostView, shapeOnly = false) {
+  const node = span('mark m' + (host?.mark ?? 0), shapeOnly ? '' : host ? String(host.mark) : '–');
   node.ariaHidden = 'true';           // 옆에 언제나 이름이 있다
   return node;
 }

@@ -22,7 +22,7 @@
   --wash:color-mix(in srgb,var(--hue) 19%,transparent);
   --reflection:linear-gradient(135deg,#ffffffbf,#ffffff2e 24%,#ffffff06 42%,transparent 64%,#ffffff45 90%,#ffffff18);
   --bevel:linear-gradient(126deg,#fff,#ffffff38 30%,#ffffff36 65%,#ffffffcc 87%,#ffffff8c);
-  --glass-base:rgb(252 252 255 / .54);
+  --glass-base:color-mix(in srgb,var(--panel) 59%,transparent);
   --elevation:0 18px 42px #10182e30,0 4px 16px #151e3320;
   --well:rgb(255 255 255 / .35);--hair:#ffffff87;--volume-track:#414f6d48;--mix-track:#53668232;
   background:var(--reflection),radial-gradient(130% 74% at 3% 0%,var(--wash),transparent 82%),
@@ -35,7 +35,7 @@
   --reflection:linear-gradient(134deg,#ffffff1a,#ffffff06 28%,transparent 49%,#ffffff0a 77%,#ffffff1c);
   --bevel:linear-gradient(123deg,#ffffffca,#ffffff26 30%,#ffffff44 64%,#ffffffa2 88%,#ffffff40);
   --wash:color-mix(in srgb,var(--hue) 24%,transparent);
-  --glass-base:rgb(39 49 74 / .37);--hue-ink:color-mix(in srgb,var(--hue) 38%,white);
+  --glass-base:color-mix(in srgb,var(--panel) 43%,transparent);--hue-ink:color-mix(in srgb,var(--hue) 38%,white);
   --elevation:0 18px 50px #01051452,0 5px 12px #080d242e;
   --well:rgb(220 236 255 / .052);--hair:#ffffff35;--volume-track:#10182b64;--mix-track:#06111f70;
   /* 흰색 강조 키가 아래에 와도 장치 이름과 수치가 묻히지 않게 한다. */
@@ -48,8 +48,6 @@
   content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;background:var(--bevel);
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude
 }
-[data-skin=solid] .drawer-panel{background:var(--base);backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line)}
-[data-skin=solid] .drawer-panel::before{display:none}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;padding-left:16px;gap:8px}
 .drawer-head h2{font-size:clamp(21px,var(--name),28px)}
 .drawer-head .drawer-close{margin-left:auto}

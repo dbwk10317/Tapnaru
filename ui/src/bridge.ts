@@ -2,7 +2,7 @@
  * 화면과 네이티브를 잇는 통로. 어디에서 열렸는지 여기서만 구별한다.
  *
  *   안드로이드   window.deckNative   WebViewCompat.addWebMessageListener가 넣는 객체
- *                window.deckFast     그리기를 기다리지 않는 길(Page.kt의 Ear). 앱이 화면을 알게 된 뒤부터 쓴다
+ *                window.deckFast     스크롤에 필요한 터치 경로만 읽는다. 명령은 받지 않는다.
  *   Windows      window.chrome.webview
  *   macOS        window.webkit.messageHandlers.host
  *   개발         ?dev=<포트>          JVM에서 도는 실제 엔진에 웹소켓으로 붙는다
@@ -48,11 +48,9 @@ function devPort(path: string): Port | null {
 export function connectDeck(demo: () => DeckBridge): DeckBridge {
   const native = window.deckNative;
   if (native) {
-    // 앱은 deckNative로 온 첫 말에서 답할 길을 안다. 답이 한 번 왔으면 그 말은 이미 닿은 것이라, 길을 바꾸어도 말의 차례가 뒤집히지 않는다.
-    let out: { postMessage(text: string): void } = native;
     return wrap({
-      post: (text) => out.postMessage(text),
-      listen: (receive) => { native.onmessage = (e) => { out = window.deckFast ?? native; receive(String(e.data)); }; },
+      post: (text) => native.postMessage(text),
+      listen: (receive) => { native.onmessage = (e) => { receive(String(e.data)); }; },
     }) as DeckBridge;
   }
   const dev = devPort('deck');
@@ -84,7 +82,7 @@ declare global {
   const __DEV__: boolean;
   interface Window {
     deckNative?: { postMessage(text: string): void; onmessage: ((e: { data: unknown }) => void) | null };
-    deckFast?: { postMessage(text: string): void; trail?(finger: number, lasted: number, x: number, y: number): string };
+    deckFast?: { trail?(finger: number, lasted: number, x: number, y: number): string };
     chrome?: { webview?: { postMessage(text: string): void; addEventListener(type: 'message', fn: (e: { data: unknown }) => void): void } };
     webkit?: { messageHandlers?: { host?: { postMessage(text: string): void } } };
     hostReceive?: (text: string) => void;

@@ -22,12 +22,19 @@ internal static class App
         Ports = [.. o.GetProperty("ports").EnumerateArray().Select(x => x.GetInt32())];
         using var t = JsonDocument.Parse(Read("native-text.json"));
         foreach (var w in t.RootElement.GetProperty("text").EnumerateObject())
-            Words[w.Name] = new Text(w.Value.GetProperty("ko").GetString()!.Replace("{product}", Name), w.Value.GetProperty("en").GetString()!.Replace("{product}", Name));
+            Words[w.Name] = Text.Read(w.Value).Map(value => value.Replace("{product}", Name));
     }
     public static Stream? Open(string name) => typeof(App).Assembly.GetManifestResourceStream(name);
     public static byte[] Read(string name) { using var s = Open(name) ?? throw new InvalidOperationException("없는 자료: " + name); var b = new byte[s.Length]; s.ReadExactly(b); return b; }
 
     public static Text Say(string id) => Words[id];
     /// <summary>창에 쓰는 말. system이면 Windows의 말을 따른다.</summary>
-    public static string Lang(string choice) => choice != "system" ? choice : (PInvoke.GetUserDefaultUILanguage() & 0x3FF) == 0x12 ? "ko" : "en";
+    public static unsafe string Lang(string choice)
+    {
+        if (Presentation.HasLanguage(choice)) return choice;
+        // InvariantGlobalization 빌드에서도 Windows 표시 언어를 읽는다.
+        char* tag = stackalloc char[85];
+        var length = PInvoke.LCIDToLocaleName(PInvoke.GetUserDefaultUILanguage(), tag, 85, 0);
+        return length > 1 ? Presentation.Language(new string(tag, 0, length - 1)) : "en";
+    }
 }

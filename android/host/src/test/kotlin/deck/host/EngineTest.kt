@@ -12,6 +12,68 @@ class EngineTest {
     private fun world(seed: Int = 1) = World(seed, dir)
     private fun ready(seed: Int = 1) = world(seed).ready()
 
+    @Test fun `독은 다른 보관함과 무관하게 현재 PC의 실행 중인 등록 앱만 제어한다`() {
+        val w = ready()
+        val route = w.screen.route
+        fun focus(ref: String, epoch: Int = route.epoch) = w.ui("app.focus", "hostId" to route.target, "epoch" to epoch, "ref" to "windows:$ref")
+        w.ui("library.host", "hostId" to w.mac.sim.id)
+        w.run(100)
+        assertEquals(w.mac.sim.id, w.screen.library.hostId)
+        val dock = assertNotNull(w.screen.library.dock)
+        assertEquals(route.target, dock.hostId)
+        assertEquals(setOf("windows:chrome", "windows:blender", "windows:explorer"), dock.apps.map { it.ref }.toSet())
+        assertEquals("windows:blender", dock.foreground)
+        assertEquals("blender", w.screen.deck.app?.pack)
+        focus("chrome", route.epoch - 1); focus("notes"); focus("resolve"); w.run(300)
+        assertTrue(w.actions().isEmpty())
+        w.ui("pin", "on" to true); focus("chrome"); focus("chrome"); w.run(800)
+        assertEquals(listOf("host.focus"), w.actions())
+        assertEquals("windows:chrome", w.desk.sim.front?.ref)
+        assertEquals("windows:chrome", w.screen.library.dock?.foreground)
+        assertEquals("windows:chrome", w.screen.deck.app?.ref)
+        w.ui("home", "on" to true); focus("chrome"); w.run(150)
+        assertNull(w.screen.deck.home)
+        assertEquals(1, w.actions().size)
+        w.ui("pref", "key" to "dock", "value" to false); focus("blender"); w.run(300)
+        assertFalse(w.screen.prefs.dock)
+        assertEquals(1, w.actions().size)
+        w.ui("pref", "key" to "dock", "value" to true)
+        w.desk.change { screenState = "locked" }; w.run(1000)
+        assertNull(w.screen.library.dock); focus("blender"); w.run(300)
+        assertEquals(1, w.actions().size)
+    }
+
+    @Test fun `독에 보이던 창이 닫혔어도 다시 실행하지 않는다`() {
+        val w = ready()
+        val route = w.screen.route
+        w.ui("app.focus", "hostId" to route.target, "epoch" to route.epoch, "ref" to "windows:chrome")
+        w.desk.change { installed = installed.map { if (it.ref == "windows:chrome") Seen(it.ref, it.name, it.pack, false) else it } }
+        w.run(1100)
+        assertEquals("windows:blender", w.desk.sim.front?.ref)
+        assertFalse(w.screen.deck.pending)
+        assertTrue(w.desk.sim.windows.none { it.ref == "windows:chrome" })
+        assertEquals("app_closed", w.screen.log.first().reason?.code)
+        assertEquals("Chrome", w.screen.log.first().app)
+        assertEquals("Chrome", w.screen.log.first().reason?.params?.get("app"))
+        assertTrue(w.screen.notice!!.text.ko.contains("Chrome"))
+    }
+
+    @Test fun `독은 응답만 오고 새 창 정보가 늦으면 이전 키를 잠그고 한 번만 전환한다`() {
+        val w = ready()
+        val route = w.screen.route
+        w.bend = { text, up -> if (!up && "\"t\":\"context\"" in text) """{"t":"later"}""" else text }
+        w.ui("app.focus", "hostId" to route.target, "epoch" to route.epoch, "ref" to "windows:chrome")
+        w.run(500)
+        assertEquals("windows:chrome", w.desk.sim.front?.ref)
+        assertTrue(w.screen.deck.pending)
+        w.press(1); w.run(150)
+        assertEquals(listOf("host.focus"), w.actions())
+        w.run(1600)
+        assertFalse(w.screen.deck.pending)
+        assertTrue(w.screen.notice!!.text.en.contains("Chrome"))
+        assertEquals(listOf("host.focus"), w.actions())
+    }
+
     // ── 제어권과 배열 ──
 
     @Test fun `등록부터 첫 명령까지`() {
@@ -180,7 +242,9 @@ class EngineTest {
     @Test fun `사용량은 지금 쓰는 컴퓨터의 값을 보이고 낡았으면 가장 새로운 값을 보인다`() {
         val w = ready(); w.bare(); val old = Agent.STALE + 60_000
         w.usage(w.mac, agent("claude", used = 30, age = 1000)); assertEquals(30, w.used("claude"), "하나만 읽었으면 어디서나 그것을 보인다")
+        assertEquals("host-mac0", w.screen.agents.single().hostId, "다른 컴퓨터의 값을 이 앱의 사용량으로 보이지 않게 출처도 전달한다")
         w.usage(w.desk, agent("claude", used = 45, age = 200_000)); assertEquals(45, w.used("claude"))
+        assertEquals("host-desk", w.screen.agents.single().hostId)
         w.switch(w.mac); assertNotNull(w.wait(5000) { w.screen.route.target == "host-mac0" }); w.run(100); assertEquals(30, w.used("claude"))
         w.usage(w.mac, agent("claude", used = 31, age = old)); assertEquals(45, w.used("claude")); w.usage(w.desk, agent("claude", used = 46, age = old * 2)); assertEquals(31, w.used("claude"), "모두 낡았으면 덜 낡은 것")
         w.usage(w.mac, Agent("claude", null, emptyList())); assertEquals(46, w.used("claude")); assertTrue(w.screen.agents.single().ageMs!! >= old * 2)
@@ -232,7 +296,7 @@ class EngineTest {
 
     @Test fun `사용량 칸은 옮기고 지울 수 있지만 다른 누르기나 이름을 얹을 수는 없다`() {
         val w = ready(); w.bare(); w.usage(w.desk, agent("claude"), agent("codex"), agent("gemini")); w.ui("edit.begin")
-        assertEquals(TRIO, w.top); assertEquals(listOf("Claude", "Codex", "Gemini"), w.screen.edit.actions.filter { it.group.ko == "에이전트" }.map { it.label.ko }); assertTrue(w.screen.edit.actions.filter { it.group.ko == "에이전트" }.all { it.state == "ready" })
+        assertEquals(TRIO, w.top); assertEquals(listOf("Claude", "Codex", "Gemini"), w.screen.edit.actions.filter { it.group.ko == "AI 도구" }.map { it.label.ko }); assertTrue(w.screen.edit.actions.filter { it.group.ko == "AI 도구" }.all { it.state == "ready" })
         w.ui("edit.swap", "a" to 1, "b" to 12); w.ui("edit.assign", "cell" to 2, "actionId" to null); w.ui("edit.assign", "cell" to 9, "actionId" to "agent:nobody"); w.ui("edit.assign", "cell" to 11, "actionId" to null); w.ui("edit.assign", "cell" to 3, "actionId" to "common.copy"); w.ui("edit.assign", "cell" to 10, "actionId" to "agent:gemini")
         w.ui("edit.gesture", "cell" to 12, "hold" to "common.copy", "double" to "common.paste"); w.ui("edit.gesture", "cell" to 3, "hold" to "agent:claude", "double" to "agent:codex"); w.ui("edit.style", "cell" to 12, "label" to "다른 이름", "icon" to "star")
         w.ui("edit.commit"); w.run(300); val d = w.screen.deck.slots
@@ -596,7 +660,7 @@ class EngineTest {
         w.ui("edit.discard"); assertEquals(move, w.screen.slot("blender.move").cell); assertFalse(w.screen.edit.active)
 
         w.ui("edit.begin"); w.ui("edit.swap", "a" to move, "b" to rotate); w.ui("edit.assign", "cell" to 12, "actionId" to "common.copy"); w.ui("edit.style", "cell" to 12, "label" to "베끼기", "icon" to null); w.ui("edit.commit")
-        assertEquals("배열을 저장했습니다", w.screen.notice!!.text.ko); w.run(50)
+        assertEquals("키 배치를 저장했습니다", w.screen.notice!!.text.ko); w.run(50)
         w.relaunch(); assertNotNull(w.wait(4000) { w.screen.deck.hostId == "host-desk" }); w.run(300)
         assertEquals(rotate, w.screen.slot("blender.move").cell); assertEquals("베끼기", w.screen.deck.slots[11].label.ko)
         w.sent(w.press(12)); assertEquals("Ctrl+C", w.desk.sim.executed.last().chord)
@@ -794,13 +858,13 @@ class EngineTest {
         fun record() = w.screen.slot("obs.record")
         assertEquals(listOf("녹화 시작", "record", "tap", null), record().let { listOf(it.label.ko, it.icon, it.gesture, it.lit) })
         val old = record(); w.sent(w.tap("obs.record")); w.run(200); assertEquals("obs.record" to Args(on = true), wires.last())
-        assertEquals(listOf("녹화 중단", "stop", "hold", "on"), record().let { listOf(it.label.ko, it.icon, it.gesture, it.lit) }); assertEquals("ready", w.screen.slot("obs.pause").state)
+        assertEquals(listOf("녹화 중지", "stop", "hold", "on"), record().let { listOf(it.label.ko, it.icon, it.gesture, it.lit) }); assertEquals("ready", w.screen.slot("obs.pause").state)
         // 켜는 줄 알고 누른 것이 끄는 일이 되지 않는다. 끝낼 때는 길게 눌러야 한다.
         w.ui("press", "ref" to 900, "cell" to old.cell, "token" to old.token, "gesture" to "tap"); w.refused(900, "settling"); w.refused(w.tap("obs.record"), "unknown"); assertEquals(true, sim.live.items["record"]?.on)
         w.sent(w.tap("obs.pause")); w.run(200); assertEquals("녹화 재개", w.screen.slot("obs.pause").label.ko); assertEquals("record_paused", w.screen.slot("obs.chapter").reason?.code); w.sent(w.tap("obs.pause")); assertEquals("obs.pause" to Args(on = false), wires.last()); w.run(200)
         w.sent(w.tap("obs.record", "hold")); w.run(200); assertEquals("obs.record" to Args(on = false), wires.last()); assertEquals("녹화 시작", record().label.ko)
-        w.sent(w.tap("obs.stream", "hold")); w.run(200); assertEquals("방송 중단", w.screen.slot("obs.stream").label.ko); assertEquals("hold", w.screen.slot("obs.stream").gesture)
-        w.run(200); assertEquals(setOf("OBS Studio"), w.screen.log.filter { it.result == "done" }.map { it.app }.toSet()); assertTrue(w.screen.log.map { it.label.ko }.containsAll(listOf("게임", "녹화 시작", "녹화 중단", "녹화 일시정지", "녹화 재개", "방송 시작")), "${w.screen.log.map { it.label.ko }}")
+        w.sent(w.tap("obs.stream", "hold")); w.run(200); assertEquals("방송 중지", w.screen.slot("obs.stream").label.ko); assertEquals("hold", w.screen.slot("obs.stream").gesture)
+        w.run(200); assertEquals(setOf("OBS Studio"), w.screen.log.filter { it.result == "done" }.map { it.app }.toSet()); assertTrue(w.screen.log.map { it.label.ko }.containsAll(listOf("게임", "녹화 시작", "녹화 중지", "녹화 일시 정지", "녹화 재개", "방송 시작")), "${w.screen.log.map { it.label.ko }}")
         assertEquals("OBS Studio", w.screen.log.first { it.result == "cancelled" }.app)
     }
 
@@ -1178,11 +1242,11 @@ class EngineTest {
         // 배열을 만든 메모장은 사라지고 이름만 같은 다른 앱이 있다. Chrome은 Edge와 같은 팩을 쓴다.
         w.desk.change { installed = installed.filter { it.ref != "windows:a1b2c3" } + of("d4e5f6", "메모장", null) }; w.run(200); w.ui("app.add", "hostId" to "host-desk", "ref" to "windows:d4e5f6"); w.run(200)
         w.engine.imported(file); w.run(300); assertEquals(listOf("메모장" to "import_app"), w.screen.incoming!!.left.map { it.name.ko to it.reason.code }); w.bring(file)
-        assertEquals("배열 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals("info", w.screen.notice!!.tone)
+        assertEquals("키 배치 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals("info", w.screen.notice!!.tone)
         assertEquals(setOf("host-desk|windows:msedge"), made()); assertEquals(listOf("windows:msedge"), w.desk.host!!.proposals.values.map { it.ref })
         // 지운 앱을 다시 깔면 별칭이 같으므로 그 앱의 배열이 돌아온다.
         w.desk.change { installed = installed + of("a1b2c3", "메모장", null) }; w.run(200); w.engine.imported(file); w.run(200); assertEquals(1, w.screen.incoming!!.same, "Edge의 배열은 이미 같다"); w.bring(file)
-        assertEquals("배열 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals(setOf("host-desk|windows:msedge", "host-desk|windows:a1b2c3"), made())
+        assertEquals("키 배치 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals(setOf("host-desk|windows:msedge", "host-desk|windows:a1b2c3"), made())
     }
 
     @Test fun `배열이 놓일 앱은 별칭이 같거나, 팩과 이름이 함께 같아야 한다`() {
@@ -1206,11 +1270,11 @@ class EngineTest {
         w.ui("export"); val file = w.exported.single(); clear(); w.desk.change { open(app("blender")) }; w.run(400); clear(); assertEquals(listOf(blender, home).map { emptyMap<String, Cell>() }, listOf(blender, home).map(::cells))
         put(file); assertEquals(made, listOf(blender, home).map(::cells)); assertEquals(chrome, w.screen.deck.slots[1].actionId); w.bare(); assertEquals(shown, w.screen.deck.slots.map { it.actionId })
         // 제 컴퓨터로 돌아온 것은 지금 없는 앱의 칸도 그대로 둔다. 다시 깔면 열린다.
-        val cells = mapOf("object/0/2" to Cell(chrome), "object/0/3" to Cell(nowhere, "내 앱", "star"), "object/0/4" to Cell("blender.scale", "크기", hold = nowhere, double = nowhere), "object/0/5" to Cell("blender.scale", hold = chrome, double = "blender.move"))
+        val cells = mapOf("object/0/2" to Cell(chrome), "object/0/3" to Cell(nowhere, "내 앱", "star"), "object/0/4" to Cell("blender.scale", "크기 조절", hold = nowhere, double = nowhere), "object/0/5" to Cell("blender.scale", hold = chrome, double = "blender.move"))
         fun with(from: String?) = Transfer.read(file)!!.let { t -> json.encodeToString(Transfer.serializer(), t.copy(apps = t.apps.filter { it.pack == "blender" }.map { it.copy(from = from, cells = cells) })) }
         put(with(Transfer.mark("host-desk"))); assertEquals(cells, cells(blender))
         // 다른 컴퓨터의 것은 이 컴퓨터에 있는 앱만 연다. 없는 앱의 칸은 비우고 다른 동작으로 채우지 않는다.
-        for (from in listOf(null, Transfer.mark("host-gone"))) { put(with(from)); assertEquals(cells + ("object/0/3" to Cell(null)) + ("object/0/4" to Cell("blender.scale", "크기")), cells(blender)) }
+        for (from in listOf(null, Transfer.mark("host-gone"))) { put(with(from)); assertEquals(cells + ("object/0/3" to Cell(null)) + ("object/0/4" to Cell("blender.scale", "크기 조절")), cells(blender)) }
         w.desk.change { open(app("blender")) }; w.run(400); assertEquals("empty", w.screen.deck.slots[2].state); assertNull(w.screen.deck.slots[3].hold); assertEquals(chrome, w.screen.deck.slots[4].hold?.action)
     }
 
@@ -1258,7 +1322,7 @@ class EngineTest {
         fun put(t: Transfer) = w.bring(json.encodeToString(Transfer.serializer(), t))
         fun swapped() = put(old.copy(apps = old.apps.map { it.copy(from = null, cells = mapOf("object/0/2" to Cell("blender.frame"))) }))
         swapped(); assertEquals(listOf("blender.frame", "blender.frame"), seats.map { cell(it.first) }, "모르는 컴퓨터의 배열은 운영체제가 같은 곳에 모두 놓인다")
-        put(old); assertEquals(seats.map { it.second }, seats.map { cell(it.first) }); assertEquals("배열 2개를 가져왔습니다", w.screen.notice!!.text.ko)
+        put(old); assertEquals(seats.map { it.second }, seats.map { cell(it.first) }); assertEquals("키 배치 2개를 가져왔습니다", w.screen.notice!!.text.ko)
         // 한쪽 컴퓨터의 것만 담긴 파일은 다른 쪽을 건드리지 않는다.
         swapped(); put(old.copy(apps = old.apps.take(1))); assertEquals(listOf("blender.add", "blender.frame"), seats.map { cell(it.first) })
     }
@@ -1394,18 +1458,18 @@ class EngineTest {
 
     @Test fun `설정은 바로 바뀌고 껐다 켜도 남는다`() {
         val w = ready()
-        assertEquals("glass", w.screen.prefs.skin)
-        for (style in listOf("solid", "glass", "frost")) {
+        assertEquals("space", w.screen.prefs.skin)
+        for (style in listOf("aurora", "space", "silver")) {
             w.ui("pref", "key" to "skin", "value" to style)
             assertEquals(style, w.screen.prefs.skin)
         }
         w.ui("pref", "key" to "skin", "value" to "missing")
-        assertEquals("frost", w.screen.prefs.skin)
-        assertEquals("auto", w.screen.prefs.theme); assertFalse(w.screen.prefs.legends)
+        assertEquals("silver", w.screen.prefs.skin)
+        assertEquals("preset", w.screen.prefs.theme); assertFalse(w.screen.prefs.legends)
         w.ui("pref", "key" to "theme", "value" to "dark"); w.ui("pref", "key" to "legends", "value" to true); assertEquals("dark", w.screen.prefs.theme); assertTrue(w.screen.prefs.legends)
         w.ui("pref", "key" to "theme", "value" to "neon"); w.ui("pref", "key" to "legends", "value" to "yes"); w.ui("pref", "key" to "textScale", "value" to 9); w.ui("pref", "key" to "nope", "value" to 1)
         assertEquals("dark", w.screen.prefs.theme); assertTrue(w.screen.prefs.legends); assertEquals(1.0, w.screen.prefs.textScale)
-        w.relaunch(); assertNotNull(w.wait(4000) { w.screen.deck.hostId != null }); assertEquals("frost", w.screen.prefs.skin); assertEquals("dark", w.screen.prefs.theme); assertTrue(w.screen.prefs.legends)
+        w.relaunch(); assertNotNull(w.wait(4000) { w.screen.deck.hostId != null }); assertEquals("silver", w.screen.prefs.skin); assertEquals("dark", w.screen.prefs.theme); assertTrue(w.screen.prefs.legends)
     }
 
     @Test fun `기기는 지금 적용할 설정과 이어진 컴퓨터가 있는지를 안다`() {
@@ -1533,7 +1597,7 @@ class EngineTest {
         val w = world(); w.desk.hub(true, 0); w.boot(); w.pair(w.desk); w.pair(w.mac); w.mac.host!!.role("tablet-0001", "observe"); assertNotNull(w.wait(6000) { w.run(300); w.screen.hosts.all { it.link == "up" } })
         assertFalse(w.screen.hosts.single { it.id == "host-mac0" }.control)
         w.switch(w.mac); w.run(500); assertEquals("host-desk", w.screen.route.target)
-        for (t in listOf("app.add", "app.exclude", "app.block", "app.purge")) { w.ui(t, "hostId" to "host-mac0", "ref" to "macos:chrome"); assertEquals("MacBook에서 이 태블릿을 보기 전용으로 두었습니다", w.screen.notice!!.text.ko, t); w.ui("notice.close", "id" to w.screen.notice!!.id) }
+        for (t in listOf("app.add", "app.exclude", "app.block", "app.purge")) { w.ui(t, "hostId" to "host-mac0", "ref" to "macos:chrome"); assertEquals("MacBook에서 이 태블릿은 보기 전용입니다", w.screen.notice!!.text.ko, t); w.ui("notice.close", "id" to w.screen.notice!!.id) }
         w.run(300); assertFalse("macos:chrome" in w.mac.saved.apps); w.ui("app.add", "hostId" to "host-desk", "ref" to "windows:chrome"); w.run(300); assertEquals("active", w.desk.saved.apps["windows:chrome"])
     }
 
@@ -1591,7 +1655,7 @@ class EngineTest {
 
     @Test fun `엔진이 다시 시작하면 저장하지 않은 편집이 사라졌다고 알린다`() {
         val w = ready(); val e = Engine(object : Identity { override val id = "tablet-0001"; override val publicKey = ByteArray(1); override fun sign(data: ByteArray) = ByteArray(1) }, { _, _, _ -> object : Socket { override fun send(text: String) {}; override fun close() {} } }, w.store, w.device)
-        w.screen.clear(); e.start(again = true); e.intent("""{"t":"ready"}"""); assertEquals("문제가 생겨 다시 시작했습니다", w.screen.notice!!.text.ko)
+        w.screen.clear(); e.start(again = true); e.intent("""{"t":"ready"}"""); assertEquals("오류로 앱을 다시 시작했습니다", w.screen.notice!!.text.ko)
         // 사용자가 닫을 때까지 둔다.
         assertEquals(0, w.screen.notice!!.ttlMs); w.now += 60_000; e.tick(); assertNotNull(w.screen.notice); e.intent("""{"t":"notice.close","id":"${w.screen.notice!!.id}"}"""); assertNull(w.screen.notice)
     }

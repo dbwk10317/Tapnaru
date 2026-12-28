@@ -24,17 +24,17 @@ test('앱의 첫 답을 받기 전에는 앱이 화면을 알게 되는 길로�
   assert.deepEqual(said, ['native {"t":"ready"}', 'native {"t":"ready"}']);
 });
 
-test('첫 답을 받은 순간부터 그리기를 기다리지 않는 길로 말한다', () => {
+test('첫 답 이후에도 명령은 출처가 확인되는 경로로만 보낸다', () => {
   const bridge = connectDeck(never), heard: unknown[] = [];
   bridge.onmessage = (m) => { heard.push(m); bridge.post({ t: 'drawn' }); };
   bridge.post({ t: 'ready' });
   answer({ m: 'state', patch: {} });
   bridge.post({ t: 'ready' });
-  assert.deepEqual(said, ['native {"t":"ready"}', 'fast {"t":"drawn"}', 'fast {"t":"ready"}']);
+  assert.deepEqual(said, ['native {"t":"ready"}', 'native {"t":"drawn"}', 'native {"t":"ready"}']);
   assert.deepEqual(heard, [{ m: 'state', patch: {} }]);
 });
 
-test('빠른 길이 없는 앱에서는 하던 길로 말한다', () => {
+test('스크롤 보정이 없어도 명령의 순서는 같다', () => {
   delete page.deckFast;
   const bridge = connectDeck(never);
   bridge.onmessage = () => {};

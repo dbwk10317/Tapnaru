@@ -37,6 +37,11 @@ package final class Host {
     /// 코딩 에이전트의 사용량과 그것을 받은 때. 아직 모르면 nil
     private var agents: [Agent]?
     private var agentsAt: Int64 = 0
+    private(set) var usageRevision: Int64 = 0
+    func currentAgents() -> [Agent]? {
+        let more = machine.now() - agentsAt
+        return agents?.map { $0.after(more) }
+    }
     /// 떨어져서 조종하는 앱의 팩 → 지금 모습. 연동을 켜지 않았어도 그렇다고 알려 준다.
     private var lives = Packs.far.reduce(into: Ordered<Live>()) { $0[$1.id] = Live(pack: $1.id, link: "none", code: "link_off") }
     private var accepted: [Int64] = []
@@ -78,7 +83,7 @@ package final class Host {
     /// 이 컴퓨터가 아는 코딩 에이전트의 사용량. 읽을 수 없는 컴퓨터는 빈 목록이다.
     package func usage(_ agents: [Agent]) {
         if agents.isEmpty, self.agents?.isEmpty == true { return }
-        self.agents = agents; agentsAt = machine.now()
+        self.agents = agents; agentsAt = machine.now(); usageRevision += 1
         for s in sessions where s.ready { s.send(.agents(agents)) }
     }
 
@@ -173,6 +178,7 @@ package final class Host {
         s.send(.challenge(v: Self.version, host: card.id, nonce: s.nonce))
         return s
     }
+    var tabletLook: (skin: String, dark: Bool)? { control?.look }
     private var control: Session? { sessions.first { $0.tablet?.role == "control" } }
 
     package final class Session {
@@ -189,6 +195,7 @@ package final class Host {
         private var maps: [String: Int] = [:]
         /// 실행한 명령과 그 결과. 결과가 nil이면 앱의 답을 기다리는 중
         private var done: [(action: ToHost.Action, result: ActionResult?)] = []
+        fileprivate var look: (skin: String, dark: Bool)?
         private var want = (metrics: false, activity: false)
         /// 장면의 모습을 찍는 중이다. 한 번에 한 장만 찍는다.
         private var shooting = false
@@ -308,7 +315,7 @@ package final class Host {
             for l in host.lives.values { send(.live(l)) }
             publish(full: true)
             apps(); info()
-            if let list = host.agents { let more = host.machine.now() - host.agentsAt; send(.agents(list.map { $0.after(more) })) }
+            if let list = host.currentAgents() { send(.agents(list)) }
         }
 
         // ── 상태 알리기 ──
@@ -357,7 +364,10 @@ package final class Host {
                 host.read()
                 for s in host.sessions where s !== self { s.publish() }
                 publish(probe: id)
-            case let .want(metrics, activity): if metrics, !want.metrics { metricsAt = now - Host.metricsEvery }; want = (metrics, activity)
+            case let .want(metrics, activity, skin, dark):
+                if metrics, !want.metrics { metricsAt = now - Host.metricsEvery }
+                want = (metrics, activity)
+                if mine, let skin, let dark, Presentation.skins[skin] != nil { look = (skin, dark) } else { look = nil }
             case .iconGet(let ref): send(.icon(ref: ref, png: host.machine.icon(ref)))
             case let .shotGet(pack, ref): shoot(pack, ref)
             case let .leaseRequest(epoch, basis):
@@ -398,7 +408,9 @@ package final class Host {
                                           Now(focus: host.focus, input: host.input, held: host.machine.held(), apps: host.saved.apps, audio: host.audio, recent: host.accepted.count, lives: host.lives))
             done.append((a, nil))
             if done.count > Limits.results { done.removeFirst() }
-            let app = a.name.hasPrefix("host.") ? nil : Packs.owner(a.name)?.name.ko ?? host.focus.app?.name, text = host.named(a)
+            let app = a.name == "host.focus" || a.name == "host.open" ? host.apps.first(where: { $0.ref == a.args?.ref })?.name :
+                a.name.hasPrefix("host.") ? nil : Packs.owner(a.name)?.name.ko ?? host.focus.app?.name
+            let text = host.named(a)
             var waiting = true
             func finish(_ r: Done) {
                 guard waiting else { return }

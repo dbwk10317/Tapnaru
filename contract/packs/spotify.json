@@ -1,9 +1,9 @@
 {
   "format": 1,
   "id": "spotify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": { "ko": "Spotify", "en": "Spotify" },
-  "match": { "windows": ["spotify.exe"], "macos": [] },
+  "match": { "windows": ["spotify.exe"], "macos": [], "store": ["SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"] },
   "support": "keys",
   "always": true,
   "palette": "green",
@@ -15,16 +15,16 @@
   },
   "actions": {
     "home":      { "label": { "ko": "홈", "en": "Home" }, "icon": "grid", "group": "nav", "win": "Alt+Shift+H" },
-    "search":    { "label": { "ko": "빠른 검색", "en": "Quick Search" }, "icon": "find", "group": "nav", "win": "Ctrl+K" },
-    "library":   { "label": { "ko": "내 라이브러리", "en": "Your Library" }, "icon": "folder", "group": "library", "win": "Alt+Shift+0" },
-    "liked":     { "label": { "ko": "좋아요 표시한 곡", "en": "Liked Songs" }, "icon": "heart", "group": "library", "win": "Alt+Shift+S" },
+    "search":    { "label": { "ko": "빠른 검색", "en": "Quick search" }, "icon": "find", "group": "nav", "win": "Ctrl+K" },
+    "library":   { "label": { "ko": "내 라이브러리", "en": "Your library" }, "icon": "folder", "group": "library", "win": "Alt+Shift+0" },
+    "liked":     { "label": { "ko": "좋아요 표시한 곡", "en": "Liked songs" }, "icon": "heart", "group": "library", "win": "Alt+Shift+S" },
     "playlists": { "label": { "ko": "플레이리스트", "en": "Playlists" }, "icon": "list", "group": "library", "win": "Alt+Shift+1" },
     "albums":    { "label": { "ko": "앨범", "en": "Albums" }, "icon": "page-audio", "group": "library", "win": "Alt+Shift+4" },
     "artists":   { "label": { "ko": "아티스트", "en": "Artists" }, "icon": "mic", "group": "library", "win": "Alt+Shift+3" },
     "podcasts":  { "label": { "ko": "팟캐스트", "en": "Podcasts" }, "icon": "broadcast", "group": "library", "win": "Alt+Shift+2" },
     "back":      { "label": { "ko": "뒤로", "en": "Back" }, "icon": "back", "group": "nav", "win": "Alt+Left" },
     "forward":   { "label": { "ko": "앞으로", "en": "Forward" }, "icon": "forward", "group": "nav", "win": "Alt+Right" },
-    "playing":   { "label": { "ko": "현재 재생곡", "en": "Now Playing" }, "icon": "now-playing", "group": "now", "win": "Alt+Shift+J" },
+    "playing":   { "label": { "ko": "현재 재생곡", "en": "Now playing" }, "icon": "now-playing", "group": "now", "win": "Alt+Shift+J" },
     "queue":     { "label": { "ko": "재생 대기열", "en": "Queue" }, "icon": "sequence", "group": "now", "win": "Alt+Shift+Q" }
   },
   "common": {

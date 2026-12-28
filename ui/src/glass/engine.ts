@@ -73,12 +73,13 @@ export class Engine {
   private shone = 0;
   private scale = 1;
   private theme: Theme = 'dark';
+  private skin?: string;
   private palette: Palette | null = null;
   /** 앱의 색들. 맨 뒤가 가장 새것이다. 앞의 것은 새 색의 물결이 아직 다 덮지 못한 색이고, flow는 앞의 색을 덮은 정도다. */
   private tints: { palette: Palette; ramp: Float32Array; flow: Spring }[] = [];
   private x = new Spring(0);
   private y = new Spring(0);
-  private scene: Scene = { view: [0, 0, 0, 0], flow: [1, 1, 1], milk: [], pill: [], live: [], ink: [] };
+  private scene: Scene = { view: [0, 0, 0, 0], flow: [1, 1, 1], sky: new Float32Array(9), wash: 0, milk: [], pill: [], live: [], ink: [] };
   private paint = colours();
   private hands = new Map<number, { x: number; y: number; body: Body | undefined }>();
   private feeling = new Map<Body, number>();
@@ -307,11 +308,15 @@ export class Engine {
       const { dataset } = this.root;
       // 첫 상태를 받기 전의 CSS도 밝은 화면이다. 어두운 화면으로 시작할 때 강조색을 꼭 다시 읽는다.
       const theme: Theme = dataset.theme === 'dark' ? 'dark' : 'light', palette = (dataset.palette ?? 'silver') as Palette;
-      const first = !this.palette, themed = first || theme !== this.theme;
+      const first = !this.palette, themed = first || theme !== this.theme || dataset.skin !== this.skin;
       if (themed || palette !== this.palette) {
         if (themed) this.tints = [];
-        this.theme = theme; this.palette = palette;
+        this.theme = theme; this.palette = palette; this.skin = dataset.skin;
         const token = (name: string) => this.paint(this.rootCss.getPropertyValue(name) || '#888');
+        if (themed) {
+          this.scene.wash = Number(this.rootCss.getPropertyValue('--wash-strength')) || 0;
+          if (this.scene.wash) this.scene.sky.set(['--sky-left', '--sky-right', '--sky-low'].flatMap(token));
+        }
         // 우윳빛 위로 차오르는 색은 그 위에 놓인 기호와 반대쪽이라야 보인다. 밝은 화면의 우윳빛은 이미 앱의 색이다.
         const ink = token(theme === 'light' ? '--ink' : '--accent-ink');
         Object.assign(this.scene, { milk: token('--milk-fill'), pill: token('--pill-fill'), live: token('--live-fill'), ink });

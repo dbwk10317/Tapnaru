@@ -2,6 +2,6 @@
 <!-- 화면(ui/)이 뜨지 못할 때만 쓴다. app_name은 contract/product.json에서 온다. -->
 <resources>
     <string name="old_title">Android System WebView needs an update</string>
-    <string name="old_body">This screen is drawn with Android System WebView, and the version on this tablet is too old.\nUpdate it, then open the app again.</string>
+    <string name="old_body">The installed version can’t display this app.\nUpdate it, then open the app again.</string>
     <string name="old_open">Open update page</string>
 </resources>

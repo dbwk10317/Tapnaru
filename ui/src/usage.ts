@@ -1,8 +1,25 @@
+import table from '../../contract/agents.json' with { type: 'json' };
+import { format, translated, word } from './strings.ts';
 import type { AgentLimit, AgentUsage, Lang, Text } from '../../contract/deck-ui.ts';
 
 // 에이전트 사용량을 그리기 전에 시간을 반영한다. 무엇을 크게 보일지, 언제부터 급한지는 여기서만 정한다.
 
 const NEAR = 80, STALE = 30 * 60_000, MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
+
+// 앱은 컴퓨터가 보고한 팩으로만 구별한다. 다른 컴퓨터의 한도를 현재 앱의 값으로 보여 주지 않는다.
+export function appAgents(pack: string | null | undefined, hostId: string, agents: readonly AgentUsage[]): AgentUsage[] {
+  if (!pack || !Object.hasOwn(table.decks, pack)) return [];
+  return table.decks[pack as keyof typeof table.decks].map(id =>
+    agents.find(a => a.id === id && (!a.hostId || a.hostId === hostId)) ??
+    { id, name: table.agents.find(a => a.id === id)!.name, ageMs: null, limits: [] });
+}
+
+export function namedAgents(readings: readonly Omit<AgentUsage, 'hostId' | 'name'>[]): AgentUsage[] {
+  return table.agents.flatMap(({ id, name }) => {
+    const reading = readings.find(a => a.id === id);
+    return reading ? [{ ...reading, name }] : [];
+  });
+}
 
 export interface Usage {
   /** 큰 눈금에 놓을 한도. 가장 많이 쓴 것이고, 같으면 더 오래 기다려야 하는 쪽이다. 알 수 없으면 null */
@@ -30,11 +47,10 @@ export function usage(agent: AgentUsage, passedMs: number): Usage {
 /** 한도의 이름. 다시 차는 주기로 부른다. */
 export function limitName(l: AgentLimit): Text {
   const n = l.minutes, own = l.model ? l.model + ' ' : '';
-  const [ko, en] = n % 43200 === 0 ? [`${n / 43200}개월`, n === 43200 ? 'Monthly' : `${n / 43200} months`]
-    : n % 10080 === 0 ? [`${n / 10080}주`, n === 10080 ? 'Weekly' : `${n / 10080} weeks`]
-    : n % 1440 === 0 ? [`${n / 1440}일`, n === 1440 ? 'Daily' : `${n / 1440} days`]
-    : n % 60 === 0 ? [`${n / 60}시간`, n === 60 ? '1 hour' : `${n / 60} hours`] : [`${n}분`, `${n} min`];
-  return { ko: own + ko, en: own + en };
+  const [divisor, unit] = n % 43200 === 0 ? [43200, 'month'] : n % 10080 === 0 ? [10080, 'week']
+    : n % 1440 === 0 ? [1440, 'day'] : n % 60 === 0 ? [60, 'hour'] : [1, 'minute'];
+  const count = n / divisor, key = unit + (count === 1 && divisor > 1 ? 'Cycle' : 'sCycle');
+  return translated(lang => own + format(key, { n: count }, lang));
 }
 
 /**
@@ -47,5 +63,5 @@ export function moment(leftMs: number, now: number, lang: Lang): string {
   const days = Math.round((midnight(at) - midnight(today)) / DAY);
   const clock = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
   const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, o).format(at);
-  return days <= 0 ? clock : days === 1 ? `${lang === 'ko' ? '내일' : 'Tomorrow'} ${clock}` : days < 7 ? `${say({ weekday: 'short' })} ${clock}` : say({ month: lang === 'ko' ? 'long' : 'short', day: 'numeric' });
+  return days <= 0 ? clock : days === 1 ? `${word('tomorrow', lang)} ${clock}` : days < 7 ? `${say({ weekday: 'short' })} ${clock}` : say({ month: lang === 'ko' ? 'long' : 'short', day: 'numeric' });
 }

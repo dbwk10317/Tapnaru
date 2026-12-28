@@ -136,6 +136,7 @@
 .scene-clocks{display:flex;position:absolute;top:7%;right:5%;left:53%;gap:4px;justify-content:flex-end;flex-wrap:wrap}
 .scene-clock{display:inline-flex;gap:5px;align-items:center;background:#0a0e19e8;color:white;border-radius:16px;
   padding:4px 8px;white-space:nowrap;font-size:clamp(14px,15 * var(--u),20px);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+.scene-clock [data-time]::before{content:attr(data-time)}
 .scene-clock .icon{width:1.1em;height:1.1em}
 .scene-clock[data-state=record] .icon{color:#ff6874}
 .scene-clock[data-state=stream] .icon{color:#65ecba}

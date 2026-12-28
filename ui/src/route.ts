@@ -29,8 +29,8 @@ export function routeIndicator(ctx: Session, previous: HTMLElement) {
     if (prefix) name.prepend(span('sr', prefix));
     const detail = span(here || locked || status === 'up' ? 'sr control' : 'control', locked ? tr('lockedKeys') : tr(status));
     const label = div('host-label', name, detail);
-    if (s.hosts.length === 1) return div('host' + (here ? ' active' : ''), mark(h), label);
-    const tab = el('button', 'host' + (here ? ' active' : locked ? ' viewing' : ''), mark(h), label);
+    if (s.hosts.length === 1) return div('host' + (here ? ' active' : ''), mark(h, true), label);
+    const tab = el('button', 'host' + (here ? ' active' : locked ? ' viewing' : ''), mark(h, true), label);
     tab.type = 'button';
     tab.ariaPressed = String(here);
     tab.ariaLabel = prefix + h.name + " · " + (locked ? tr('lockedKeys') : tr(status));

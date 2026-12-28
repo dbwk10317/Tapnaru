@@ -198,7 +198,7 @@ package final class MacDesk: Desk {
     package func network() -> String { lan.state }
     package func random() -> String { Chance.text(24) }
     package func addresses() -> [String] { lan.addresses }
-    package func features() -> [String] { [] }
+    package func features() -> [String] { ["host.focus"] }
     package func devices() -> [UsbNode] { let all = ports.read(mac.usb(), sound.voices); if ports.waiting { changed() }; return all }
     package func screen() -> String { dozing > 0 ? "asleep" : session.locked ? "locked" : session.dark ? "asleep" : "ready" }
     package func audio() -> Heard { Heard(report: sound.report, node: sound.output.flatMap(ports.place(of:)), nodes: Set(sound.outputs.compactMap(ports.place(of:)))) }
@@ -304,7 +304,13 @@ package final class MacDesk: Desk {
         func system(_ k: SystemKey, _ other: String? = nil) { if let s = k.strokes(mac.shortcuts()), grant == .all || other == nil { done(shortcut(s)) } else if let other { open(other) } else { done(MacDesk.refused) } }
         func chord(_ s: String) { done(Strokes.of(Chord(s, .macos)!, mac.places()).map(shortcut) ?? MacDesk.missing) }
         func media(_ key: Int32) { if grant != .all { return done(MacDesk.denied) }; let ok = mac.media(key); pressedAt = Uptime.now(); done(ok ? Done("sent") : Done("failed", code: "send_blocked")) }
-        switch a.name == "host.open" || a.name == "host.output.open" ? a.name : Packs.action(a.name)?.host {
+        switch a.name == "host.focus" || a.name == "host.open" || a.name == "host.output.open" ? a.name : Packs.action(a.name)?.host {
+        case "host.focus":
+            guard let p = a.args?.ref.flatMap(programs.program) else { return done(MacDesk.refused) }
+            mac.focus(p, then(soon(done)) { result in
+                guard let result else { return Done("cancelled", code: "app_closed") }
+                return result ? Done("done") : MacDesk.refused
+            })
         case "host.open": if let p = a.args?.ref.flatMap(programs.program) { open(p.path) } else { done(MacDesk.refused) }
         case "host.output.open": open("x-apple.systempreferences:com.apple.Sound-Settings.extension")
         case "folder.work": open(setup.now.folder ?? FileManager.default.homeDirectoryForCurrentUser.path)

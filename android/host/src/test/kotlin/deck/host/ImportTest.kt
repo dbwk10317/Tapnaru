@@ -54,12 +54,12 @@ class ImportTest {
     @Test fun `고른 것만 넣고, 추가하지 않은 앱은 함께 추가하고, 되돌리면 모두 앞의 모습이 된다`() {
         val w = ready(); val file = w.moved(); val before = w.saved()
         w.look(file); w.apply(listOf(blender), false); assertNull(w.screen.incoming)
-        assertEquals("배열 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals(3, w.cells(blender).size); assertTrue(w.cells(home).isEmpty() && w.cells(chrome).isEmpty()); assertEquals(before.prefs, w.saved().prefs)
+        assertEquals("키 배치 1개를 가져왔습니다", w.screen.notice!!.text.ko); assertEquals(3, w.cells(blender).size); assertTrue(w.cells(home).isEmpty() && w.cells(chrome).isEmpty()); assertEquals(before.prefs, w.saved().prefs)
         assertEquals("모으기", w.screen.deck.slots[1].label.ko); assertEquals("not_approved", w.screen.deck.slots[4].reason?.code); assertEquals(listOf("Ctrl+J"), w.desk.host!!.proposals.values.map { it.chord })
         w.undo(); assertTrue(w.cells(blender).isEmpty()); assertEquals("회전", w.screen.deck.slots[1].label.ko)
         // 이미 넣어 본 단축키는 새것이라고 하지 않는다. 컴퓨터에서 승인하지 않았으면 키가 그렇게 말한다.
         val again = w.look(file); assertEquals(3, again.layouts.size); w.apply(again.layouts.map { it.id }, true)
-        assertEquals(Text("배열 3개와 설정을 가져왔습니다", "Imported 3 layouts and settings"), w.screen.notice!!.text); assertEquals(1.3 to "dark", w.screen.prefs.let { it.textScale to it.theme }); assertEquals("ko", w.screen.prefs.lang); assertEquals("active", w.desk.saved.apps["windows:chrome"]); assertTrue(chrome in w.saved().apps)
+        assertEquals(Text("키 배치 3개와 설정을 가져왔습니다", "Imported 3 layouts and settings"), w.screen.notice!!.text); assertEquals(1.3 to "dark", w.screen.prefs.let { it.textScale to it.theme }); assertEquals("ko", w.screen.prefs.lang); assertEquals("active", w.desk.saved.apps["windows:chrome"]); assertTrue(chrome in w.saved().apps)
         w.desk.change { open(app("chrome")) }; w.run(400); assertEquals("common.save" to "ready", w.screen.deck.slots[8].let { it.actionId to it.state })
         // 되돌리기 전에 따로 바꾼 설정은 그대로 둔다.
         w.ui("pref", "key" to "haptics", "value" to false); w.ui("pref", "key" to "theme", "value" to "light"); w.undo()
@@ -71,7 +71,7 @@ class ImportTest {
     @Test fun `고쳐 둔 배열이 바뀔 때는 그렇게 말하고, 앞의 것은 저장 기록에 남는다`() {
         val w = ready(); w.edit { w.assign(2, "blender.join") }; val file = w.file()
         w.edit { w.assign(2, "blender.add"); w.assign(3, "blender.frame") }; val mine = w.cells(blender)
-        val item = w.look(file).layouts.single(); assertTrue(item.replaces); assertEquals(2, item.changed); assertEquals(listOf("합치기", "크기"), item.keys.map { it.label.ko })
+        val item = w.look(file).layouts.single(); assertTrue(item.replaces); assertEquals(2, item.changed); assertEquals(listOf("합치기", "크기 조절"), item.keys.map { it.label.ko })
         w.apply(listOf(item.id), true); assertEquals("blender.join", w.screen.deck.slots[1].actionId); assertTrue(w.saved().profiles.getValue(blender).versions.any { it.cells == mine })
         w.undo(); assertEquals(mine, w.cells(blender)); assertEquals("blender.add", w.screen.deck.slots[1].actionId)
         // 사용자가 손댄 칸은 그대로이고 기본 칸만 달라지면 덮어쓰는 것이 아니다.
@@ -107,8 +107,8 @@ class ImportTest {
         w.look(text(Transfer(apps = listOf(win, mac)))); assertEquals(2, w.screen.incoming!!.layouts.size); w.mac.online = false; w.mac.links.toList().forEach { it.cut() }; w.run(300)
         assertEquals(listOf("windows:blender"), w.screen.incoming!!.layouts.map { it.id.substringAfter('|') }); assertEquals("target_unreachable" to "MacBook", w.screen.incoming!!.left.single().reason.let { it.code to it.params?.get("host") })
         // 화면이 옛것을 보고 고른 순간이면 넣을 수 있는 것만 넣고 그렇다고 말한다.
-        w.apply(listOf(blender, "host-mac0|macos:blender"), true); assertEquals(Text("배열 1개를 가져왔습니다\n배열 1개는 넣지 못했습니다", "Imported 1 layout\n1 couldn't be added"), w.screen.notice!!.text); assertTrue(w.cells("host-mac0|macos:blender").isEmpty()); assertEquals("blender.join", w.screen.deck.slots[1].actionId)
-        w.look(text(Transfer(apps = listOf(mac), prefs = Prefs(theme = "dark")))); w.apply(listOf("host-mac0|macos:blender"), true); assertEquals("설정을 가져왔습니다\n배열 1개는 넣지 못했습니다", w.screen.notice!!.text.ko); assertEquals("dark", w.screen.prefs.theme)
+        w.apply(listOf(blender, "host-mac0|macos:blender"), true); assertEquals(Text("키 배치 1개를 가져왔습니다\n키 배치 1개를 가져오지 못했습니다", "Imported 1 layout\n1 layout couldn’t be imported"), w.screen.notice!!.text); assertTrue(w.cells("host-mac0|macos:blender").isEmpty()); assertEquals("blender.join", w.screen.deck.slots[1].actionId)
+        w.look(text(Transfer(apps = listOf(mac), prefs = Prefs(theme = "dark")))); w.apply(listOf("host-mac0|macos:blender"), true); assertEquals("설정을 가져왔습니다\n키 배치 1개를 가져오지 못했습니다", w.screen.notice!!.text.ko); assertEquals("dark", w.screen.prefs.theme)
         w.mac.online = true; assertNotNull(w.wait(20_000) { w.screen.hosts.all { it.link == "up" } }); w.run(300)
         w.look(text(Transfer(apps = listOf(mac)))); assertEquals(1, w.screen.incoming!!.layouts.size); w.mac.run { w.mac.host!!.role("tablet-0001", "observe") }; w.run(1500)
         assertEquals("observe_only", assertNotNull(w.screen.incoming).left.single().reason.code); assertEquals(emptyList(), w.screen.incoming!!.layouts); w.ui("import.cancel")
@@ -158,7 +158,7 @@ class ImportTest {
         val away = file.replace("windows:resolve", "windows:nowhere").replace(Regex("\"from\":\"[^\"]*\""), "\"from\":null"); w.clear(); w.bring(away)
         assertEquals("app_absent", w.screen.deck.slots[5].reason?.code); w.refused(w.press(5 + 1, w.screen.deck.slots[5].gesture), "app_absent")
         // 이름은 배열에 적혀 있다. 컴퓨터가 모르는 것이라고 물음표로 보이지 않는다.
-        assertEquals(listOf("합치기", "DaVinci Resolve 열기", "직전 창", "1초 기다리기"), w.screen.deck.slots[5].steps!!.map { it.label.ko })
+        assertEquals(listOf("합치기", "DaVinci Resolve 열기", "이전 창", "1초 기다리기"), w.screen.deck.slots[5].steps!!.map { it.label.ko })
     }
 
     @Test fun `가져온 배열의 연속 동작은 가져오기를 되돌리면 멈춘다`() {

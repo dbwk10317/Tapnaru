@@ -13,9 +13,9 @@
     "jump": {"ko": "이동", "en": "Navigate", "tone": 3}
   },
   "actions": {
-    "mute": {"label": {"ko": "회의 음소거 전환", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Ctrl+Shift+M"},
-    "video": {"label": {"ko": "카메라 전환", "en": "Toggle video"}, "icon": "webcam", "group": "voice", "win": "Ctrl+Shift+O", "gesture": "hold"},
-    "hand": {"label": {"ko": "손 들기·내리기", "en": "Raise or lower hand"}, "icon": "flag", "group": "voice", "win": "Ctrl+Shift+K"},
+    "mute": {"label": {"ko": "회의 음소거", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Ctrl+Shift+M"},
+    "video": {"label": {"ko": "카메라 켜기·끄기", "en": "Toggle video"}, "icon": "webcam", "group": "voice", "win": "Ctrl+Shift+O", "gesture": "hold"},
+    "hand": {"label": {"ko": "손 들기·내리기", "en": "Raise / lower hand"}, "icon": "flag", "group": "voice", "win": "Ctrl+Shift+K"},
     "shareBar": {"label": {"ko": "공유 도구 모음", "en": "Sharing toolbar"}, "icon": "inspector", "group": "voice", "win": "Ctrl+Shift+Space"},
     "meetingChats": {"label": {"ko": "회의 채팅 목록", "en": "Meeting chats"}, "icon": "chat", "group": "talk", "win": "Ctrl+Alt+B"},
     "newChat": {"label": {"ko": "새 채팅", "en": "New chat"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+N"},

@@ -60,6 +60,8 @@ package protocol Mac: AnyObject {
     func minimize(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void)
     /// 그 창을 앞으로 가져온다. 거짓이면 그럴 수 없었다. 창이 없는 앱이면 앱을 가져온다.
     func raise(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void)
+    /// 실행 중인 앱만 앞으로 가져온다. 종료했으면 nil, 전환이 거절되면 false.
+    func focus(_ program: Program, _ done: @escaping (Bool?) -> Void)
     /// 앱이나 폴더, 시스템 설정의 한 칸(x-apple.systempreferences:)을 연다. true는 앞에 나왔다, nil은 켜는 중이다, false는 열 수 없다.
     func open(_ what: String, _ done: @escaping (Bool?) -> Void)
     /// 앞에 있는 앱의 메뉴에서 받아쓰기 시작을 고른다. 그런 메뉴가 없으면 거짓

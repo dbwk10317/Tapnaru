@@ -1,6 +1,9 @@
 import './base.css';
 import './host.css';
+import { usageCells } from './usage-strip.ts';
+import { namedAgents } from './usage.ts';
 import type { HostIntent, HostPatch, HostState, HostView } from '../../contract/host-ui.ts';
+import { isSkin, surface } from './presentation.ts';
 import { connectHost } from './bridge.ts';
 import { HostSimulator, scenes } from './sim/host.ts';
 import { btn, chosen, div, el, named, put, row, select, span, tool } from './dom.ts';
@@ -47,7 +50,23 @@ function announceComparison(notice?: string) {
     root.querySelector('.compare .code')?.getAttribute('aria-label'), notice].filter(Boolean).join('. '));
 }
 const titleBar = div('host-title', heading);
-content.append(titleBar, body);
+// 태블릿에 보내는 값만 그린다. 이 창을 열어도 별도의 사용량 조회가 생기지 않는다.
+const readings = div('host-usage');
+readings.setAttribute('role', 'group');
+readings.hidden = true;
+let received = 0, usageTimer = 0;
+function updateUsage() {
+  window.clearTimeout(usageTimer);
+  const visible = s.meta.window === 'main' && s.meta.view === 'overview' && s.monitor.metrics && s.status.tablet?.link === 'up';
+  const list = visible ? namedAgents(s.agents ?? []) : [];
+  readings.hidden = !list.length;
+  if (!list.length) { readings.replaceChildren(); return; }
+  const { items, due } = usageCells(list, performance.now() - received);
+  named(readings, tr('agents'));
+  readings.replaceChildren(...items);
+  usageTimer = window.setTimeout(updateUsage, Math.ceil(due) + 1);
+}
+content.append(titleBar, readings, body);
 banner.hidden = true;
 const cancel = () => {
   if (s.confirm) send({ t: 'confirm.deny' });
@@ -86,8 +105,8 @@ function navigation() {
     if (id === 'apps' && s.approvals.length) {
       const count = span('count', String(s.approvals.length));
       count.title = tr('approvals') + ' · ' + s.approvals.length;
-      named(b, title(id) + ' · ' + count.title);
-      b.append(count);
+      named(b, [title(id), String(s.approvals.length), tr('approvals')].join(' · '));
+      b.append(' ', count);
     }
     if (id === 'overview' && (s.permissions.some(p => p.required) || s.status.network !== 'ready')) b.append(icon('warning'));
     nav.append(b);
@@ -115,14 +134,18 @@ function render(p: HostPatch) {
   if (p.meta) {
     localize(m.lang, m.product);
     doc.dataset.palette = 'silver';
+    surface(doc, isSkin(m.skin) ? m.skin : m.dark ? 'space' : 'silver', m.dark);
     doc.dataset.os = m.os;
     doc.classList.toggle('material', m.material && !m.contrast);
-    doc.dataset.theme = m.dark ? 'dark' : 'light';
     doc.classList.toggle('contrast', m.contrast);
     doc.dataset.motion = m.motion === 'reduced' ? 'reduced' : 'system';
     document.title = m.product;
   }
   const deadline = clock(s, p);
+  // 공유를 다시 켤 때 방금 지운 수치가 다음 측정 전까지 되살아나지 않게 한다.
+  if (!s.monitor.metrics) s.agents = [];
+  if (p.agents) received = performance.now();
+  if (p.agents || p.monitor || p.status || moved || textChanged) updateUsage();
   const active = document.activeElement, inNav = active && nav.contains(active);
   if (m.window === 'overlay') {
     const kind = s.confirm ? 'confirm' : s.recorder ? 'recorder' : s.pairing.step;
@@ -159,7 +182,7 @@ function render(p: HostPatch) {
   put(info, tr(network === 'blocked' ? 'networkBlocked' : network === 'offline' ? 'offline' : 'networkReady'));
   const dirty = textChanged || moved || ({
     overview: p.status || p.apps || p.permissions || p.tablets || p.approvals, tablets: p.tablets || p.pairing,
-    apps: p.apps || p.links || p.approvals || p.shortcuts, monitor: p.monitor, settings: p.settings || oldName !== s.status.computer, log: p.log,
+    apps: p.apps || p.links || p.approvals || p.shortcuts, monitor: p.monitor, settings: p.settings || old?.synced !== m.synced || oldName !== s.status.computer, log: p.log,
   })[m.view];
   if (dirty) {
     const y = content.scrollTop;

@@ -39,6 +39,23 @@ enum ScreenTrials {
     }
 
     /// 창이 닫힌 사이에 바뀌었다가 다시 연 뒤에 처음으로 돌아온 것도 보낸다.
+    static func agentReadings() throws -> String? {
+        let (mac, host, screen) = full(4, 12)
+        try expect(screen.whole()["agents"]?.list?.isEmpty == true, "공유 전")
+        host.usage([Agent(id: "claude", ageMs: 200, limits: [.init(minutes: 300, model: nil, used: 36, leftMs: 5000)])])
+        try expect(screen.patch(all: false) == nil, "트레이로 가지 않는다")
+        mac.at += 1250
+        let agent = screen.patch()?["agents"]?.list?.first
+        try expect(agent?["ageMs"]?.int == 1450 && agent?["limits"]?.list?.first?["leftMs"]?.int == 3750, "처음 수신할 때까지 걸린 시간")
+        mac.at += 4000
+        try expect(screen.patch() == nil, "시간이 흐른 것만으로 다시 보내지 않는다")
+        let after = screen.whole()["agents"]?.list?.first
+        try expect(after?["limits"]?.list?.first?["used"]?.int == 0, "다시 연 창의 한도 초기화")
+        host.usage([])
+        try expect(screen.patch()?["agents"]?.list?.isEmpty == true, "공유 해제")
+        return nil
+    }
+
     static func since() throws -> String? {
         let (mac, host, screen) = full(24, 40); defer { withExtendedLifetime((mac, host)) {} }; let first = screen.whole(), app = Crowd.ref(1); try expect(screen.patch() == nil, "방금 다 보냈다")
         host.setApp(app, "blocked"); host.role("tablet-1", "observe"); let second = screen.whole(); try expect(first["apps"] != second["apps"], "바뀐 것이 담긴다"); try expect(screen.patch() == nil, "다시 다 보냈다")

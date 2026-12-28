@@ -14,9 +14,22 @@ painted = "performance.timeOrigin+(performance.getEntriesByType('paint').at(-1)?
 
 
 def works(app, pcs, cell=5):
-    """키를 한 번 누르면 한 번 실행된다."""
-    until('누를 수 있음', lambda: app.js(f"document.querySelector('[data-cell=\"{cell}\"]')?.dataset.phase==='ready'"), 8)
-    before = len(pcs.sent()); app.key(cell); until('실행', lambda: len(pcs.sent()) > before, 5); time.sleep(.4); assert len(pcs.sent()) == before + 1
+    """연결한 Windows의 현재 앱과 키가 보이면 한 번 눌러 그 컴퓨터만 한 번 실행한다."""
+    ready = f"""(() => {{
+        const {{route, deck, hosts}} = lab.now;
+        const key = document.querySelector('[data-cell="{cell}"]');
+        return route.phase === 'controlling' && route.target === deck.hostId &&
+            hosts.some(h => h.id === route.target && h.os === 'windows') &&
+            !!document.querySelector('.app-dock [aria-current="true"]') &&
+            key?.dataset.phase === 'ready' && !key.closest('[inert]');
+    }})()"""
+    until('현재 앱과 키 준비', lambda: app.js(ready), 8)
+    before, other = len(pcs.sent()), pcs.sent('macos')
+    app.key(cell)
+    until('실행', lambda: len(pcs.sent()) > before, 5)
+    time.sleep(.4)
+    assert len(pcs.sent()) == before + 1
+    assert pcs.sent('macos') == other
 
 
 def test_painter_dies(deck, pcs, figure):
@@ -83,10 +96,21 @@ def test_wifi(deck, pcs, figure):
 
 
 def test_app_dies(deck, pcs, figure):
+    """접속 순서가 바뀌어도 마지막으로 고른 컴퓨터를 복원한 뒤에만 키를 누른다."""
     took = []
+    target = deck.now('route')['target']
+    other = pcs.sent('macos')
     for _ in range(3):
-        sh(f'kill -9 {deck.pid}'); time.sleep(1.2); since = clock(); deck.start(); deck.ready(); took.append(until('첫 그림', lambda: deck.js(painted), 5) - since)
-    works(deck, pcs); figure('죽은 앱을 다시 엶 → 첫 그림', took)
+        sh(f'kill -9 {deck.pid}')
+        time.sleep(1.2)
+        since = clock()
+        deck.start()
+        deck.ready()
+        took.append(until('첫 그림', lambda: deck.js(painted), 5) - since)
+        assert deck.now('route')['target'] == target
+        works(deck, pcs)
+        assert pcs.sent('macos') == other
+    figure('죽은 앱을 다시 엶 → 첫 그림', took)
 
 
 def test_density(deck, pcs):

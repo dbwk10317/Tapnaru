@@ -35,10 +35,9 @@ final class Wire: Cable {
         return a.rawValue.map { "\($0)" }.joined(separator: ".")
     }
 
-    /// 지켜보는 주소나 이 컴퓨터의 OBS로 거는 줄. 집 안 장비는 스스로 만든 인증서를 쓰는 일이 많으므로 인증서는 보지 않는다.
+    /// 지켜보는 주소나 이 컴퓨터의 OBS로 거는 줄. HTTPS 인증서는 macOS의 신뢰 설정을 따른다.
     static func dial(_ loop: Loop, _ host: String, _ port: Int, _ secret: Bool) -> Cable {
         let tcp = NWProtocolTCP.Options(), tls = secret ? NWProtocolTLS.Options() : nil; tcp.connectionTimeout = 10; tcp.noDelay = true
-        if let tls { sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, _, ok in ok(true) }, loop.queue) }
         return Wire(NWConnection(host: NWEndpoint.Host(host), port: at(port), using: NWParameters(tls: tls, tcp: tcp)), loop.queue)
     }
     static func at(_ port: Int) -> NWEndpoint.Port { UInt16(exactly: port).flatMap(NWEndpoint.Port.init(rawValue:)) ?? .any }

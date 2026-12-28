@@ -13,8 +13,8 @@
     "tools": {"ko": "도구", "en": "Tools", "tone": 3}
   },
   "actions": {
-    "fit": {"label": {"ko": "화면 맞춤", "en": "Zoom to fit"}, "icon": "fit-screen", "group": "view", "win": "Shift+1"},
-    "selection": {"label": {"ko": "선택 영역 확대", "en": "Zoom to selection"}, "icon": "frame", "group": "view", "win": "Shift+2"},
+    "fit": {"label": {"ko": "화면에 맞추기", "en": "Zoom to fit"}, "icon": "fit-screen", "group": "view", "win": "Shift+1"},
+    "selection": {"label": {"ko": "선택 영역 맞춤", "en": "Zoom to selection"}, "icon": "frame", "group": "view", "win": "Shift+2"},
     "grid": {"label": {"ko": "픽셀 격자", "en": "Pixel grid"}, "icon": "grid", "group": "view", "win": "Ctrl+Quote"},
     "snap": {"label": {"ko": "픽셀에 스냅", "en": "Pixel snap"}, "icon": "snap", "group": "view", "win": "Ctrl+Shift+Quote"},
     "duplicate": {"label": {"ko": "복제", "en": "Duplicate"}, "icon": "duplicate", "group": "object", "win": "Ctrl+D"},

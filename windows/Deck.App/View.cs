@@ -86,13 +86,13 @@ internal sealed class View : IDisposable
             s.AreBrowserAcceleratorKeysEnabled = s.IsPasswordAutosaveEnabled = s.IsGeneralAutofillEnabled = s.AreHostObjectsAllowed = s.IsBuiltInErrorPageEnabled = s.IsReputationCheckingRequired = false;
             c.DefaultBackgroundColor = Under; c.AllowExternalDrop = false; Fill(); c.IsVisible = true;
             w.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-            w.WebResourceRequested += (_, e) => e.Response = Answer(environment, e.Request.Uri);
+            w.WebResourceRequested += (_, e) => e.Response = Answer(environment, e.Request.Method == "GET" ? e.Request.Uri : "");
             w.NavigationStarting += (_, e) => e.Cancel = e.Uri != Page;
             w.FrameNavigationStarting += (_, e) => e.Cancel = true;
             w.NewWindowRequested += (_, e) => e.Handled = true;
             w.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
             w.DownloadStarting += (_, e) => e.Cancel = true;
-            w.WebMessageReceived += (_, e) => { if (!gone && e.Source == Page && Read(e) is { } m) { awake = true; Heard?.Invoke(this, m); } };
+            w.WebMessageReceived += (_, e) => { if (!gone && e.Source == Page && w.Source == Page && Read(e) is { } m) { awake = true; Heard?.Invoke(this, m); } };
             w.ProcessFailed += (_, e) =>
             {
                 if (!gone && e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
@@ -106,8 +106,27 @@ internal sealed class View : IDisposable
     }
     private static JsonElement? Read(CoreWebView2WebMessageReceivedEventArgs e)
     {
-        try { using var d = JsonDocument.Parse(e.TryGetWebMessageAsString()); return d.RootElement.ValueKind == JsonValueKind.Object ? d.RootElement.Clone() : null; }
-        catch (Exception x) when (x is JsonException or ArgumentException) { return null; }
+        try { return ReadMessage(e.TryGetWebMessageAsString()); }
+        catch (Exception x) when (x is ArgumentException or InvalidOperationException) { return null; }
+    }
+    internal static JsonElement? ReadMessage(string? text)
+    {
+        // 내보낼 기록에는 JSON 이스케이프(한 글자당 최대 6자)와 파일 이름이 더해진다.
+        if (text is null || text.Length is 0 or > HostLimits.Log * 6 + 2048) return null;
+        try
+        {
+            using var d = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 16 });
+            var root = d.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("t", out var key) || key.ValueKind != JsonValueKind.String) return null;
+            if (key.ValueEquals("log.export"))
+            {
+                if (!root.TryGetProperty("text", out var log) || log.ValueKind != JsonValueKind.String ||
+                    log.GetString() is not { Length: > 0 and <= HostLimits.Log }) return null;
+            }
+            else if (text.Length > 65536) return null;
+            return root.Clone();
+        }
+        catch (JsonException) { return null; }
     }
     private static CoreWebView2WebResourceResponse Answer(CoreWebView2Environment environment, string uri)
     {
@@ -121,10 +140,10 @@ internal sealed class View : IDisposable
 
     // ── 모양 ──
 
-    /// <summary>재질이 없을 때의 바탕. ui/src/host.css의 --base와 같다.</summary>
-    private Color Paper => theme.Contrast ? theme.Dark ? Color.Black : Color.White : theme.Dark ? Color.FromArgb(0x1D, 0x22, 0x25) : Color.FromArgb(0xE9, 0xED, 0xEF);
+    /// <summary>재질이 없을 때의 바탕. 화면과 같은 테마 정보에서 읽는다.</summary>
+    private Color Paper => theme.Contrast ? theme.Dark ? Color.Black : Color.White : Color.FromArgb(theme.Paper | unchecked((int)0xff000000));
     /// <summary>
-    /// 창 뒤에 Windows의 반투명 재질을 깔았다(큰 창은 Mica, 작은 창은 아크릴). 화면은 이때 바탕을 칠하지 않는다.
+    /// 창 뒤에 Windows의 반투명 재질을 깔았다(큰 창은 Mica, 작은 창은 아크릴). 왼쪽 탐색 영역은 이때 반투명한 테마색만 입힌다.
     /// 투명 효과를 꺼 두었거나 절전 중이면 Windows가 스스로 한 가지 색을 깐다.
     /// </summary>
     public bool Material { get; private set; }

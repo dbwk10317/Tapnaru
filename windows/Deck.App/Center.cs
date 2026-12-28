@@ -34,6 +34,8 @@ internal sealed class Center : IDisposable
     private readonly JsonObject now = [], own = [];
     private Theme systemTheme = Theme.Read();
     private Theme theme;
+    private string skin;
+    private bool synced;
     private Task<CoreWebView2Environment>? web;
     private View? main, overlay;
     private string view = "overview";
@@ -51,7 +53,7 @@ internal sealed class Center : IDisposable
     public Center(Loop ui, Body body, string folder, Action quit)
     {
         this.ui = ui; this.body = body; this.folder = folder; this.quit = quit;
-        theme = systemTheme.ForApp(body.Setup.Now.Appearance);
+        (skin, synced, theme) = systemTheme.Resolve(body.Setup.Now, null, null);
         pane = new Pane(Hear, Title);
         tray = new Tray(pane.Handle) { Chosen = () => Open(), Menu = Menu };
         body.Vault.Failed = _ => ui.Post(() => Notice("saveFailed"));
@@ -74,6 +76,7 @@ internal sealed class Center : IDisposable
         if (over) return;
         if (patch["pairing"] is JsonObject p) Grid(p);
         foreach (var (name, value) in patch) now[name] = value?.DeepClone();
+        if (patch.ContainsKey("status") && UpdateTheme()) Meta();
         Tell(patch); Bar(); Prompt();
         if (patch.ContainsKey("status")) Refresh();                                      // 태블릿이 이어졌는지에 따라 부탁할 일이 달라진다.
     }
@@ -98,7 +101,7 @@ internal sealed class Center : IDisposable
             ["permissions"] = Lacking(entry, (string?)now["status"]?["tablet"]?["link"] == "up"),
             ["links"] = new JsonArray([.. body.Links.Select(l => l.Card).Select(c => (JsonNode)new JsonObject { ["id"] = c.Id, ["name"] = c.Name, ["state"] = c.State, ["version"] = c.Version, ["appVersion"] = c.AppVersion, ["steps"] = c.Steps is { } t ? Both(t) : null, ["action"] = c.Action })]),
             ["monitor"] = new JsonObject { ["metrics"] = s.Metrics, ["nodes"] = new JsonArray([.. s.Nodes.Select(n => (JsonNode)new JsonObject { ["id"] = n.Id, ["name"] = n.Name, ["kind"] = n.Kind, ["state"] = nodes.GetValueOrDefault(n.Id, "unknown") })]) },
-            ["settings"] = new JsonObject { ["autostart"] = Startup.Mine.On, ["lang"] = s.Lang, ["appearance"] = s.Appearance, ["showInTray"] = s.Tray, ["workFolder"] = s.Folder is { } f ? NameOf(f) : null, ["firewall"] = entry },
+            ["settings"] = new JsonObject { ["autostart"] = Startup.Mine.On, ["lang"] = s.Lang, ["skin"] = s.Skin, ["appearance"] = s.Appearance, ["showInTray"] = s.Tray, ["workFolder"] = s.Folder is { } f ? NameOf(f) : null, ["firewall"] = entry },
             ["notice"] = notice is { } n ? new JsonObject { ["id"] = n.Id, ["text"] = Both(n.Text), ["tone"] = "warn" } : null,
         };
         JsonObject changed = [];
@@ -110,7 +113,7 @@ internal sealed class Center : IDisposable
     internal static JsonArray Lacking(string? entry, bool linked) => entry == "blocked" || entry == "partly" && !linked
         ? new(new JsonObject { ["id"] = "firewall", ["state"] = "missing", ["title"] = Both("firewallTitle"), ["why"] = Both(entry == "blocked" ? "firewallWhy" : "firewallPartly"), ["required"] = entry == "blocked" }) : [];
     private static JsonObject Both(string id) => Both(App.Say(id));
-    private static JsonObject Both(Text t) => new() { ["ko"] = t.Ko, ["en"] = t.En };
+    private static JsonObject Both(Text t) => t.Node();
     /// <summary>저장 창에 채워 둘 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다.</summary>
     internal static string FileOf(string name) => string.Concat(HostWire.Tidy(name, 80).Split(Path.GetInvalidFileNameChars())).Trim(' ', '.') is { Length: > 0 } n ? n : App.Name + ".txt";
     private static string NameOf(string path) => Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
@@ -118,7 +121,7 @@ internal sealed class Center : IDisposable
     private JsonObject MetaOf(View v) => new()
     {
         ["product"] = App.Name, ["version"] = App.Version, ["os"] = "windows", ["window"] = v.Overlay ? "overlay" : "main", ["view"] = view, ["lang"] = Lang,
-        ["dark"] = theme.Dark, ["contrast"] = theme.Contrast, ["material"] = v.Material, ["motion"] = theme.Still ? "reduced" : "full",
+        ["skin"] = skin, ["synced"] = synced, ["dark"] = theme.Dark, ["contrast"] = theme.Contrast, ["material"] = v.Material, ["motion"] = theme.Still ? "reduced" : "full",
     };
     private void Meta() { foreach (var v in new[] { main, overlay }) if (v is { Live: true }) v.Post(new JsonObject { ["meta"] = MetaOf(v) }); Bar(); }
 
@@ -258,8 +261,10 @@ internal sealed class Center : IDisposable
             case "node.rename": if (HostWire.Tidy(Text("name"), HostLimits.Name) is { Length: > 0 } called) Set(s => s with { Nodes = [.. s.Nodes.Select(n => n.Id == Text("id") ? n with { Name = called } : n)] }); break;
             case "node.remove": Set(s => s with { Nodes = [.. s.Nodes.Where(n => n.Id != Text("id"))] }); break;
             case "setting":
-                if (Text("key") == "lang" && Text("value") is "ko" or "en" or "system") Set(s => s with { Lang = Text("value") });
-                else if (Text("key") == "appearance" && Text("value") is "system" or "light" or "dark") Set(s => s with { Appearance = Text("value") });
+                if (Text("key") == "lang" && (Presentation.HasLanguage(Text("value")) || Text("value") == "system")) Set(s => s with { Lang = Text("value") });
+                else if (Text("key") == "skin" && (Presentation.HasSkin(Text("value")) || Text("value") == "tablet"))
+                    Set(s => s with { Skin = Text("value"), Appearance = Text("value") == "tablet" ? "system" : "preset" });
+                else if (Text("key") == "appearance" && Text("value") is "system" or "light" or "dark" or "preset") Set(s => s with { Appearance = Text("value") });
                 else if (Text("key") == "showInTray") Set(s => s with { Tray = On("value") });
                 else if (Text("key") == "autostart") { try { Startup.Mine.On = On("value"); } catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException) { Trouble.Note(folder, e); } own.Remove("settings"); Refresh(); }
                 break;
@@ -296,12 +301,16 @@ internal sealed class Center : IDisposable
 
     // ── Windows의 알림 ──
 
-    private void UpdateTheme()
+    private bool UpdateTheme()
     {
-        var next = systemTheme.ForApp(body.Setup.Now.Appearance);
-        if (next == theme) return;
+        var tablet = now["status"]?["tablet"];
+        var (id, sync, next) = systemTheme.Resolve(body.Setup.Now, (string?)tablet?["skin"], (bool?)tablet?["dark"]);
+        var changed = skin != id || synced != sync;
+        (skin, synced) = (id, sync);
+        if (next == theme) return changed;
         theme = next;
         main?.Wear(next); overlay?.Wear(next);
+        return true;
     }
 
     private nint? Hear(uint message, nuint w, nint l)

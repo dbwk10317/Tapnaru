@@ -11,6 +11,5 @@ internal object Texts {
 
     val anywhere get() = table.anywhere
     fun action(id: String) = table.actions[id] ?: table.unknown
-    fun log(what: String, name: String?) = table.log[what]?.let { t -> Text(t.ko.replace("{name}", name ?: ""), t.en.replace("{name}", name ?: "")) } ?: table.unknown
-    fun Text.of(lang: String) = if (lang == "ko") ko else en
+    fun log(what: String, name: String?) = table.log[what]?.let { t -> Text(t.ko.replace("{name}", name ?: ""), t.en.replace("{name}", name ?: ""), t.extra?.mapValues { it.value.replace("{name}", name ?: "") }) } ?: table.unknown
 }

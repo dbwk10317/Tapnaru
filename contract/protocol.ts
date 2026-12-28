@@ -326,7 +326,7 @@ export type FromTablet =
   // 상태
   | { t: 'resync' }
   | { t: 'probe'; id: string }                          // 장치를 새로 읽어 context로 답한다.
-  | { t: 'want'; metrics: boolean; activity: boolean }  // 보고 싶은 것. 화면이 꺼지면 metrics를 끈다.
+  | { t: 'want'; metrics: boolean; activity: boolean; skin?: string; dark?: boolean }  // 제어용 태블릿의 테마. 구버전은 두 필드를 생략한다.
   | { t: 'beat' }
   // 제어 자격. epoch는 태블릿만 올린다. 컴퓨터는 이미 본 값보다 작거나 끝났거나 LIMITS.epochs보다 큰 epoch를 거절한다. 새 요청은 앞의 자격을 대신한다.
   // auto는 교정한 공유 장치가 그 컴퓨터에 있을 때만 얻는다. single은 등록한 컴퓨터가 하나뿐일 때 쓰며 공유 장치를 보지 않는다.
@@ -377,6 +377,7 @@ export interface Action {
  * host.mic          { ref, gen, on }     on=true면 소리가 들어간다
  * host.output       { ref }              switchable일 때만
  * host.output.open  소리 설정을 연다
+ * host.focus        { ref }              features에 host.focus가 있을 때만. 등록해 둔 실행 중인 앱으로만 전환
  * host.open         { ref }              보관함에 등록한 앱만. 켜져 있으면 앞으로 가져온다
  *
  * 떨어져서 조종하는 동작(obs.record)도 창과 상관없으므로 focus, mode, map이 없다. 지금 상태를 뒤집으라는 말은 없고 언제나 원하는 상태를 적는다.

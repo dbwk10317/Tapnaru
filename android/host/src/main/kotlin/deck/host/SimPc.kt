@@ -114,7 +114,7 @@ class SimPc(val id: String, val os: String, val name: String, private val clock:
     override fun network() = "ready"
     override fun random(): String = buildString { repeat(24) { append(ALPHABET[rng.nextInt(ALPHABET.length)]) } }
     override fun addresses() = addresses
-    override fun features() = emptyList<String>()
+    override fun features() = listOf("host.focus")
 
     override fun devices(): List<UsbNode> = OWN + if (!seenHub) emptyList() else SHARED.filter { receiver || "keyboard" !in it.kinds }
     override fun screen() = screenState
@@ -151,6 +151,11 @@ class SimPc(val id: String, val os: String, val name: String, private val clock:
             "host.mute" -> { muted = a.args!!.on!!; touched() }
             "host.mic" -> { micLive = a.args!!.on!!; touched() }
             "host.output" -> { pick(a.args!!.ref!!); touched() }
+            "host.focus" -> {
+                val ref = a.args!!.ref!!
+                if (apps().none { it.ref == ref && it.running }) return Done("cancelled", "app_closed")
+                if (stuck || !open(ref)) return Done("failed", "app_refused")
+            }
             "host.open" -> {
                 if (stuck) return Done(if (installed.any { it.ref == a.args!!.ref }) "sent" else "failed", null)
                 if (!open(a.args!!.ref!!)) return Done("failed", "app_refused")

@@ -73,7 +73,8 @@ public sealed class Keymap(Os os)
 /// <param name="Apps">보관함의 앱 → 상태</param>
 /// <param name="Recent">최근 1초 동안 받은 명령 수</param>
 /// <param name="Lives">떨어져서 조종하는 앱의 팩 → 지금 모습</param>
-public sealed record Now(Focus Focus, Input Input, IReadOnlyList<string> Held, IReadOnlyDictionary<string, string> Apps, AudioReport? Audio, int Recent, IReadOnlyDictionary<string, FromHost.Live> Lives);
+/// <param name="SpotifyRef">일반 앱으로 등록했던 Spotify도 기존 권한을 유지한다.</param>
+public sealed record Now(Focus Focus, Input Input, IReadOnlyList<string> Held, IReadOnlyDictionary<string, string> Apps, AudioReport? Audio, int Recent, IReadOnlyDictionary<string, FromHost.Live> Lives, string SpotifyRef = "windows:spotify");
 
 /// <summary>명령을 실행하는 방법. 새로 생기면 실행하는 쪽이 받아 줄 때까지 빌드되지 않는다.</summary>
 public enum Way { Keys, Link, Host, Audio }
@@ -175,7 +176,7 @@ public sealed class Gate(Keymap keymap)
         static Verdict Audio(bool ok, string code) => ok ? new Verdict.Run(Way.Audio) : No(code);
         var o = now.Audio?.Output is { } x && x.Ref == a.Ref && x.Gen == a.Gen ? x : null;
         var channel = a.Gen is not null && a.Gen == now.Audio?.Output?.Gen && now.Audio?.Mixer?.Any(c => c.Ref == a.Ref) == true;
-        var player = now.Apps.GetValueOrDefault("windows:spotify") == "active" && now.Audio?.Spotify is { } p && p.Gen == a.Gen ? p : null;
+        var player = now.Apps.GetValueOrDefault(now.SpotifyRef) == "active" && now.Audio?.Spotify is { } p && p.Gen == a.Gen ? p : null;
         var m = now.Audio?.Mic is { } y && y.Ref == a.Ref && y.Gen == a.Gen ? y : null;
         return name switch
         {
@@ -189,6 +190,7 @@ public sealed class Gate(Keymap keymap)
             "host.mic" => a.On is null ? No("update_host") : m is null ? No("endpoint_changed") : Audio(m.CanMute, "mic_unreadable"),
             "host.output" => now.Audio?.Switchable != true ? No("output_switch_unsupported") : Audio(now.Audio.Choices.Any(c => c.Ref == a.Ref), "endpoint_changed"),
             "host.output.open" => new Verdict.Run(Way.Host),
+            "host.focus" => a.Ref is not null && now.Apps.GetValueOrDefault(a.Ref) == "active" ? new Verdict.Run(Way.Host) : No("not_approved"),
             "host.open" => a.Ref is not null && now.Apps.GetValueOrDefault(a.Ref) is "active" or "excluded" ? new Verdict.Run(Way.Host) : No("not_approved"),
             _ => No("update_host"),
         };

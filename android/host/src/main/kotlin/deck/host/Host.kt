@@ -126,12 +126,19 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
     private var missingAt: Long? = null
     internal var apps: List<App> = emptyList(); private set
     private var appsRev = 0
+    private var spotifyRef = "windows:spotify"
     private var jobs: List<Job> = emptyList()
     private var nodes: List<Node> = emptyList()
     private var observedAt = 0L
     /** 이 컴퓨터가 아는 에이전트의 사용량. 아직 읽지 못했으면 null */
     private var agents: List<Agent>? = null
     private var agentsAt = 0L
+    internal var usageRevision = 0L
+        private set
+    internal fun currentAgents(): List<Agent>? {
+        val more = machine.now() - agentsAt
+        return agents?.map { it.after(more) }
+    }
     /** 떨어져서 조종하는 앱의 팩 → 지금 모습. 연동을 켜지 않았어도 그렇다고 알려 준다. */
     private val lives = Packs.far.associateTo(LinkedHashMap()) { it.id to FromHost.Live(it.id, "none", "link_off", emptyMap(), emptyList(), null, null) }
     private val accepted = ArrayDeque<Long>()
@@ -167,7 +174,7 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
     /** 새로 읽은 에이전트의 사용량. 시각은 지금 이 순간의 값이다. 이 컴퓨터에서 읽을 수 없으면 빈 목록 */
     fun usage(agents: List<Agent>) {
         if (agents.isEmpty() && this.agents?.isEmpty() == true) return
-        this.agents = agents; agentsAt = machine.now()
+        this.agents = agents; agentsAt = machine.now(); usageRevision++
         sessions.forEach { if (it.ready) it.send(FromHost.Info(agents = agents)) }
     }
 
@@ -236,6 +243,8 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
         if (given.isNotEmpty()) { store(saved.copy(apps = saved.apps + given.map { it.ref to "active" }, names = saved.names + given.map { it.ref to it.name })); keysChanged() }
         val next = seen.map { App(it.ref, it.name, it.pack, it.icon, saved.apps[it.ref] ?: "available", it.running, it.link) }
         if (next == apps) return false
+        spotifyRef = next.firstOrNull { it.pack == "spotify" && it.running }?.ref
+            ?: next.firstOrNull { it.pack == "spotify" }?.ref ?: "windows:spotify"
         apps = next; appsRev++
         return true
     }
@@ -253,6 +262,7 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
         s.send(FromHost.Challenge(VERSION, card.id, s.nonce))
         return s
     }
+    internal val tabletLook get() = control()?.look
     private fun control() = sessions.firstOrNull { it.tablet?.role == "control" }
 
     inner class Session(private val socket: Socket) {
@@ -372,7 +382,7 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
             lives.values.forEach(::send)
             publish(full = true)
             apps(); info()
-            agents?.let { list -> val more = machine.now() - agentsAt; send(FromHost.Info(agents = list.map { it.after(more) })) }
+            currentAgents()?.let { send(FromHost.Info(agents = it)) }
         }
 
         // ── 상태 알리기 ──
@@ -402,6 +412,7 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
             val more = machine.now() - observedAt                               // 나이는 보내는 순간의 값이다.
             send(FromHost.Info(jobs = jobs.map { it.copy(ageMs = it.ageMs + more) }, nodes = nodes.map { it.copy(ageMs = it.ageMs?.plus(more)) }))
         }
+        internal val look get() = want.takeIf { it.dark != null && it.skin in deck.core.Presentation.skins }
         internal val watching get() = ready && want.activity
         internal val measuring get() = ready && want.metrics
         internal fun activity(now: Long) { if (watching && now - activityAt >= 1000) { activityAt = now; send(FromHost.Activity) } }
@@ -414,7 +425,7 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
             when (m) {
                 is ToHost.Resync -> { maps.replaceAll { _, _ -> 0 }; publish(full = true) }
                 is ToHost.Probe -> { read(); sessions.toList().forEach { if (it !== this) it.publish() }; publish(probe = m.id) }
-                is ToHost.Want -> { if (m.metrics && !want.metrics) metricsAt = now - METRICS; want = m }
+                is ToHost.Want -> { if (m.metrics && !want.metrics) metricsAt = now - METRICS; want = if (mine) m else ToHost.Want(m.metrics, m.activity) }
                 is ToHost.IconGet -> send(FromHost.Icon(m.ref, machine.icon(m.ref)))
                 is ToHost.ShotGet -> shoot(m)
                 is ToHost.LeaseRequest -> if (!mine) send(FromHost.LeaseRefused(m.epoch, "observe_only")) else { read(); publish(); lease.request(m.epoch, m.basis, now) }
@@ -443,10 +454,15 @@ class Host(private val machine: Machine, private val spki: String, initial: Host
             done[a.id]?.let { (before, result) -> if (before != a) send(FromHost.ActionResult(a.id, "cancelled", "duplicate_mismatch")) else if (result != null) send(result); return }
             read(action = a.action); publish()
             while (accepted.isNotEmpty() && now - accepted.first() >= 1000) accepted.removeFirst()
-            val verdict = gate.judge(a, if (tablet!!.role == "control") lease.check(a.epoch, a.nonce, now) else "observe_only", Now(focus, input, machine.held(), saved.apps, audio, accepted.size, lives))
+            val verdict = gate.judge(a, if (tablet!!.role == "control") lease.check(a.epoch, a.nonce, now) else "observe_only", Now(focus, input, machine.held(), saved.apps, audio, accepted.size, lives, spotifyRef))
             done[a.id] = a to null
             if (done.size > Limits.RESULTS) done.remove(done.keys.first())
-            val app = (if (a.action.startsWith("host.")) null else Packs.owner(a.action)?.name?.ko ?: focus.app?.name); val text = named(a)
+            val app = when {
+                a.action == "host.focus" || a.action == "host.open" -> apps.firstOrNull { it.ref == a.args?.ref }?.name
+                a.action.startsWith("host.") -> null
+                else -> Packs.owner(a.action)?.name?.ko ?: focus.app?.name
+            }
+            val text = named(a)
             var waiting = true
             fun finish(r: Done) {
                 if (!waiting) return

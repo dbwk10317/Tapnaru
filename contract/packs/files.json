@@ -16,11 +16,11 @@
   "actions": {
     "back":      { "label": { "ko": "뒤로", "en": "Back" }, "icon": "back", "group": "go", "win": "Alt+Left", "mac": "Cmd+LBracket" },
     "forward":   { "label": { "ko": "앞으로", "en": "Forward" }, "icon": "forward", "group": "go", "win": "Alt+Right", "mac": "Cmd+RBracket" },
-    "up":        { "label": { "ko": "상위 폴더", "en": "Enclosing Folder" }, "icon": "folder-up", "group": "go", "win": "Alt+Up", "mac": "Cmd+Up" },
-    "newTab":    { "label": { "ko": "새 탭", "en": "New Tab" }, "icon": "new-tab", "group": "go", "win": "Ctrl+T", "mac": "Cmd+T" },
-    "newFolder": { "label": { "ko": "새 폴더", "en": "New Folder" }, "icon": "folder-new", "group": "item", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N" },
+    "up":        { "label": { "ko": "상위 폴더", "en": "Enclosing folder" }, "icon": "folder-up", "group": "go", "win": "Alt+Up", "mac": "Cmd+Up" },
+    "newTab":    { "label": { "ko": "새 탭", "en": "New tab" }, "icon": "new-tab", "group": "go", "win": "Ctrl+T", "mac": "Cmd+T" },
+    "newFolder": { "label": { "ko": "새 폴더", "en": "New folder" }, "icon": "folder-new", "group": "item", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N" },
     "rename":    { "label": { "ko": "이름 바꾸기", "en": "Rename" }, "icon": "rename", "group": "item", "win": "F2", "mac": "Enter" },
-    "path":      { "label": { "ko": "경로 복사", "en": "Copy Path" }, "icon": "copy-path", "group": "item", "win": "Ctrl+Shift+C", "mac": "Opt+Cmd+C" },
+    "path":      { "label": { "ko": "경로 복사", "en": "Copy path" }, "icon": "copy-path", "group": "item", "win": "Ctrl+Shift+C", "mac": "Opt+Cmd+C" },
     "info":      { "label": { "ko": "정보", "en": "Info" }, "icon": "info", "group": "view", "win": "Alt+Enter", "mac": "Cmd+I" },
     "preview":   { "label": { "ko": "미리보기", "en": "Preview" }, "icon": "preview", "group": "view", "win": "Alt+P", "mac": "Cmd+Y" }
   },

@@ -17,7 +17,7 @@ import { appPicture } from './picture.ts';
 
 function signal() {
   const text = span('signal');
-  const frame = span('signal-frame', text);
+  const frame = span('signal-frame', text, ' ');
   frame.ariaHidden = 'true';
   return { frame, text };
 }
@@ -98,9 +98,9 @@ function content(k: ReturnType<typeof keycap>, slot: Slot, label: string, detail
     // 길게·두 번 표시는 이름과 함께 저장한다. 키 전체의 상속 스타일을 바꾸면 숨겨 둔 아이콘도 다시 계산된다.
     const hint = span('detail', detail);
     if (alternate) hint.dataset.alternate = alternate;
-    const words = [span('label', label), hint];
+    const words = [span('label', label), ' ', hint];
     face = span('key-face' + (compact ? ' long-reason' : ''), art,
-      ...(scene ? [span('caption', ...words)] : words), span('chord', chord));
+      ...(scene ? [span('caption', ...words)] : words), ' ', span('chord', chord));
     if (k.extended) face.classList.add('extended');
     face.ariaHidden = 'true';
     k.cap.append(face);
@@ -195,10 +195,13 @@ function paintKey(ctx: Session, k: ReturnType<typeof keycap>, slot: Slot, host: 
     k.hasPhotos = true;
     snapshot(k.face!, view);
   }
-  const gesture = slot.gesture === 'hold' ? tr('holdToRun') : slot.hold ? tr(slot.hold.kind) : '';
-  const aria = [host, label || tr('empty'), status, slot.steps && tr('symbol.sequence'), chord, slot.legend.kind === 'linked' && tr('linked'), gesture, secondary,
-    problem >= 0 && stepName(problem), problem >= 0 && tx(slot.steps?.[problem]?.label),
-    slot.double && tr('doubleAction'), tx(slot.double?.label), locked && tr(slot.state), why(slot.reason, true)].filter(Boolean).join(', ');
+  // 화면에 보이는 순서와 같은 말로 시작한다. 부가 동작의 사용법과 대상은 그 뒤에 읽는다.
+  const gesture = slot.gesture === 'hold' ? tr('holdToRun') : slot.hold ? tr(slot.hold.kind === 'secondary' ? 'hold' : 'repeat') : '';
+  const double = tx(slot.double?.label);
+  const aria = [status, label || tr('empty'), detail, chord, host, slot.steps && tr('symbol.sequence'),
+    slot.legend.kind === 'linked' && tr('linked'), gesture !== detail && gesture, secondary !== detail && secondary,
+    problem >= 0 && tx(slot.steps?.[problem]?.label), slot.double && tr('doubleAction'), double !== detail && double,
+    locked && tr(slot.state) !== detail && tr(slot.state), why(slot.reason, true)].filter(Boolean).join(', ');
   if (aria !== k.aria) k.cap.ariaLabel = k.aria = aria;
   const disabled = String(!edit && slot.state !== 'ready');
   if (k.disabled !== disabled) k.cap.ariaDisabled = k.disabled = disabled;

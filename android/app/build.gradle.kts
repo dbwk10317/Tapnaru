@@ -58,6 +58,10 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.zxing)
+    constraints {
+        // CameraX가 가져오는 Guava의 최소 버전.
+        implementation(libs.guava) { because("GHSA-xxph-c9ww-hj94") }
+    }
     // 안드로이드 모듈은 시험 도구의 갈래를 스스로 고르지 못한다.
     testImplementation(kotlin("test-junit5"))
     testRuntimeOnly(libs.junit.engine)

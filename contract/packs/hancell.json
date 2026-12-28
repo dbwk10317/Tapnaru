@@ -2,7 +2,7 @@
   "format": 1,
   "id": "hancell",
   "version": "1.0.0",
-  "name": { "ko": "한셀", "en": "Hancell" },
+  "name": { "ko": "한셀", "en": "HanCell" },
   "match": { "windows": ["hcell.exe"], "macos": [] },
   "support": "template",
   "palette": "green",

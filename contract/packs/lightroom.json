@@ -17,7 +17,7 @@
     "next": {"label": {"ko": "다음 사진", "en": "Next photo"}, "icon": "forward", "group": "jump", "win": "Right"},
     "pick": {"label": {"ko": "선택 플래그", "en": "Pick"}, "icon": "flag", "group": "mark", "win": "P"},
     "unflag": {"label": {"ko": "플래그 해제", "en": "Unflag"}, "icon": "deselect", "group": "mark", "win": "U"},
-    "five": {"label": {"ko": "별 다섯 개", "en": "Five stars"}, "icon": "star", "group": "mark", "win": "5"},
+    "five": {"label": {"ko": "별 5개", "en": "Five stars"}, "icon": "star", "group": "mark", "win": "5"},
     "grid": {"label": {"ko": "격자 보기", "en": "Grid"}, "icon": "grid", "group": "view", "win": "G"},
     "zoom": {"label": {"ko": "확대·축소", "en": "Zoom"}, "icon": "zoom-in", "group": "view", "win": "Z"},
     "compare": {"label": {"ko": "사진 비교", "en": "Compare"}, "icon": "compare", "group": "view", "win": "C"}

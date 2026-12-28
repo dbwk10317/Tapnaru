@@ -1,0 +1,65 @@
+/* 공통 역할은 tokens.css, 재질과 모드별 조합은 이곳에서 정한다.
+ * sky는 유리 뒤의 빛, hue는 선택 영역, hue-ink는 글자와 초점, accent-ink는 밝은 면 위의 기호다. */
+[data-skin=space]{--sample:linear-gradient(145deg,#71767e,#21242c 62%,#15181b)}
+[data-skin=silver]{--sample:linear-gradient(145deg,#fff 12%,#eff2f7 48%,#a3aab5)}
+[data-skin=aurora]{--sample:linear-gradient(135deg,#7af1e0,#9bafff 47%,#eabadc 75%,#ffdfbb)}
+:root{
+  --sky:radial-gradient(ellipse 85% 92% at 2% 0%,color-mix(in srgb,var(--sky-left) 65%,transparent),transparent),
+    radial-gradient(ellipse 95% 100% at 98% 0%,color-mix(in srgb,var(--sky-right) 68%,transparent),transparent),
+    radial-gradient(ellipse 102% 82% at 64% 105%,color-mix(in srgb,var(--sky-low) 75%,transparent),transparent);
+  --dock-glass:color-mix(in srgb,var(--fill) 72%,transparent)
+}
+html[data-skin][data-theme=light]{--base:var(--paper-light)}
+html[data-skin][data-theme=dark]{--base:var(--paper-dark)}
+html.flat[data-skin]{background:var(--sky),var(--base)}
+html[data-skin][data-theme=light]{
+  --ink-3:#505565;--line:#19254727;--good:#075835;--warn:#773800;--bad:#8b1930;--busy:#154781;
+  --live:#b01834;--on-live:#fff
+}
+html[data-skin][data-theme=dark]{
+  --ink-3:#c8cbd6;--line:#e9eeff32;--good:#a5f2ca;--warn:#ffdfab;--bad:#ffbdbc;--busy:#c5e3ff;
+  --live:#ff838a;--on-live:#340610
+}
+
+/* 낮은 채도의 청록과 연보라, 아래로 갈수록 분홍빛이 도는 배경. 넓은 면과 행동 색을 나눈다. */
+html[data-skin=aurora][data-theme=light]{
+  --sky-left:#9fece4;--sky-right:#c6bbff;--sky-low:#ffd1ea;--wash-strength:.58;
+  --panel:#f4f4fd;--fill:#fff;--fill-down:#dcdff5;--track:#e7e8f6;
+  --ink:#1c1b38;--ink-2:#41425e;--ink-3:#4e4f69;
+  --hue:#b5adff;--on-hue:#1e1639;--hue-ink:#493499;--accent-ink:#493499
+}
+html[data-skin=aurora][data-theme=dark]{
+  --sky-left:#0b5864;--sky-right:#513985;--sky-low:#72325b;--wash-strength:.55;
+  --panel:#212039;--fill:#2c2c48;--fill-down:#424169;--track:#353456;
+  --ink:#fcfbff;--ink-2:#e2e2fb;--ink-3:#d3d3ef;
+  --hue:#baafff;--on-hue:#21193b;--hue-ink:#d8d1ff;--accent-ink:#4c3598
+}
+
+/* 은빛 중립면과 단일 청색 강조. 어두운 모드에도 차가운 회색의 명도 차를 남긴다. */
+html[data-skin=silver][data-theme=light]{
+  --sky-left:#fbfdff;--sky-right:#e5eaf3;--sky-low:#e3e6ef;--wash-strength:.47;
+  --panel:#f5f6f9;--fill:#fff;--fill-down:#dce3ed;--track:#e8ebf0;
+  --ink:#181a20;--ink-2:#414755;--hue:#97c8ff;--on-hue:#071d36;--hue-ink:#004889;--accent-ink:#004889
+}
+html[data-skin=silver][data-theme=dark]{
+  --sky-left:#444953;--sky-right:#3d4452;--sky-low:#373d4b;--wash-strength:.36;
+  --panel:#24282e;--fill:#30343b;--fill-down:#444b56;--track:#383f47;
+  --ink:#fafbff;--ink-2:#e0e5ed;--hue:#82c3ff;--on-hue:#061e32;--hue-ink:#b5dcff;--accent-ink:#004889
+}
+
+/* 스페이스는 흑연색 위에 각 앱의 고유한 강조색을 유지한다. */
+html[data-skin=space][data-theme=light]{
+  --sky-left:#d8e3ee;--sky-right:#c1cdda;--sky-low:#d4d6de;--wash-strength:.18;
+  --panel:#eef1f6;--fill:#fcfdff;--fill-down:#cdd6e1;--track:#dfe6ec;
+  --ink:#121a23;--ink-2:#394651;--hue-ink:var(--accent-ink)
+}
+html[data-skin=space][data-theme=dark]{
+  --sky-left:#303944;--sky-right:#202633;--sky-low:#13151b;--wash-strength:0;
+  --panel:#1b1e24;--fill:#272b33;--fill-down:#3c414e;--track:#343841;
+  --ink:#fff;--ink-2:#e2e5ed
+}
+html[data-skin=space][data-palette=silver][data-theme=light]{--hue-ink:#154b7c;--accent-ink:#154b7c}
+html[data-skin=space][data-palette=silver][data-theme=dark]{--hue-ink:#b1daff;--accent-ink:#154b7c}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+  html[data-skin]{--sky:none;--dock-glass:var(--fill)}
+}

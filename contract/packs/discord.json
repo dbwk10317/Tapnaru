@@ -13,17 +13,17 @@
     "talk": {"ko": "대화", "en": "Chat", "tone": 3}
   },
   "actions": {
-    "mute": {"label": {"ko": "Discord 음소거 전환", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Ctrl+Shift+M"},
-    "deafen": {"label": {"ko": "듣기 차단 전환", "en": "Toggle deafen"}, "icon": "sound-off", "group": "voice", "win": "Ctrl+Shift+D"},
-    "audio": {"label": {"ko": "음성 채널로", "en": "Voice channel"}, "icon": "desktop-audio", "group": "voice", "win": "Ctrl+Alt+A"},
-    "prev": {"label": {"ko": "이전 채널", "en": "Prev channel"}, "icon": "back", "group": "jump", "win": "Alt+Up"},
+    "mute": {"label": {"ko": "Discord 음소거", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Ctrl+Shift+M"},
+    "deafen": {"label": {"ko": "헤드셋 음소거", "en": "Toggle deafen"}, "icon": "sound-off", "group": "voice", "win": "Ctrl+Shift+D"},
+    "audio": {"label": {"ko": "음성 채널 이동", "en": "Voice channel"}, "icon": "desktop-audio", "group": "voice", "win": "Ctrl+Alt+A"},
+    "prev": {"label": {"ko": "이전 채널", "en": "Previous channel"}, "icon": "back", "group": "jump", "win": "Alt+Up"},
     "next": {"label": {"ko": "다음 채널", "en": "Next channel"}, "icon": "forward", "group": "jump", "win": "Alt+Down"},
     "quick": {"label": {"ko": "빠른 전환", "en": "Quick switch"}, "icon": "find", "group": "jump", "win": "Ctrl+K"},
     "mentions": {"label": {"ko": "멘션", "en": "Mentions"}, "icon": "chat", "group": "talk", "win": "Ctrl+I"},
     "pins": {"label": {"ko": "고정 메시지", "en": "Pinned items"}, "icon": "flag", "group": "talk", "win": "Ctrl+P"},
     "people": {"label": {"ko": "멤버 목록", "en": "Members"}, "icon": "list", "group": "talk", "win": "Ctrl+U"},
-    "firstUnread": {"label": {"ko": "첫 안 읽은 글", "en": "First unread"}, "icon": "bookmark", "group": "talk", "win": "Shift+PageUp"},
-    "prevUnread": {"label": {"ko": "이전 미확인 채널", "en": "Prev unread"}, "icon": "prev-tab", "group": "jump", "win": "Alt+Shift+Up"},
+    "firstUnread": {"label": {"ko": "첫 미확인 메시지", "en": "First unread"}, "icon": "bookmark", "group": "talk", "win": "Shift+PageUp"},
+    "prevUnread": {"label": {"ko": "이전 미확인 채널", "en": "Previous unread"}, "icon": "prev-tab", "group": "jump", "win": "Alt+Shift+Up"},
     "nextUnread": {"label": {"ko": "다음 미확인 채널", "en": "Next unread"}, "icon": "next-tab", "group": "jump", "win": "Alt+Shift+Down"}
   },
   "common": {"new": null, "save": null, "open": null, "pastePlain": null, "redo": null},

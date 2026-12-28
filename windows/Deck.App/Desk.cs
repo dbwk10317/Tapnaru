@@ -128,7 +128,7 @@ internal sealed class Desk : IDesk
         if (watchingSessions && !locked && !dark && now >= sessionsAt)
         {
             sessionsAt = now + 1500;
-            sound.Poll(host?.Saved.Apps.GetValueOrDefault("windows:spotify") == "active");
+            sound.Poll(host?.SpotifyEnabled == true);
         }
         if (!busy) return;
         if (now - lookedAt >= AppsEvery) { lookedAt = now; programs.Look(catalog: false); locked = Station.Locked(); if (connected && !locked) Scout(now); }
@@ -184,7 +184,7 @@ internal sealed class Desk : IDesk
     public string Network() => net.State;
     public string Random() => Chance.Text(24);
     public IReadOnlyList<string> Addresses() => net.Addresses;
-    public IReadOnlyList<string> Features() => [];
+    public IReadOnlyList<string> Features() => ["host.focus"];
     public IReadOnlyList<UsbNode> Devices() => [];
     public string Screen() => dozing > 0 ? "asleep" : locked ? "locked" : dark ? "asleep" : "ready";
 
@@ -288,8 +288,9 @@ internal sealed class Desk : IDesk
     private void Open(ToHost.Action a, Action<Done> done)
     {
         void Back(Done r) => runner.OnThread(() => done(r));
-        switch (a.Name == "host.open" || a.Name == "host.output.open" ? a.Name : Packs.Action(a.Name)?.Host)
+        switch (a.Name is "host.open" or "host.focus" or "host.output.open" ? a.Name : Packs.Action(a.Name)?.Host)
         {
+            case "host.focus": programs.Focus(a.Args!.Ref!, Back); break;
             case "host.open": programs.Open(a.Args!.Ref!, Back); break;
             case "host.output.open": programs.Run("ms-settings:sound", Back); break;
             case "capture.region": Capture(Keys.Of("S"), "image", "&rectangle&enabledModes=All"); break;

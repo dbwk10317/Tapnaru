@@ -17,7 +17,7 @@ import { GUARD_DEFAULTS, TouchGuard, type CancelReason, type GuardEvent, type Gu
 import { look } from './palm.ts';
 import { reaches } from './finger.ts';
 import { DRIFT, stopping, whenPulled } from './flow.ts';
-import { seen } from './fresh.ts';
+import { readyAt, seen, whenFresh } from './fresh.ts';
 import { echoes, pressed } from './tap.ts';
 
 export interface KeyInputHandlers {
@@ -36,6 +36,7 @@ export class KeyInput {
   private readonly stop = new AbortController();
   private cells = new Map<number, { el: HTMLElement; x: number; y: number; r: number; b: number }>();
   private timer = 0;
+  private phaseTimer = 0;
   private shown: number | null = null;
   /** 살아 있는 접촉이 닿은 자리와 그때 칸이 있던 자리 */
   private from = { x: 0, y: 0, left: 0, top: 0 };
@@ -50,6 +51,17 @@ export class KeyInput {
     this.on = on;
     root.style.setProperty('--hold-ms', `${GUARD_DEFAULTS.holdMs}ms`);
     const opt = { signal: this.stop.signal };
+    // 독처럼 늦게 도착한 내용이 키를 밀면 배열은 같아도 손은 잠시 거른다.
+    // 한 번에 여러 칸이 움직이므로 그리기가 끝난 뒤 묶어서 표시한다.
+    let queued = false;
+    whenFresh(part => {
+      if (queued || !(root.contains(part) || part.contains(root))) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        if (!opt.signal.aborted) this.paintPhases();
+      });
+    }, opt.signal);
     // 길게 누르기는 화면에 닿은 것이 그 손가락뿐일 때만 실행한다. 키가 아닌 곳에 닿은 손도 알아야 한다.
     const first = { capture: true, passive: true, ...opt };
     const judge = (e: PointerEvent) => { if (look(e) === 'palm') this.apply(this.guard.palm(e.pointerId, e.timeStamp)); };
@@ -130,7 +142,7 @@ export class KeyInput {
     if (c && Math.hypot(c.x - this.from.left, c.y - this.from.top) >= DRIFT) this.apply(this.guard.cancel(p.id, performance.now()));
   }
 
-  dispose(): void { this.stop.abort(); clearTimeout(this.timer); }
+  dispose(): void { this.stop.abort(); clearTimeout(this.timer); clearTimeout(this.phaseTimer); }
 
   private at(e: PointerEvent): number | null {
     for (const [cell, c] of this.cells) if (e.clientX >= c.x && e.clientX < c.r && e.clientY >= c.y && e.clientY < c.b) return cell;
@@ -205,9 +217,17 @@ export class KeyInput {
   }
 
   private paintPhases(): void {
+    const now = performance.now();
+    let next = Infinity;
     for (const [cell, { el }] of this.cells) {
-      const phase = this.guard.phase(cell);
+      let phase = this.guard.phase(cell);
+      if (phase === 'ready') {
+        const at = readyAt(el);
+        if (now < at) { phase = 'settling'; next = Math.min(next, at); }
+      }
       if (el.dataset.phase !== phase) el.dataset.phase = phase;
     }
+    clearTimeout(this.phaseTimer);
+    if (next < Infinity) this.phaseTimer = window.setTimeout(() => this.paintPhases(), Math.ceil(next - now));
   }
 }

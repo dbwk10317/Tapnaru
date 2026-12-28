@@ -11,8 +11,7 @@ object Reasons {
     fun known(code: String) = code in codes
     fun short(r: Reason, product: String): Text {
         val t = (codes[r.code] ?: codes.getValue("unknown")).short
-        fun fill(s: String) = (r.params.orEmpty() + ("product" to product)).entries.fold(s) { acc, (k, v) -> acc.replace("{$k}", v) }
-        return Text(fill(t.ko), fill(t.en))
+        return t.fill(r.params.orEmpty() + ("product" to product))
     }
 }
 

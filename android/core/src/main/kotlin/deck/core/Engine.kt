@@ -63,6 +63,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         var want: ToHost.Want? = null
         /** 이 컴퓨터가 설정을 바꾸도록 허락한 태블릿인가. 아니면 상태만 본다. */
         var control = false; private set
+        var canFocus = false; private set
         /** 이 컴퓨터가 마지막으로 확정해서 알린 장치 상태. 내 교정과 다르면 다시 알려 줄 기회를 준 뒤의 것만 믿는다. */
         /** 화면에 마지막으로 보인 연결 상태 */
         var shownLink = ""
@@ -81,6 +82,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             state.begin(welcome.session)
             seq = 0; asleep = false; refusal = null; want = null; partsRev = null; iconsAsked.clear(); shots.up(now)
             control = welcome.role == "control"
+            canFocus = "host.focus" in welcome.features
             learn(listOf(address) + welcome.addresses, record.copy(
                 name = if (record.renamed) record.name else tidy(welcome.host.name, NAME).ifEmpty { record.name },
                 os = welcome.host.os, form = welcome.host.form, version = tidy(welcome.host.version, NAME),
@@ -180,11 +182,11 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
                 if (state.apps.any { it.ref == a.ref && it.state == wanted }) {
                     pendingApp = null
                     val text = when (wanted) {
-                        "active" -> Text("${a.name} 추가됨", "${a.name} added")
-                        "excluded" -> Text("${a.name} 배열을 보관했습니다", "${a.name} layout archived")
-                        else -> Text("${a.name} 입력을 차단했습니다", "${a.name} blocked")
+                        "active" -> word("addedNamed", "app" to a.name)
+                        "excluded" -> word("archivedNamed", "app" to a.name)
+                        else -> word("blockedNamed", "app" to a.name)
                     }
-                    notice(text, Text("되돌리기", "Undo")) {
+                    notice(text, word("undo")) {
                         if (state.apps.any { it.ref == a.ref && it.state == wanted }) say(ToHost.AppSet(a.ref, a.state))
                     }
                 }
@@ -295,12 +297,12 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             if (target.action == "host.open") adopt(h, target.args!!.ref!!)
             line = act(target, step(n), now(), entry = line.takeIf { again }, after = done)
         }
-        private fun step(n: Int) = slot.steps!![n].label.let { Text("${slot.label.ko} · ${it.ko}", "${slot.label.en} · ${it.en}") }
+        private fun step(n: Int) = slot.steps!![n].label.let { word("stepTitle", "title" to slot.label, "step" to it) }
         override fun ended(told: Boolean) {
             val why = run.reason
             if (!told) commands.refuse(h.id, null, step(run.at), null, why)
             commands.finish(ref, run.end!!.result, why)
-            if (why != null && why.code != STOPPED) Reasons.short(why, device.meta.product).let { notice(Text("‘${slot.label.ko}’ ${run.at + 1}단계에서 멈췄습니다\n${it.ko}", "“${slot.label.en}” stopped at step ${run.at + 1}\n${it.en}"), null, work = null) }
+            if (why != null && why.code != STOPPED) Reasons.short(why, device.meta.product).let { notice(word("stepFailed", "title" to slot.label, "n" to run.at + 1, "error" to it), null, work = null) }
             mark(Part.RUN, Part.DECK)
         }
         /** 사용자가 멈췄으면 실패한 것이 아니다. */
@@ -373,6 +375,8 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
     private var runs = 0
     private var runKey: RunView? = null
     private var libraryHost: String? = null
+    private var switching: Intent.AppFocus? = null
+    private var focusUntil: Long? = null
     private var notice: Notice? = null
     private var noticeUntil: Long? = null
     private var undo: (() -> Unit)? = null
@@ -398,7 +402,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         if (loaded.recovered) notice(Reason("recovered"))
     }
 
-    val wakeAt: Long? get() = (sequenceOf(route.wakeAt, commands.wakeAt, onboarding.wakeAt, noticeUntil, settleAt, lazyAt, recording?.takeIf { it.live }?.until, watching?.shots?.wakeAt, going?.run?.let { r -> r.end?.let { it.at + LINGER } ?: r.wakeAt }) + hosts.values.asSequence().map { it.peer.wakeAt }).filterNotNull().minOrNull()
+    val wakeAt: Long? get() = (sequenceOf(route.wakeAt, commands.wakeAt, onboarding.wakeAt, noticeUntil, settleAt, focusUntil, lazyAt, recording?.takeIf { it.live }?.until, watching?.shots?.wakeAt, going?.run?.let { r -> r.end?.let { it.at + LINGER } ?: r.wakeAt }) + hosts.values.asSequence().map { it.peer.wakeAt }).filterNotNull().minOrNull()
 
     // ── 바깥에서 부르는 것 ──
 
@@ -429,6 +433,15 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         for (h in hosts.values) h.peer.tick(now)
         route.step(now); commands.tick(now); onboarding.tick(now)
         if (due(noticeUntil, now)) clearNotice()
+        if (due(focusUntil, now)) {
+            switching?.let { i ->
+                val host = hosts[i.hostId]
+                val name = host?.state?.apps?.firstOrNull { it.ref == i.ref }?.name
+                notice(if (name != null) Reason("run_late", mapOf("app" to name)) else Reason("no_answer"))
+                host?.say(ToHost.Resync)
+            }
+            clearSwitch()
+        }
         if (due(settleAt, now)) { settleAt = null; mark(Part.DECK) }
         recording?.let { r -> if (r.live && now >= r.until) { hosts[r.host]?.say(ToHost.RecordCancel(r.req)); r.fail(reason("rec_timeout", r.host)); mark(Part.EDIT, Part.DECK) } }
     }
@@ -464,7 +477,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
     /** 지금 내보낼 글 */
     fun export(): String = Transfer.write(saved) { hosts[it]?.record?.os ?: saved.once[it] }
     /** 사용자가 고른 곳에 다 썼는가 */
-    fun exported(ok: Boolean) = enter { if (ok) notice(Text("배열과 설정을 내보냈습니다", "Layouts and settings exported"), null, good = true, work = null) else notice(Reason("export_failed")) }
+    fun exported(ok: Boolean) = enter { if (ok) notice(word("exportDone"), null, good = true, work = null) else notice(Reason("export_failed")) }
     /** 사용자가 고른 파일의 글. 고르지 않았으면 null */
     fun imported(text: String?) = enter {
         // 편집하는 동안 가져오면 편집을 저장할 때 가져온 것이 사라진다.
@@ -513,7 +526,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
                 pin = s?.let { Pin(it.host, it.app!!.ref, it.app.name) }
                 mark(Part.DECK)
             }
-            is Intent.PinReturn -> pin?.let { p -> act(Target("host.open", Args(ref = p.ref), "host"), Text("${p.name} 열기", "Open ${p.name}"), now) }
+            is Intent.PinReturn -> pin?.let { p -> act(Target("host.open", Args(ref = p.ref), "host"), word("openNamed", "app" to p.name), now) }
 
             is Intent.RoutePick -> if (draft == null && recording?.live != true && route.pick(i.hostId, now) && saved.preferred != i.hostId) {
                 saved = saved.copy(preferred = i.hostId)
@@ -539,25 +552,26 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
                 else notice(Reason("choice_gone"))
             }
             is Intent.Volume -> slide(i.token, percent(i.value), i.final, now)
-            is Intent.Mute -> output(i.token, Text("음소거", "Mute"), now) { Target("host.mute", Args(it.ref, it.gen, on = i.on), "host") }
+            is Intent.Mute -> output(i.token, word(if (i.on) "mute" else "unmute"), now) { Target("host.mute", Args(it.ref, it.gen, on = i.on), "host") }
             is Intent.Output -> {
                 // 지금 쓰는 출력이 없어도 고를 수 있는 것이 있으면 고른다.
                 val h = target()
-                val label = Text("소리 출력", "Sound output")
+                val label = word("output")
                 if (h == null || Sound.token(h.state) != i.token || h.state.audio?.choices?.any { it.ref == i.ref } != true) commands.refuse(h?.id ?: shown?.host, null, label, null, Reason("endpoint_changed"))
                 else act(Target("host.output", Args(i.ref), "host"), label, now)
             }
             is Intent.Mic -> {
                 val h = target()
                 val m = h?.state?.audio?.mic
-                val label = if (i.live) Text("마이크 켜기", "Mic on") else Text("마이크 끄기", "Mic off")
+                val label = if (i.live) word("micOn") else word("micOff")
                 if (h == null || m == null || Sound.token(h.state, m.ref, m.gen) != i.token) commands.refuse(h?.id ?: shown?.host, null, label, null, Reason("endpoint_changed"))
                 else act(Target("host.mic", Args(m.ref, m.gen, on = i.live), "host"), label, now)
             }
-            is Intent.OutputSettings -> act(Target("host.output.open", null, "host"), Text("소리 설정", "Sound settings"), now)
+            is Intent.OutputSettings -> act(Target("host.output.open", null, "host"), word("soundSettings"), now)
             is Intent.Capture -> act(Target("common.capture", null, "host"), Packs.action("common.capture")!!.label, now)
 
             is Intent.LibraryHost -> if (i.hostId in hosts) { libraryHost = i.hostId; mark(Part.LIBRARY) }
+            is Intent.AppFocus -> switchApp(i, now)
             is Intent.AppOpen -> {
                 val h = target()?.takeIf { it.id == i.hostId } ?: return
                 val a = h.state.apps.firstOrNull { it.ref == i.ref && it.state == "active" } ?: return
@@ -621,10 +635,38 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
 
     // ── 키 ──
 
+    /** 독에서는 실행 중인 등록 앱으로만 이동한다. 전환을 확인하기 전에는 이전 배열의 키를 받지 않는다. */
+    private fun switchApp(i: Intent.AppFocus, now: Long) {
+        if (!saved.prefs.dock || draft != null || switching != null || deck.pending || going?.run?.live == true) return
+        val h = target()?.takeIf { it.id == i.hostId && it.canFocus && it.control && route.permit(now)?.epoch == i.epoch } ?: return
+        val app = h.state.apps.firstOrNull { it.ref == i.ref && it.state == "active" && it.running } ?: return
+        if (h.state.focus?.app?.ref == i.ref) { followFront(); return }
+        switching = i
+        mark(Part.DECK)
+        act(Target("host.focus", Args(ref = app.ref), "host"), Text(app.name), now) { result, why ->
+            if (switching !== i) return@act
+            if (route.permit(device.now())?.let { it.host == h.id && it.epoch == i.epoch } != true) clearSwitch()
+            else if (h.state.focus?.app?.ref == i.ref) followFront()
+            else if (result == "done" || result == "sent") {
+                // 응답과 새 창의 상태는 따로 온다. 새 창이 확인될 때까지 이전 키를 다시 열지 않는다.
+                focusUntil = device.now() + 1_500
+            } else {
+                clearSwitch()
+                notice(why ?: Reason("run_late", mapOf("app" to app.name)))
+            }
+        }
+    }
+
+    private fun clearSwitch() { switching = null; focusUntil = null; mark(Part.DECK) }
+    private fun followFront() {
+        clearSwitch()
+        pin = null; opened = null; peek = null; turned()
+    }
+
     private fun press(i: Intent.Press, now: Long) {
         val slot = deck.slots.getOrNull(i.cell - 1)
         val s = shown
-        fun refuse(why: Reason?) = commands.refuse(s?.host.takeIf { draft == null }, i.ref, slot?.label ?: Text("?"), deck.app?.name?.ko, why)
+        fun refuse(why: Reason?) = commands.refuse(s?.host.takeIf { draft == null }, i.ref, slot?.label ?: Text("?"), deck.app?.name?.of(saved.prefs.lang), why)
         // 화면이 보고 누른 배열과 지금 배열이 다르면 새 배열의 같은 자리로 넘기지 않는다.
         if (draft != null || s == null || slot?.actionId == null || slot.token != i.token || deck.pending) return refuse(reason("settling"))
         if (slot.state != "ready") return refuse(slot.reason)
@@ -691,7 +733,11 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val permit = route.permit(now)
         val h = permit?.let { hosts[it.host] }
         val focus = h?.state?.focus
-        val app = if (target.scope != "host") focus?.app?.name else Packs.owner(target.action)?.name?.ko
+        val app = when {
+            target.scope != "host" -> focus?.app?.name
+            target.action == "host.focus" || target.action == "host.open" -> h?.state?.apps?.firstOrNull { it.ref == target.args?.ref }?.name
+            else -> Packs.owner(target.action)?.name?.of(saved.prefs.lang)
+        }
         if (h == null || target.scope != "host" && focus == null) { val why = named(route.reason) ?: reason("route_lost"); commands.refuse(shown?.host, ref, label, app, why); after("cancelled", why); return null }
         return commands.send(permit, target, focus, ref, label, app, now, quiet, entry, after)
     }
@@ -707,7 +753,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             return
         }
         val action = if (mute != null) "host.app.mute" else if (value in 0..100) "host.app.volume" else return
-        act(Target(action, Args(ref, o.gen, value, mute), "host"), Text("앱 음량", "App volume"), now)
+        act(Target(action, Args(ref, o.gen, value, mute), "host"), word("appVolume"), now)
     }
 
     private fun output(token: String, label: Text, now: Long, make: (AudioReport.Output) -> Target) {
@@ -721,7 +767,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         if (sliding) { slideNext = { slide(token, value, final, device.now()) }; return }
         val h = target()
         val o = h?.state?.audio?.output
-        val label = Text("음량 $value", "Volume $value")
+        val label = word("volumeAt", "n" to value)
         if (o == null || Sound.token(h.state, o.ref, o.gen) != token) { if (final) commands.refuse(h?.id ?: shown?.host, null, label, null, Reason("endpoint_changed")); return }
         sliding = true
         act(Target("host.volume", Args(o.ref, o.gen, value = value), "host"), label, now, quiet = !final) { _, _ -> sliding = false; val next = slideNext; slideNext = null; next?.invoke() }
@@ -754,8 +800,8 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         return agents.map { id ->
             val seen = hosts.values.mapNotNull { h -> h.agent(id, now)?.let { h.id to it } }.filter { (_, a) -> a.ageMs != null }
             val newest = seen.minByOrNull { (_, a) -> a.ageMs!! }
-            val best = (seen.firstOrNull { (h, a) -> h == here && a.ageMs!! - newest!!.second.ageMs!! < Agent.BEHIND } ?: newest)?.second
-            AgentUsage(id, Agents.name(Agents.CELL + id)!!.en, best?.ageMs, best?.limits.orEmpty())
+            val best = (seen.firstOrNull { (h, a) -> h == here && a.ageMs!! - newest!!.second.ageMs!! < Agent.BEHIND } ?: newest)
+            AgentUsage(id, Agents.name(Agents.CELL + id)!!.en, best?.second?.ageMs, best?.second?.limits.orEmpty(), best?.first)
         }
     }
     private fun compose(h: Host, s: Shown, lock: Reason? = null): Compose {
@@ -764,21 +810,22 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val own = if (lock == null && !away) h.state.map else h.state.mapOf(s.app?.ref)
         // 다시 이어진 컴퓨터는 앞에 있는 앱의 표부터 준다. 그때까지는 공통 표로 그린다.
         return Compose(h.state, own ?: h.state.mapOf(null), s.app?.let { Text(it.name) } ?: s.name, s.app?.pack, layout(s), s.mode, page, lock, away, borrowed = own == null && s.app?.let(Packs::apart) == true, picture = h::iconOf, view = h::viewOf,
-            own = s.ref.takeIf { it != COMMON }, busy = going?.takeIf { it.run.live && it.on(s) }?.let { it.place.cell to it.name })
+            own = s.ref.takeIf { it != COMMON }, lang = saved.prefs.lang, busy = going?.takeIf { it.run.live && it.on(s) }?.let { it.place.cell to it.name })
     }
     /** 지금 앞에 있는 앱에 무엇을 보낼 수 있는지 본다. 어느 배열이 보이는지와는 상관없다. */
     private fun front(h: Host): Compose {
         val app = h.state.focus?.app; val own = h.state.map
-        return Compose(h.state, own ?: h.state.mapOf(null), Text(app?.name ?: "?"), app?.pack, Layout(Packs.layout(app?.pack), emptyMap()), "", 0, borrowed = own == null && app?.let(Packs::apart) == true)
+        return Compose(h.state, own ?: h.state.mapOf(null), Text(app?.name ?: "?"), app?.pack, Layout(Packs.layout(app?.pack), emptyMap()), "", 0, borrowed = own == null && app?.let(Packs::apart) == true, lang = saved.prefs.lang)
     }
     private fun compose(d: Draft): Compose {
         val h = hosts.getValue(d.host)
-        return Compose(h.state, h.state.mapOf(d.app.takeIf { it != COMMON }), d.name, packOf(d), d.layout, mode(d), page, editing = true, recording = recording?.takeIf { it.live && it.place == Place(mode(d), page, it.place.cell) }?.place?.cell, picture = h::iconOf, view = h::viewOf, own = d.app.takeIf { it != COMMON })
+        return Compose(h.state, h.state.mapOf(d.app.takeIf { it != COMMON }), d.name, packOf(d), d.layout, mode(d), page, editing = true, lang = saved.prefs.lang, recording = recording?.takeIf { it.live && it.place == Place(mode(d), page, it.place.cell) }?.place?.cell, picture = h::iconOf, view = h::viewOf, own = d.app.takeIf { it != COMMON })
     }
 
     /** 창이나 모드가 바뀌었다. 첫 변화는 바로 그리고, 잇달아 바뀌면 조용해질 때까지 모은다. 그동안 입력은 잠겨 있다. */
     private fun refocused(h: Host, now: Long) {
         if (route.target != h.id) return
+        if (focusUntil != null && h.state.focus?.app?.ref == switching?.ref) followFront()
         settleAt = if (now - focusAt < QUIET) now + QUIET else null
         focusAt = now
     }
@@ -827,7 +874,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val linked = own && front && pack.support == "linked" && focus.link == "on"
         val actual = if (linked) layout.linked(focus.mode) else null
         val tie = if (live != null) when (live.link) { "on" -> "linked"; "none" -> "keys"; else -> "lost" } else if (!own || !front) "keys" else if (linked) "linked" else if (focus.link == "lost") "lost" else "keys"
-        val card = if (over || app == null) base else DeckApp(app.ref, Text(app.name), tie, h.iconOf(app.ref), palette(app.pack))
+        val card = if (over || app == null) base else DeckApp(app.ref, Text(app.name), tie, h.iconOf(app.ref), palette(app.pack), if (own) pack.id else null)
         // 아무것도 보내지 않기로 한 앱이 앞이면 편집 키가 모두 잠긴다. 앱을 고르는 홈을 먼저 보인다.
         val situation = if (own) null else if (over || app == null || app.state == "blocked") NOTHING else ANOTHER
         val home = if (own) null else Home(if (over) appFor(h)?.name else null)
@@ -909,8 +956,8 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         if (d.dirty) {
             val old = saved.profiles[d.key] ?: Profile()
             val pack = packOf(d).takeIf { it != Packs.common.id && Packs.layout(it) === d.pack } ?: saved.apps[d.key]?.pack
-            if (!commit(d.key, d.cells, d.summary(), if (d.app == COMMON) null else SavedApp(d.name.ko, pack, device.wall()))) return
-            notice(Text("배열을 저장했습니다", "Layout saved"), Text("되돌리기", "Undo")) { commit(d.key, old.cells, Text("저장한 배열을 되돌림", "Undid the last save"), null) }
+            if (!commit(d.key, d.cells, d.summary(), if (d.app == COMMON) null else SavedApp(d.name.of(saved.prefs.lang), pack, device.wall()))) return
+            notice(word("layoutSaved"), word("undo")) { commit(d.key, old.cells, word("saveUndone"), null) }
         }
         endEdit()
     }
@@ -977,7 +1024,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         stopRecording()
         val h = hosts.getValue(d.host)
         // 컴퓨터가 먼저 시간이 다 됐다고 알려 준다. 그 말이 오지 않을 때를 위해 조금 더 기다렸다가 스스로 닫는다.
-        val r = Taking(++recordings, d.host, p, tidy(label, Draft.LABEL).ifEmpty { "단축키" }, device.now() + Limits.RECORD + Limits.RESULT)
+        val r = Taking(++recordings, d.host, p, tidy(label, Draft.LABEL).ifEmpty { word("shortcut").of(saved.prefs.lang) }, device.now() + Limits.RECORD + Limits.RESULT)
         recording = r
         unable(h)?.let(r::fail) ?: h.say(ToHost.Record(r.req, d.app.takeIf { it != COMMON }, r.label))
         mark(Part.EDIT, Part.DECK)
@@ -1028,7 +1075,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             saved = copy; mark(Part.LIBRARY); turned()
             return true
         }
-        if (update(next)) notice(Text("홈 배치를 바꿨습니다", "Home updated"), Text("되돌리기", "Undo")) {
+        if (update(next)) notice(word("homeSaved"), word("undo")) {
             if (saved.programs[h.id] == next && draft == null) update(old) else notice(Reason("choice_gone"))
         }
     }
@@ -1117,7 +1164,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
     private fun item(l: Transfer.Landing, places: List<Place>): Incoming.Item {
         val h = hosts.getValue(l.host); val ref = l.app?.ref; val next = layout(l); val name = if (l.app == null) Packs.common.name else Text(l.app.name)
         val keys = places.groupBy { it.mode to it.page }.flatMap { (sheet, cells) ->
-            val c = Compose(h.state, h.state.mapOf(ref), name, l.app?.pack, next, sheet.first, sheet.second, editing = true, picture = h::iconOf, view = h::viewOf, own = ref)
+            val c = Compose(h.state, h.state.mapOf(ref), name, l.app?.pack, next, sheet.first, sheet.second, editing = true, lang = saved.prefs.lang, picture = h::iconOf, view = h::viewOf, own = ref)
             c.slots().filter { s -> s.actionId != null && cells.any { it.cell == s.cell } }.map { s ->
                 // 컴퓨터가 아직 모르는 단축키의 이름은 파일에 적힌 것이다.
                 val label = l.entry.shortcuts.takeIf { next.at(Place(sheet.first, sheet.second, s.cell))?.label == null }?.firstOrNull { it.action == s.actionId }?.label
@@ -1141,25 +1188,25 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         // 넣을 것이 하나도 남지 않았으면 아무것도 바꾸지 않는다. 까닭은 창에 이미 보인다.
         if (places.isEmpty() && prefs == before.prefs) return mark(Part.INCOMING)
         val keys = places.flatMap { l -> l.shortcuts.map { "${l.host}|${it.action}" to SavedKey(it.chord, it.label) } }.toMap()
-        if (!commit(saved.copy(prefs = prefs, keys = keys + saved.keys), places.map { Fresh(it.key, it.cells, it.app?.let { a -> SavedApp(a.name, a.pack, device.wall()) }) }, Text("가져온 배열", "Imported"))) return
+        if (!commit(saved.copy(prefs = prefs, keys = keys + saved.keys), places.map { Fresh(it.key, it.cells, it.app?.let { a -> SavedApp(a.name, a.pack, device.wall()) }) }, word("layoutImported"))) return
         val added = places.filter { it.app?.state == "available" }
         for (l in added) hosts.getValue(l.host).say(ToHost.AppSet(l.app!!.ref, "active"))
         for (l in places) if (l.shortcuts.isNotEmpty())
             hosts.getValue(l.host).say(ToHost.ShortcutPropose(l.shortcuts.map { ToHost.ShortcutPropose.Item(it.action, l.app?.pack ?: l.entry.pack, l.app?.ref, it.chord, it.label) }))
         arrive(null); mark(Part.PREFS)
-        val n = places.size; val lost = chosen.size - n; val layouts = if (n == 1) "1 layout" else "$n layouts"
-        val what = when {
-            n == 0 -> Text("설정을", "settings")
-            prefs != before.prefs -> Text("배열 ${n}개와 설정을", "$layouts and settings")
-            else -> Text("배열 ${n}개를", layouts)
+        val n = places.size; val lost = chosen.size - n
+        val result = when {
+            n == 0 -> word("importSettings")
+            prefs != before.prefs -> word(if (n == 1) "importBothOne" else "importBothMany", "n" to n)
+            else -> word(if (n == 1) "importedOne" else "importMany", "n" to n)
         }
-        val rest = if (lost > 0) Text("\n배열 ${lost}개는 넣지 못했습니다", "\n$lost couldn't be added") else Text("", "")
-        notice(Text("${what.ko} 가져왔습니다${rest.ko}", "Imported ${what.en}${rest.en}"), Text("되돌리기", "Undo")) {
+        val summary = if (lost == 0) result else word(if (lost == 1) "lostOne" else "lostMany", "n" to lost, "result" to result)
+        notice(summary, word("undo")) {
             // 전에 없던 배열은 남기지 않고, 있던 것은 앞의 모습으로 한 판을 더 남긴다.
             val (old, new) = places.map { it.key }.partition { it in before.profiles }
             val keys = places.mapTo(HashSet()) { it.key }; val apps = saved.apps - keys + before.apps.filterKeys { it in keys }
             val back = saved.copy(prefs = saved.prefs.back(before.prefs, prefs), profiles = saved.profiles - new.toSet(), apps = apps)
-            if (commit(back, old.map { Fresh(it, before.profiles.getValue(it).cells, null) }, Text("가져온 배열을 되돌림", "Undid the import"))) {
+            if (commit(back, old.map { Fresh(it, before.profiles.getValue(it).cells, null) }, word("importUndone"))) {
                 for (l in added) hosts[l.host]?.say(ToHost.AppSet(l.app!!.ref, "available"))
                 mark(Part.PREFS)
             }
@@ -1172,8 +1219,9 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             "lang" -> v?.contentOrNull?.takeIf { it in Prefs.LANGS }?.let { p.copy(lang = it) }
             "keyLayout" -> v?.contentOrNull?.takeIf { it in Prefs.KEY_LAYOUTS }?.let { p.copy(keyLayout = it) }
             "railView" -> v?.contentOrNull?.takeIf { it in Prefs.RAILS }?.let { p.copy(railView = it) }
-            "skin" -> v?.contentOrNull?.takeIf { it in Prefs.SKINS }?.let { p.copy(skin = it) }
+            "skin" -> v?.contentOrNull?.takeIf { it in Prefs.SKINS }?.let { p.copy(skin = it, theme = "preset") }
             "theme" -> v?.contentOrNull?.takeIf { it in Prefs.THEMES }?.let { p.copy(theme = it) }
+            "dock" -> v?.takeUnless { it.isString }?.booleanOrNull?.let { p.copy(dock = it) }
             "legends" -> v?.booleanOrNull?.let { p.copy(legends = it) }
             "textScale" -> v?.doubleOrNull?.takeIf { it in Prefs.SCALES }?.let { p.copy(textScale = it) }
             "motion" -> v?.contentOrNull?.takeIf { it in Prefs.MOTIONS }?.let { p.copy(motion = it) }
@@ -1221,16 +1269,21 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         if (key != routeKey) {
             if (view.target != routeKey?.target) { settleAt = null; focusAt = now; if (view.target != null && view.target != pin?.host) pin = null; if (view.target != null && view.target != opened?.host) opened = null }
             if (view.target != routeKey?.target) mark(Part.AGENTS)
+            if (switching != null && (view.target != routeKey?.target || view.epoch != routeKey?.epoch)) clearSwitch()
             routeKey = key
             mark(Part.ROUTE, Part.DECK, Part.AUDIO, Part.LIBRARY)
         }
         for (h in hosts.values) if (h.link != h.shownLink) { h.shownLink = h.link; mark(Part.HOSTS) }
-        for (h in hosts.values) if (h.peer.isUp) ToHost.Want(metrics = awake, activity = false).let { if (it != h.want) { h.want = it; h.say(it) } }
+        for (h in hosts.values) if (h.peer.isUp) {
+            val prefs = saved.prefs.takeIf { h.control }
+            val want = ToHost.Want(awake, false, prefs?.skin, prefs?.dark(device.meta.dark))
+            if (want != h.want) { h.want = want; h.say(want) }
+        }
         val search = awake && (onboarding.looking || hosts.values.any { !it.peer.isUp && it.refusal == null })
         if (search != searching) { searching = search; device.search(search) }
 
         if (Part.DECK in dirty) {
-            val next = buildDeck()
+            val next = if (switching != null) deck.copy(pending = true) else buildDeck()
             if (next.copy(revision = deck.revision, cause = deck.cause) != deck) deck = next.copy(revision = deck.revision + 1, cause = if (asked) "asked" else "followed")
             if (going != null) mark(Part.RUN)
         }
@@ -1305,7 +1358,12 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         // 컴퓨터에서 지웠거나 아직 목록을 받지 못한 앱의 배열도 찾을 수 있어야 한다.
         val known = here.mapTo(HashSet()) { it.ref }
         val kept = saved.apps.filterKeys { it.startsWith("${h.id}|") }.mapKeys { it.key.substringAfter('|') }.filterKeys { it !in known }.map { (ref, a) -> view(ref, a.name, a.pack, "excluded", false, null) }
-        return Library(h.id, h.state.focus?.app?.ref, here + kept, homeSlots(h))
+        val dock = target()?.takeIf { it.canFocus && it.control }?.let { pc ->
+            val apps = pc.state.apps.filter { it.running && it.state == "active" }
+                .map { DockApp(it.ref, it.name, pc.iconOf(it.ref)) }
+            AppDock(pc.id, pc.state.focus?.app?.ref, apps)
+        }
+        return Library(h.id, h.state.focus?.app?.ref, here + kept, homeSlots(h), dock)
     }
 
     private fun starters(d: Draft, actions: List<ActionView>): List<Starter> {

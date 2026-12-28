@@ -12,9 +12,10 @@ export interface Pack {
   name: Text;
   /**
    * windows는 실행 파일 이름(소문자), macos는 번들 식별자. common은 비워 둔다.
+   * store는 Microsoft Store의 바로 가기가 도우미를 가리킬 때 쓰는 전체 앱 ID(AUMID)다. 첫 실행 파일로 연결한다.
    * window는 Windows에서 창 클래스 이름의 앞부분이다. 실행 파일로 팩을 찾지 못한 앱의 창에만 쓴다. 같은 바탕으로 만든 앱은 받는 단축키가 같다.
    */
-  match: { windows: string[]; macos: string[]; window?: string[] };
+  match: { windows: string[]; macos: string[]; window?: string[]; store?: string[] };
   /** linked: 앱 안의 연동이 있다. keys: 대조한 단축키 배열. template: 제 배열이 없고 공통 동작의 조합만 안다. */
   support: 'linked' | 'keys' | 'template';
   /** 등록하지 않아도 전용 배열을 쓴다. 운영체제에 딸린 앱(파일 관리자)에만 쓴다. */

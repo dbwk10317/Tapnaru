@@ -3,6 +3,7 @@ import DeckCore
 /// 맥의 모양. contrast는 대비 증가, clear는 투명도를 줄이지 않았는가, still은 동작 줄이기
 package struct Theme: Equatable {
     package let dark: Bool, contrast: Bool, clear: Bool, still: Bool
+    package var paper: Int = 0
     package init(dark: Bool, contrast: Bool, clear: Bool, still: Bool) { self.dark = dark; self.contrast = contrast; self.clear = clear; self.still = still }
     /// 창 뒤에 반투명 재질을 까는가. 화면은 이때 바탕을 칠하지 않는다.
     package var material: Bool { clear && !contrast }

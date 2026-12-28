@@ -11,7 +11,7 @@ namespace Deck.Pc;
 internal sealed class Outposts : IDisposable
 {
     private const int Every = 30_000, Patience = 8000, Sluggish = 3000;
-    private static readonly Text Slow = new("응답이 늦습니다", "Slow to respond"), Full = new("저장 공간이 얼마 남지 않았습니다", "Almost out of space");
+    private static readonly Text Slow = App.Say("monitorSlow"), Full = App.Say("monitorFull");
 
     private sealed class Post(Settings.Watched what)
     {
@@ -31,8 +31,8 @@ internal sealed class Outposts : IDisposable
     public Outposts(Action changed)
     {
         this.changed = changed;
-        // 살아 있는지만 본다. 다른 주소로 옮겨 가라는 답도 살아 있다는 뜻이라 따라가지 않는다. 집 안 장비는 스스로 만든 인증서를 쓰는 일이 많다.
-        web = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(5), SslOptions = { RemoteCertificateValidationCallback = (_, _, _, _) => true } })
+        // 살아 있는지만 본다. 다른 주소로 옮겨 가라는 답도 살아 있다는 뜻이라 따라가지 않는다. HTTPS 인증서는 운영체제의 신뢰 설정을 따른다.
+        web = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(5) })
             { Timeout = TimeSpan.FromMilliseconds(Patience) };
         web.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Mozilla", "5.0"));
     }
@@ -79,7 +79,13 @@ internal sealed class Outposts : IDisposable
         {
             using var r = await web.GetAsync(w.Where, HttpCompletionOption.ResponseHeadersRead, stop.Token).ConfigureAwait(false);
             var slow = Environment.TickCount64 - began > Sluggish;
-            return r.StatusCode >= HttpStatusCode.InternalServerError ? new Node(w.Id, w.Name, "down", null, new Text($"오류 {(int)r.StatusCode}", $"Error {(int)r.StatusCode}"), null) : new Node(w.Id, w.Name, slow ? "warn" : "ok", null, slow ? Slow : null, null);
+            if (r.StatusCode < HttpStatusCode.InternalServerError) return new Node(w.Id, w.Name, slow ? "warn" : "ok", null, slow ? Slow : null, null);
+            var code = ((int)r.StatusCode).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return new Node(w.Id, w.Name, "down", null, App.Say("httpStatus").Map(t => t.Replace("{code}", code)), null);
+        }
+        catch (HttpRequestException e) when (e.HttpRequestError == HttpRequestError.SecureConnectionError)
+        {
+            return new Node(w.Id, w.Name, "down", null, App.Say("secureConnection"), null);
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or InvalidOperationException or UriFormatException or NotSupportedException) { return new Node(w.Id, w.Name, "down", null, null, null); }
     }

@@ -17,12 +17,12 @@
     "back": {"label": {"ko": "이전 페이지", "en": "Go back"}, "icon": "back", "group": "nav", "win": "Ctrl+LBracket"},
     "forward": {"label": {"ko": "다음 페이지", "en": "Go forward"}, "icon": "forward", "group": "nav", "win": "Ctrl+RBracket"},
     "newTab": {"label": {"ko": "새 탭", "en": "New tab"}, "icon": "new-tab", "group": "tabs", "win": "Ctrl+T"},
-    "restore": {"label": {"ko": "닫은 탭 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "tabs", "win": "Ctrl+Shift+T"},
+    "restore": {"label": {"ko": "닫은 탭 다시 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "tabs", "win": "Ctrl+Shift+T"},
     "page": {"label": {"ko": "새 페이지", "en": "New page"}, "icon": "add", "group": "edit", "win": "Ctrl+N"},
     "url": {"label": {"ko": "페이지 링크 복사", "en": "Copy page link"}, "icon": "connect", "group": "nav", "win": "Ctrl+L"},
     "comment": {"label": {"ko": "댓글 달기", "en": "Comment"}, "icon": "comment", "group": "edit", "win": "Ctrl+Shift+M"},
     "heading": {"label": {"ko": "제목 1", "en": "Heading 1"}, "icon": "text", "group": "edit", "win": "Ctrl+Shift+1"},
-    "toggle": {"label": {"ko": "토글 목록", "en": "Toggle list"}, "icon": "list", "group": "edit", "win": "Ctrl+Shift+7"}
+    "toggle": {"label": {"ko": "접기 목록", "en": "Toggle list"}, "icon": "list", "group": "edit", "win": "Ctrl+Shift+7"}
   },
   "common": {"save": null, "redo": null, "open": null},
   "modes": [

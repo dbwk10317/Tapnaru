@@ -94,6 +94,7 @@ IUIAutomationElement
 UIA_CONTROLTYPE_ID
 UIA_PROPERTY_ID
 GetUserDefaultUILanguage
+LCIDToLocaleName
 GetKeyboardLayout
 GetKeyboardLayoutList
 GetDiskFreeSpaceExW

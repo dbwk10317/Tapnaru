@@ -19,9 +19,9 @@
     "erase": {"label": {"ko": "지우개", "en": "Eraser"}, "icon": "eraser", "group": "tools", "win": "E"},
     "crop": {"label": {"ko": "자르기", "en": "Crop"}, "icon": "crop", "group": "select", "win": "C"},
     "eyedropper": {"label": {"ko": "스포이드", "en": "Eyedropper"}, "icon": "eyedropper", "group": "tools", "win": "I"},
-    "smaller": {"label": {"ko": "브러시 축소", "en": "Smaller brush"}, "icon": "brush-smaller", "group": "tools", "win": "LBracket", "repeat": true},
-    "larger": {"label": {"ko": "브러시 확대", "en": "Larger brush"}, "icon": "brush-larger", "group": "tools", "win": "RBracket", "repeat": true},
-    "copyLayer": {"label": {"ko": "복사 레이어", "en": "Layer via copy"}, "icon": "layer-copy", "group": "layer", "win": "Ctrl+J"},
+    "smaller": {"label": {"ko": "브러시 작게", "en": "Smaller brush"}, "icon": "brush-smaller", "group": "tools", "win": "LBracket", "repeat": true},
+    "larger": {"label": {"ko": "브러시 크게", "en": "Larger brush"}, "icon": "brush-larger", "group": "tools", "win": "RBracket", "repeat": true},
+    "copyLayer": {"label": {"ko": "복사한 레이어", "en": "Layer via copy"}, "icon": "layer-copy", "group": "layer", "win": "Ctrl+J"},
     "transform": {"label": {"ko": "자유 변형", "en": "Free transform"}, "icon": "transform", "group": "layer", "win": "Ctrl+T"},
     "deselect": {"label": {"ko": "선택 해제", "en": "Deselect"}, "icon": "deselect", "group": "select", "win": "Ctrl+D"}
   },

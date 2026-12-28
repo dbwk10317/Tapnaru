@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 }
 /** 적지 않은 운영체제에서는 공통 조합 그대로다. */
 @Serializable data class PackChord(val win: String? = null, val mac: String? = null)
-@Serializable data class PackGroup(val ko: String, val en: String, val tone: Int) { val name get() = Text(ko, en) }
+@Serializable data class PackGroup(val ko: String, val en: String, val tone: Int, val extra: Map<String, String>? = null) { val name get() = Text(ko, en, extra) }
 @Serializable data class PackAction(
     val label: Text, val icon: String, val group: String, val tone: Int? = null, val scope: String = "app",
     val win: String? = null, val mac: String? = null, val command: Boolean = false, val link: Boolean = false, val host: String? = null, val os: String? = null,

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "claude",
+  "version": "1.0.0",
+  "name": {"ko": "Claude", "en": "Claude"},
+  "match": {"windows": ["claude.exe"], "macos": ["com.anthropic.claudefordesktop"]},
+  "support": "keys",
+  "palette": "coral",
+  "checked": {"windows": "Claude Desktop · Chat", "macos": "Claude Desktop · Chat"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "start": {"label": {"ko": "새 대화", "en": "New chat"}, "icon": "add", "group": "talk", "win": "Ctrl+N", "mac": "Cmd+N"},
+    "search": {"label": {"ko": "대화 검색", "en": "Search chats"}, "icon": "search-all", "group": "go", "win": "Ctrl+K", "mac": "Cmd+K"},
+    "sidebar": {"label": {"ko": "사이드바", "en": "Sidebar"}, "icon": "sidebar", "group": "tools", "win": "Ctrl+B", "mac": "Cmd+B"},
+    "shortcuts": {"label": {"ko": "단축키", "en": "Shortcuts"}, "icon": "key", "group": "tools", "win": "Ctrl+Slash", "mac": "Cmd+Slash"},
+    "model": {"label": {"ko": "모델 선택", "en": "Choose model"}, "icon": "list", "group": "talk", "win": "Ctrl+Shift+Period", "mac": "Shift+Cmd+Period"},
+    "prompt": {"label": {"ko": "입력창 선택", "en": "Focus prompt"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+Shift+Semicolon", "mac": "Shift+Cmd+Semicolon"}
+  },
+  "common": {"save": null, "open": null, "new": null, "redo": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "focus", "lead": 1, "cells": ["start", "search", "prompt", "model", "sidebar", "common.copy", "common.pastePlain", "common.selectAll", "common.undo", "common.paste", "common.emoji", "shortcuts"]}
+    ] }
+  ]
+}

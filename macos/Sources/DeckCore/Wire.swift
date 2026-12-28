@@ -200,7 +200,7 @@ package enum ToHost: Equatable, Sendable {
         package let name: String, chord: String, label: String, pack: String?, ref: String?
         package init(json j: Json) throws { name = try j.need("action"); chord = try j.need("chord"); label = try j.need("label"); pack = try j.may("pack"); ref = try j.may("ref") }
     }
-    case hello(Hello), pair(Pair), pairNonce(String), pairAccept, resync, probe(String), want(metrics: Bool, activity: Bool), beat
+    case hello(Hello), pair(Pair), pairNonce(String), pairAccept, resync, probe(String), want(metrics: Bool, activity: Bool, skin: String?, dark: Bool?), beat
     case leaseRequest(epoch: Int, basis: String), leaseAnswer(epoch: Int, nonce: String), leaseRelease(epoch: Int), action(Action)
     case appSet(ref: String, state: String), iconGet(String), shotGet(pack: String, ref: String), record(req: Int, label: String, ref: String?), recordCancel(Int), shortcutPropose([Proposal])
     case calBegin(run: String), calMark(run: String, leg: Int), calEnd(run: String, accept: Bool, basis: String)
@@ -226,7 +226,7 @@ package enum HostWire {
         case "pair.accept": .pairAccept
         case "resync": .resync
         case "probe": .probe(try j.need("id"))
-        case "want": .want(metrics: try j.need("metrics"), activity: try j.need("activity"))
+        case "want": .want(metrics: try j.need("metrics"), activity: try j.need("activity"), skin: try j.may("skin"), dark: try j.may("dark"))
         case "beat": .beat
         case "lease.request": .leaseRequest(epoch: try j.need("epoch"), basis: try j.need("basis"))
         case "lease.answer": .leaseAnswer(epoch: try j.need("epoch"), nonce: try j.need("nonce"))

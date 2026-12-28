@@ -56,6 +56,40 @@ class RouteTest {
         assertEquals("b", route.target)
     }
 
+    @Test fun pendingReconnectMustNotCommitToTheFastestComputer() {
+        route.configure(listOf("pc", "mac"), 0, "pc")
+        up("mac", 75)
+        route.step(520)
+        // 이전 제어 권한을 기다리는 동안 마지막으로 고른 PC가 돌아왔다.
+        route.linkUp("pc", 7, 710)
+        assertTrue(sent.isEmpty())
+        state("pc", 745)
+        route.challenge("pc", request("pc"), "n", 750)
+        assertEquals("pc", route.target)
+        assertTrue(sent.none { it.first == "mac" })
+    }
+
+    @Test fun slowApplicationStartupDoesNotConsumeTheChoiceWindow() {
+        route.configure(listOf("pc", "mac"), 0, "pc")
+        up("mac", 1200)
+        assertTrue(sent.isEmpty())
+        route.linkUp("pc", 0, 1590)
+        route.step(1605)
+        assertTrue(sent.isEmpty())
+        state("pc", 1630)
+        route.challenge("pc", request("pc"), "n", 1635)
+        assertEquals("pc", route.target)
+    }
+
+    @Test fun explicitSelectionWinsOverPendingPreference() {
+        route.configure(listOf("pc", "mac"), 0, "pc")
+        up("mac", 1300)
+        assertTrue(route.pick("mac", 1340))
+        up("pc", 1350)
+        route.challenge("mac", request("mac"), "n", 1360)
+        assertEquals("mac", route.target)
+    }
+
     @Test fun previouslySelectedHostIsNotReplacedOnLinkLoss() {
         open()
         route.linkDown("a", 100)

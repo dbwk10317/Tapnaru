@@ -17,11 +17,11 @@ const event: HostLogEntry = {
 test('기록의 이름, 시각과 사유를 언어와 운영체제에 맞춘다', () => {
   assert.deepEqual(logFile({ meta, log: [event] }, now), {
     name: 'Desk 기록 2026-12-25.txt',
-    text: 'Desk 2.1  /  Windows  /  내보낸 시각 2026-12-25 14:03:22\n2026-01-02 00:04:05  [명령]  실행  —  실패  —  Blender에서 실행할 수 없다고 답했습니다',
+    text: 'Desk 2.1  /  Windows  /  내보낸 시각 2026-12-25 14:03:22\n2026-01-02 00:04:05  [명령]  실행  —  실패  —  Blender에서 이 동작을 실행하지 못했습니다',
   });
   assert.deepEqual(logFile({ meta: { ...meta, lang: 'en', os: 'macos' }, log: [event] }, now), {
     name: 'Desk activity 2026-12-25.txt',
-    text: 'Desk 2.1  /  macOS  /  Exported 2026-12-25 14:03:22\n2026-01-02 00:04:05  [Command]  Run  —  Failed  —  Blender declined the action',
+    text: 'Desk 2.1  /  macOS  /  Exported 2026-12-25 14:03:22\n2026-01-02 00:04:05  [Command]  Run  —  Failed  —  Couldn’t complete this action in Blender',
   });
 });
 
@@ -35,7 +35,7 @@ test('원본 순서를 보존하고 최신 항목부터 한 줄에 하나씩 내
   log.length = 0;
   assert.deepEqual(file.text.split('\n').slice(1), [
     '2026-12-25 14:03:22  [연결]  첫 둘 셋',
-    '2026-01-02 00:04:05  [보안]  실행  —  Desk QR이 아닙니다',
+    '2026-01-02 00:04:05  [보안]  실행  —  Desk QR 코드가 아닙니다',
   ]);
   assert.equal(logFile({ meta, log }, now).text.split('\n').length, 1);
 });

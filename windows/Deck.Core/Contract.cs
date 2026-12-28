@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Deck;
@@ -16,10 +17,35 @@ internal static class Contract
     }
 }
 
-/// <summary>두 언어를 항상 함께 싣는다. 사용자가 쓴 이름은 양쪽에 같은 값이 들어간다.</summary>
-public sealed record Text(string Ko, string En)
+/// <summary>설정에 저장할 수 있는 값은 태블릿과 같은 목록에서 가져온다.</summary>
+public static class Presentation
 {
-    public string Of(string lang) => lang == "ko" ? Ko : En;
+    private static readonly Dictionary<string, (bool Dark, int Day, int Night)> Skins;
+    private static readonly string[] Languages;
+    static Presentation()
+    {
+        using var doc = JsonDocument.Parse(Contract.Bytes("presentation.json"));
+        var root = doc.RootElement;
+        Languages = [.. root.GetProperty("languages").EnumerateObject().Select(x => x.Name)];
+        static int Paper(JsonElement skin, string mode) => Convert.ToInt32(skin.GetProperty("paper").GetProperty(mode).GetString()![1..], 16);
+        Skins = root.GetProperty("skins").EnumerateObject().ToDictionary(x => x.Name,
+            x => (x.Value.GetProperty("dark").GetBoolean(), Paper(x.Value, "light"), Paper(x.Value, "dark")));
+    }
+    public static bool HasSkin(string? id) => id is not null && Skins.ContainsKey(id);
+    public static bool IsDark(string id) => Skins.GetValueOrDefault(id).Dark;
+    public static int Paper(string id, bool dark) => dark ? Skins[id].Night : Skins[id].Day;
+    public static bool HasLanguage(string? lang) => Languages.Contains(lang);
+    public static string Language(string tag) => Languages.FirstOrDefault(l => l.Equals(tag, StringComparison.OrdinalIgnoreCase))
+        ?? Languages.FirstOrDefault(l => l.Equals(tag.Split('-')[0], StringComparison.OrdinalIgnoreCase)) ?? "en";
+}
+
+/// <summary>ko, en은 이전 버전과 호환되는 기본 문구다. 번역되지 않은 항목은 영어로 표시한다.</summary>
+public sealed record Text(string Ko, string En, Dictionary<string, string>? Extra = null)
+{
+    public string Of(string lang) => lang switch { "ko" => Ko, "en" => En, _ => Extra?.GetValueOrDefault(lang) is { Length: > 0 } local ? local : En };
+    public Text Map(Func<string, string> change) => new(change(Ko), change(En), Extra?.ToDictionary(x => x.Key, x => change(x.Value)));
+    public static Text Read(JsonElement value) => value.Deserialize(Json.Default.Text)!;
+    public JsonObject Node() => JsonSerializer.SerializeToNode(this, Json.Default.Text)!.AsObject();
 }
 
 /// <summary>
@@ -39,7 +65,7 @@ public sealed record Text(string Ko, string En)
 [JsonSerializable(typeof(ToHost.LeaseRequest)), JsonSerializable(typeof(ToHost.LeaseAnswer)), JsonSerializable(typeof(ToHost.LeaseRelease)), JsonSerializable(typeof(ToHost.Action))]
 [JsonSerializable(typeof(ToHost.AppSet)), JsonSerializable(typeof(ToHost.IconGet)), JsonSerializable(typeof(ToHost.ShotGet)), JsonSerializable(typeof(ToHost.Record)), JsonSerializable(typeof(ToHost.RecordCancel))]
 [JsonSerializable(typeof(ToHost.ShortcutPropose)), JsonSerializable(typeof(ToHost.CalBegin)), JsonSerializable(typeof(ToHost.CalMark)), JsonSerializable(typeof(ToHost.CalEnd))]
-[JsonSerializable(typeof(string[]))]
+[JsonSerializable(typeof(string[])), JsonSerializable(typeof(Text))]
 [JsonSerializable(typeof(HostSaved)), JsonSerializable(typeof(Pack)), JsonSerializable(typeof(Texts.Table))]
 internal sealed partial class Json : JsonSerializerContext
 {

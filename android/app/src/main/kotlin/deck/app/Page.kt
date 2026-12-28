@@ -92,34 +92,37 @@ class Page(private val frame: ViewGroup, private val site: Site, private val sai
         overScrollMode = View.OVER_SCROLL_NEVER
         isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false
         isSoundEffectsEnabled = false                                          // 조작음은 Feel이 낸다.
+        filterTouchesWhenObscured = true
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         with(settings) {
             javaScriptEnabled = true
             allowContentAccess = false
+            allowFileAccess = false
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
             setGeolocationEnabled(false)
             setSupportZoom(false)
             textZoom = 100                                                     // 글자 크기는 앱의 설정으로 바꾼다. 기기의 글자 크기까지 곱하면 키 이름이 잘린다.
         }
         webViewClient = Client()
         val web = this
-        WebViewCompat.addWebMessageListener(this, "deckNative", setOf(Site.ORIGIN)) { _, message, _, isMainFrame, proxy ->
+        WebViewCompat.addWebMessageListener(this, "deckNative", setOf(Site.ORIGIN)) { _, message, source, isMainFrame, proxy ->
             // 버린 화면이 앞서 한 말이 메인 스레드에 줄 서 있다가 새 화면이 뜬 뒤에 올 수 있다. 그 화면에 답할 길을 물려받으면 새 화면은 아무것도 받지 못한다.
-            if (web === view && isMainFrame && message.type == WebMessageCompat.TYPE_STRING) { reply = proxy; message.data?.let(said) }
+            if (web === view && isMainFrame && Site.isOrigin(source) && message.type == WebMessageCompat.TYPE_STRING) {
+                val text = message.data ?: return@addWebMessageListener
+                if (text.length <= MAX_INTENT) { reply = proxy; said(text) }
+            }
         }
         addJavascriptInterface(Ear().also { ear = it }, "deckFast")
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) WebViewCompat.setWebViewRenderProcessClient(this, Stuck())
         if (paused) onPause()
     }
 
-    /**
-     * 화면이 말하는 빠른 길. 웹뷰의 뒤 스레드가 부른다. 위의 deckNative는 메인 스레드를 거치는데, 누른 키가 움직이는 동안 그 스레드는
-     * 그리기에 한 프레임씩 붙들려 있다. 누름이 그 뒤에 줄을 서지 않게 한다. close가 돌아온 뒤에는 버린 화면의 말을 한마디도 듣지 않는다.
-     */
+    /** 출처를 확인할 수 없는 자바스크립트 인터페이스에는 읽기 전용 스크롤 보정만 남긴다. */
     inner class Ear {
         private var open = true
-        @JavascriptInterface @Synchronized fun postMessage(text: String) { if (open) said(text) }
-        /** (x, y)에 닿아 lasted(ms) 동안 머물다 떠난 손가락의 길([Trails.of]) */
-        @JavascriptInterface fun trail(finger: Int, lasted: Double, x: Double, y: Double): String = trails.of(finger, lasted, x, y)
+        @JavascriptInterface @Synchronized fun trail(finger: Int, lasted: Double, x: Double, y: Double): String =
+            if (open && lasted.isFinite() && x.isFinite() && y.isFinite()) trails.of(finger, lasted, x, y) else ""
         @Synchronized internal fun close() { open = false }
     }
 
@@ -164,6 +167,7 @@ class Page(private val frame: ViewGroup, private val site: Site, private val sai
     }
 
     companion object {
+        private const val MAX_INTENT = 262_144
         private const val CALM = 60_000L
         /** ui/build.mjs가 묶는 기준 */
         private const val OLDEST = 121

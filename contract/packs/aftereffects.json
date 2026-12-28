@@ -14,16 +14,16 @@
   },
   "actions": {
     "position": {"label": {"ko": "위치", "en": "Position"}, "icon": "move", "group": "motion", "win": "P"},
-    "scale": {"label": {"ko": "비율", "en": "Scale"}, "icon": "scale", "group": "motion", "win": "S"},
+    "scale": {"label": {"ko": "크기 비율", "en": "Scale"}, "icon": "scale", "group": "motion", "win": "S"},
     "rotation": {"label": {"ko": "회전", "en": "Rotation"}, "icon": "rotate", "group": "motion", "win": "R"},
     "opacity": {"label": {"ko": "불투명도", "en": "Opacity"}, "icon": "gradient", "group": "motion", "win": "T"},
-    "prevFrame": {"label": {"ko": "이전 프레임", "en": "Frame back"}, "icon": "frame-back", "group": "trim", "win": "PageUp", "repeat": true},
-    "nextFrame": {"label": {"ko": "다음 프레임", "en": "Frame forward"}, "icon": "frame-forward", "group": "trim", "win": "PageDown", "repeat": true},
+    "prevFrame": {"label": {"ko": "이전 프레임", "en": "Previous frame"}, "icon": "frame-back", "group": "trim", "win": "PageUp", "repeat": true},
+    "nextFrame": {"label": {"ko": "다음 프레임", "en": "Next frame"}, "icon": "frame-forward", "group": "trim", "win": "PageDown", "repeat": true},
     "start": {"label": {"ko": "작업 영역 시작", "en": "Work area start"}, "icon": "mark-in", "group": "trim", "win": "B"},
     "end": {"label": {"ko": "작업 영역 끝", "en": "Work area end"}, "icon": "mark-out", "group": "trim", "win": "N"},
     "duplicate": {"label": {"ko": "레이어 복제", "en": "Duplicate layer"}, "icon": "layer-copy", "group": "layer", "win": "Ctrl+D"},
     "precomp": {"label": {"ko": "사전 구성", "en": "Pre-compose"}, "icon": "group", "group": "layer", "win": "Ctrl+Shift+C"},
-    "effects": {"label": {"ko": "효과 컨트롤", "en": "Effects"}, "icon": "inspector", "group": "layer", "win": "Ctrl+Shift+T"}
+    "effects": {"label": {"ko": "효과 컨트롤", "en": "Effect controls"}, "icon": "inspector", "group": "layer", "win": "Ctrl+Shift+T"}
   },
   "common": {"redo": {"win": "Ctrl+Shift+Z"}, "pastePlain": null},
   "modes": [

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "lmstudio",
+  "version": "1.0.0",
+  "name": {"ko": "LM Studio", "en": "LM Studio"},
+  "match": {"windows": ["lm studio.exe"], "macos": ["ai.elementlabs.lmstudio"]},
+  "support": "keys",
+  "palette": "violet",
+  "checked": {"windows": "LM Studio Docs", "macos": "LM Studio Docs"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "start": {"label": {"ko": "새 대화", "en": "New chat"}, "icon": "add", "group": "talk", "win": "Ctrl+N", "mac": "Cmd+N"},
+    "model": {"label": {"ko": "모델 선택", "en": "Choose model"}, "icon": "list", "group": "tools", "win": "Ctrl+L", "mac": "Cmd+L"},
+    "folder": {"label": {"ko": "새 폴더", "en": "New folder"}, "icon": "folder-new", "group": "go", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N"}
+  },
+  "common": {"save": null, "open": null, "new": null, "redo": null, "find": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "focus", "lead": 1, "cells": ["start", "model", "folder", "common.copy", "common.pastePlain", "common.selectAll", "common.paste", "common.emoji", null, null, null, null]}
+    ] }
+  ]
+}

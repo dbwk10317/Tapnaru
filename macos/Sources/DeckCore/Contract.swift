@@ -19,13 +19,33 @@ package enum Contract {
     package static func make<T: Parsable>(_ name: String) -> T { do { return try T(json: read(name)) } catch { fatalError("\(name): \(error)") } }
 }
 
-/// 두 언어를 항상 함께 싣는다. 사용자가 쓴 이름은 양쪽에 같은 값이 들어간다.
+package enum Presentation {
+    private static let config = Contract.read("presentation.json")
+    package static let languages = config["languages"]!.map!.keys
+    package static let skins = config["skins"]!.map!
+    package static func language(_ tag: String) -> String {
+        languages.first { $0.lowercased() == tag.lowercased() }
+            ?? languages.first { $0 == String(tag.prefix { $0 != "-" }).lowercased() } ?? "en"
+    }
+}
+
+/// ko와 en은 구버전에서도 읽을 수 있다. 번역이 없으면 영어를 쓴다.
 package struct Text: Equatable, Sendable, Jsonable, Parsable {
     package let ko: String, en: String
-    package init(_ ko: String, _ en: String) { self.ko = ko; self.en = en }
-    package init(json j: Json) throws { ko = try j.need("ko"); en = try j.need("en") }
-    package var json: Json { .object(["ko": ko, "en": en]) }
-    package func of(_ lang: String) -> String { lang == "ko" ? ko : en }
+    private let extra: Ordered<String>?
+    package init(_ ko: String, _ en: String, extra: Ordered<String>? = nil) { self.ko = ko; self.en = en; self.extra = extra }
+    package init(json j: Json) throws { ko = try j.need("ko"); en = try j.need("en"); extra = try j.may("extra") }
+    package var json: Json { .object(["ko": ko, "en": en, "extra": extra]) }
+    package func of(_ lang: String) -> String {
+        if lang == "ko" { return ko }
+        if lang != "en", let v = extra?[lang], !v.isEmpty { return v }
+        return en
+    }
+    package func applying(_ change: (String) -> String) -> Text {
+        var local = extra
+        if let extra { for (key, value) in extra { local?[key] = change(value) } }
+        return Text(change(ko), change(en), extra: local)
+    }
 }
 
 /// 컴퓨터 쪽에서 만드는 문구. contract/host-text.json
@@ -40,6 +60,6 @@ enum Texts {
     static func action(_ id: String) -> Text { table.actions[id] ?? table.unknown }
     static func log(_ what: String, _ name: String?) -> Text {
         guard let t = table.log[what] else { return table.unknown }
-        return Text(t.ko.replacingOccurrences(of: "{name}", with: name ?? ""), t.en.replacingOccurrences(of: "{name}", with: name ?? ""))
+        return t.applying { $0.replacingOccurrences(of: "{name}", with: name ?? "") }
     }
 }

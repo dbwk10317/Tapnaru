@@ -40,7 +40,7 @@ data class Place(val mode: String, val page: Int, val cell: Int) {
 
     /** 새 판을 기록한다. 되돌리기도 새 판으로 남는다. */
     fun commit(next: Map<String, Cell>, id: String, at: Long, summary: Text): Profile {
-        val first = if (versions.isEmpty()) listOf(Version("$id-0", at, Text("처음 배열", "Original"), cells)) else versions
+        val first = if (versions.isEmpty()) listOf(Version("$id-0", at, word("initialLayout"), cells)) else versions
         return Profile(next, (listOf(Version(id, at, summary, next)) + first).take(KEEP))
     }
     companion object { const val KEEP = 10 }
@@ -190,7 +190,7 @@ class Draft(val host: String, val app: String, val name: Text, val pack: Pack, p
 
     fun summary(): Text {
         val n = (cells.keys + original.keys).count { cells[it] != original[it] }
-        return if (cells.isEmpty()) Text("기본 배열로 되돌림", "Reset to default") else Text("키 ${n}개 변경", if (n == 1) "1 key changed" else "$n keys changed")
+        return if (cells.isEmpty()) word("restoredKeys") else word(if (n == 1) "keyChanged" else "keysChanged", "n" to n)
     }
     companion object { const val LABEL = 24 }
 }

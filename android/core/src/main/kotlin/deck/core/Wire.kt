@@ -138,7 +138,7 @@ class BadMessage(message: String, cause: Throwable? = null) : Exception(message,
     @Serializable @SerialName("pair.accept") data object PairAccept : ToHost
     @Serializable @SerialName("resync") data object Resync : ToHost
     @Serializable @SerialName("probe") data class Probe(val id: String) : ToHost
-    @Serializable @SerialName("want") data class Want(val metrics: Boolean, val activity: Boolean) : ToHost
+    @Serializable @SerialName("want") data class Want(val metrics: Boolean, val activity: Boolean, val skin: String? = null, val dark: Boolean? = null) : ToHost
     @Serializable @SerialName("beat") data object Beat : ToHost
     @Serializable @SerialName("lease.request") data class LeaseRequest(val epoch: Int, val basis: String) : ToHost
     @Serializable @SerialName("lease.answer") data class LeaseAnswer(val epoch: Int, val nonce: String) : ToHost

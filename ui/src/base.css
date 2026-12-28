@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./themes.css";
 @font-face{font-family:Pretendard;src:url("fonts/Pretendard-Regular.otf") format("opentype");font-weight:400;font-display:swap}
 @font-face{font-family:Pretendard;src:url("fonts/Pretendard-SemiBold.otf") format("opentype");font-weight:600;font-display:swap}
 @font-face{font-family:Pretendard;src:url("fonts/Pretendard-Bold.otf") format("opentype");font-weight:700;font-display:swap}
@@ -84,7 +85,7 @@ img.badge{background:transparent}
 button.check{color:var(--ink);background:none;justify-content:space-between;text-align:start;padding:0;gap:12px}
 .switch{position:relative;background:var(--ink-3);border-radius:16px;width:52px;height:32px;flex:none}
 .switch::before{content:"";position:absolute;width:26px;height:26px;inset:3px auto auto 3px;background:var(--fill);border-radius:50%;transition:transform var(--move) var(--curve)}
-[aria-checked=true] .switch{background:var(--good)}
+[aria-checked=true] .switch{background:var(--hue-ink)}
 [aria-checked=true] .switch::before{transform:translateX(20px)}
 @supports(corner-shape:superellipse(1.45)){.group,.panel,.line,.badge{corner-shape:superellipse(1.45)}}
 [data-motion=reduced] *,[data-motion=reduced] ::before,[data-motion=reduced] ::after{transition:none!important;animation:none!important}
@@ -94,4 +95,17 @@ button.check{color:var(--ink);background:none;justify-content:space-between;text
   *,::before,::after{transition:none!important;animation:none!important}
   button:enabled:is(:active,[data-touch]):not(.cap)>.icon{transform:none}
   button:enabled:is(:active,[data-touch]):not(.cap){transform:none;outline:3px solid currentColor;outline-offset:-4px}
+}
+
+/* 설정 목록의 값은 같은 축에 고정한다. 텍스트가 커지면 값 한 줄 전체를 다음 줄에 놓는다. */
+.preference .menu-field{position:relative;display:block;flex:0 0 min(15.25em,100%);min-width:0;max-width:100%;margin-inline-start:auto}
+.preference .menu-field select{display:block;width:100%;appearance:none;cursor:pointer;padding:9px 2.1em 9px .9em;text-overflow:ellipsis}
+.preference .menu-field>.icon{position:absolute;right:.75em;top:50%;transform:translateY(-50%);width:1em;height:1em;color:var(--ink-2);pointer-events:none}
+.preference .menu-field .skin-sample{position:absolute;top:50%;transform:translateY(-50%);left:.85em;pointer-events:none;
+  width:1.15em;height:1.15em;border-radius:50%;box-shadow:0 0 0 1px #0002,inset 0 1px 2px #fff7;background:var(--sample)}
+.preference .menu-field .skin-sample+select{padding-inline-start:2.55em}
+.preference .grow+.spacer{display:none}
+@media(forced-colors:active){
+  .preference .menu-field .skin-sample,.preference .menu-field>.icon{display:none}
+  .preference .menu-field select{appearance:auto;padding:6px}
 }

@@ -222,7 +222,7 @@ function volume(ctx: Session) {
 }
 
 function createMetrics(ctx: Session) {
-  const button = btn('', () => ctx.show('monitor'), '', 'metrics');
+  const button = btn('', () => ctx.show('monitor'), '', 'metrics'), title = span('sr');
   const host = identity(), delay = span('stale-time'), graph = chart();
   const range = span('range-label');
   const head = div('metric-head', host.number, host.name, icon('chevron'), span('spacer'), range, delay);
@@ -236,7 +236,9 @@ function createMetrics(ctx: Session) {
     return { host, value, age, graph, node };
   });
   const both = div('comparisons', ...comparisons.map(c => c.node));
-  button.append(head, meter, graph, foot, empty, both);
+  // 버튼 이름에는 화면에 표시한 모든 수치와 마지막 갱신 시간이 순서대로 들어간다.
+  for (const chart of [graph, ...comparisons.map(c => c.graph)]) chart.ariaHidden = 'true';
+  button.append(title, head, meter, graph, foot, empty, both);
   const ageOf = (m?: HostMetrics) => m?.ageMs == null ? null : m.ageMs + ctx.age('monitor');
   const stale = (node: HTMLElement, label: HTMLElement, m?: HostMetrics) => {
     const age = ageOf(m), late = age !== null && age >= 3000;
@@ -262,11 +264,10 @@ function createMetrics(ctx: Session) {
     empty.hidden = !blank || !id && s.hosts.length > 0;
     put(empty.lastElementChild!, tr('noSample'));
     both.hidden = !!id || !s.hosts.length;
+    put(title, tr('monitor'));
     if (id) {
       host.update(h);
-      named(button, [tr('monitor'), h?.name, blank ? tr('noSample') : m.lead.toUpperCase() + ' ' + amount(m[m.lead])].join(' · '));
     } else {
-      button.removeAttribute('aria-label');
       button.classList.remove('stale');
       comparisons.forEach((c, i) => {
         const host = s.hosts[i];
@@ -288,7 +289,6 @@ function createMetrics(ctx: Session) {
     put(temp, amount(m.temp, ' °C'));
     put(other, secondary.toUpperCase() + ' ' + amount(m[secondary]));
     put(memoryText, m.vramUsed === null ? 'RAM ' + memory(m.ramUsed, m.ramTotal) : 'VRAM ' + memory(m.vramUsed, m.vramTotal));
-    named(graph, tr('charts'));
     plot(graph, m.history[m.lead]);
   }
   return { button, update, tick };
@@ -370,7 +370,7 @@ function contextPanel(ctx: Session, area: HTMLElement) {
       channel.replaceChildren(...(own ? [own.node] : []));
     } else if (track) own?.update(track);
     const studio = /^(windows:|macos:)?(blender|resolve|obs64|obs|affinity)$/.test(ref ?? '');
-    const focused = ref === 'windows:spotify' || ref === 'spotify';
+    const focused = s.deck.shape === 'player' || ref === 'windows:spotify' || ref === 'spotify';
     const player = !main && can && (focused || !!p && (view === 'tools' || p.playing && !studio));
     const show = can && view !== 'performance' && (view === 'tools' || !studio) && (player || channels.length > 0);
     panel.hidden = !show;
@@ -438,7 +438,9 @@ function sceneTimers(ctx: Session, area: HTMLElement) {
       if (t.chip.dataset.state !== state) t.chip.dataset.state = state;
       draw(t.symbol, !active ? j.state === 'paused' ? 'pause' : 'reload' : j.kind === 'stream' ? 'broadcast' : 'dot');
       const ms = elapsed(ctx, j);
-      put(t.clock, ms === null ? tr(active ? j.kind : j.state) : duration(ms));
+      // 전체 시간과 상태는 작업 패널에서 읽는다. 장면 키의 이름은 매초 바뀌지 않게 한다.
+      const time = ms === null ? tr(active ? j.kind : j.state) : duration(ms);
+      if (t.clock.dataset.time !== time) t.clock.dataset.time = time;
     }
     if (timers.every(t => t.chip.hidden)) strip.remove();
     else if (strip.parentElement !== frame) frame.append(strip);

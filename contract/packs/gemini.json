@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "gemini",
+  "version": "1.0.0",
+  "name": {"ko": "Gemini", "en": "Gemini"},
+  "match": {"windows": ["gemini.exe"], "macos": ["com.google.GeminiMacOS"]},
+  "support": "keys",
+  "palette": "blue",
+  "checked": {"windows": "Google Gemini · Desktop", "macos": "Google Gemini · Desktop"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "full": {"label": {"ko": "전체 대화창", "en": "Full chat"}, "icon": "chat", "group": "talk", "win": "Alt+Shift+G", "mac": "Opt+Shift+Space"},
+    "mini": {"label": {"ko": "미니 대화창", "en": "Mini chat"}, "icon": "inline-chat", "group": "tools", "win": "Alt+G", "mac": "Opt+Space"}
+  },
+  "common": {"save": null, "open": null, "new": null, "redo": null, "find": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "focus", "lead": 1, "cells": ["full", "mini", "common.copy", "common.paste", "common.pastePlain", "common.selectAll", "common.last", "common.emoji", null, null, null, null]}
+    ] }
+  ]
+}

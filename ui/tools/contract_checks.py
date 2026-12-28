@@ -72,7 +72,7 @@ async def deck_reasons(page, proofs):
       patch({deck:s.deck,log:[],monitor:s.monitor,audio:s.audio,
         route:{...waiting,reason:{code:'observe_only',params:{host:'MacBook',product:'Override'}}}});
     }""")
-    assert 'Override' in await page.locator('.gate .note').first.inner_text()
+    assert 'Test Deck' in await page.locator('.gate .note').first.inner_text()
     await page.evaluate("""()=>{
       const current={...waiting,reason:{code:'host_locked',params:{host:'MacBook'}}};
       patch({route:current});
@@ -105,11 +105,12 @@ async def host_copy(page, audit, proofs):
         await page.evaluate("patch({meta:{...info,product:'Updated'}})")
         assert 'Updated' in await note.inner_text()
         await page.evaluate("patch({status:{...statusView,reason:{code:'qr_invalid',params:{product:'Override'}}}})")
-        assert await note.inner_text() == reason('qr_invalid', lang, product='Override')
+        # 상대가 보내는 매개변수로 이 기기의 제품명을 바꿀 수 없다.
+        assert await note.inner_text() == reason('qr_invalid', lang, product='Updated')
         assert not await page.evaluate(audit)
     await page.set_viewport_size(dict(width=460, height=420))
     for lang, expected in [('ko', '이 컴퓨터의 키보드로 Shift 키를 누르세요'),
-                           ('en', "Press Shift on this computer's keyboard")]:
+                           ('en', "Press Shift on this computer’s keyboard")]:
         await page.evaluate("""lang=>patch({meta:{...s.meta,window:'overlay',lang},
           confirm:{tablet:'Galaxy Tab A11+',key:'Shift',expiresInMs:20000,shared:false}})""", lang)
         await fit_overlay(page)

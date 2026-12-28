@@ -99,7 +99,7 @@ async def journey(browser, errors, proofs=None):
         await page.locator('.step-tools .danger').tap()
         assert await page.locator('.step-item').count() == 3 and await active_label(steps) == named
         await page.locator('.style-steps').tap()
-        await tap('기본 이름으로')
+        await tap('기본 이름 사용')
         await tap('적용')
         assert await active_label(steps) == 'DaVinci Resolve 외 2개' != named
         await scene(page,'away')
@@ -115,7 +115,7 @@ async def journey(browser, errors, proofs=None):
         await tap('QR 코드 스캔')
         assert await page.locator('.scanner .sample-monitor').is_visible()
         await capture('03-scan')
-        await tap('가까운 컴퓨터에서 고르기')
+        await tap('가까운 컴퓨터 선택')
         assert not await page.locator('.scanner').count()
         await tap('취소')
         paired = 0
@@ -161,13 +161,13 @@ async def journey(browser, errors, proofs=None):
         await click('앱 관리')
         assert await page.locator('.layouts').evaluate('n=>n.getBoundingClientRect().top < innerHeight / 2')
         await click('개요')
-        await click('태블릿 입력 잠시 멈추기')
-        await click('태블릿 입력 다시 받기')
+        await click('태블릿 입력 일시 정지')
+        await click('태블릿 입력 재개')
         await click('태블릿')
         await page.locator('.host-pane button.solid').first.click()
         code = page.locator('.qr')
         assert await code.get_attribute('viewBox')=='-4 -4 29 29'
-        await click('체험판에서 연결하기')
+        await click('연결 체험하기')
         assert await page.locator('.code').inner_text()=='482 913'
         await click('같습니다')
         assert await page.locator('.host-pane .confirmed').is_visible()
@@ -179,7 +179,7 @@ async def journey(browser, errors, proofs=None):
         await click('상태 표시')
         await click('폴더 추가')
         assert await page.locator('input').count()==2
-        await page.get_by_role('button',name='웹 장비 추가',exact=True).click()
+        await page.get_by_role('button',name='웹 주소 추가',exact=True).click()
         await page.keyboard.type('nas.local:8080')
         await page.keyboard.press('Enter')
         assert await page.locator('.node-list input').last.input_value()=='nas.local:8080'
@@ -217,7 +217,7 @@ async def journey(browser, errors, proofs=None):
         assert '공유 키보드로 Shift 키를 누르세요' in await page.locator('.instruction').inner_text()
         await page.keyboard.press('Shift')
         assert await page.locator('main.host').count()==1
-        assert '태블릿 입력을 받기 시작했습니다' in await page.locator('.host-notice').inner_text()
+        assert '태블릿 입력을 켰습니다' in await page.locator('.host-notice').inner_text()
         await scene(page, 'compare', True)
         await click('같습니다')
         assert await page.locator('.overlay .confirmed').is_visible()

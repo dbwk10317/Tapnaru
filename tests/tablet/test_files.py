@@ -62,8 +62,8 @@ def test_choose_and_undo(file, deck, pcs):
     new['prefs']['skin'] = 'frost'
     now = lambda: (deck.slot(1)['label']['ko'], deck.slot(8)['label']['ko'], deck.now('prefs')['theme'], deck.now('prefs')['skin']); before = now()
     put('new.json', new); bring_in(deck, 'new.json'); seen = until('미리보기', lambda: deck.now('incoming')); assert seen['layouts'][0]['replaces'] and seen['layouts'][0]['changed'] == 2 and now() == before
-    assert seen['prefs']['skin'] == 'frost'
-    time.sleep(.5); deck.tap("document.querySelector('.sheet .import-layout button')"); deck.press('2개 넣기', '.sheet'); until('넣음', lambda: deck.now('incoming') is None); time.sleep(.3); assert now() == ('저장', '점검 둘', 'dark', 'frost')
+    assert seen['prefs']['skin'] == 'silver'  # 구버전 이름을 읽고 새 테마로 표시한다.
+    time.sleep(.5); deck.tap("document.querySelector('.sheet .import-layout button')"); deck.press('2개 가져오기', '.sheet'); until('넣음', lambda: deck.now('incoming') is None); time.sleep(.3); assert now() == ('저장', '점검 둘', 'dark', 'silver')
     deck.press('되돌리기'); time.sleep(.5); assert now() == before
 
 

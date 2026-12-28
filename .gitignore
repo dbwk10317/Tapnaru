@@ -4,6 +4,8 @@
 /Guide.pdf
 /ui/dist/
 /ui/shots/
+/reviews/
+.ruff_cache/
 node_modules/
 .venv/
 **/bin/

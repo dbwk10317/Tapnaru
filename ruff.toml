@@ -1,0 +1,5 @@
+target-version = "py312"
+
+[lint]
+# Catch broken imports, undefined names, discarded values and common call mistakes.
+select = ["E4", "E9", "E722", "F", "B006", "B008", "B012", "B014", "B018", "B020", "B025", "B027", "B030", "B033", "B034", "B904"]

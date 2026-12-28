@@ -157,7 +157,7 @@ enum DeskTrials {
             }
             try until("모두 답했다") { on(l) { o.list().allSatisfy { $0.state != "unknown" } } }
             let states = Dictionary(uniqueKeysWithValues: on(l) { o.list().map { ($0.id, $0.state) } }); try equal(["here": "ok", "gone": "down", "ftp": "down", "pass": "down", "good": "ok", "bad": "down", "away": "ok", "noise": "down", "nobody": "down", "long": "down", "six": "ok"], states, "상태")
-            try equal(12, on(l) { told }, "살필 때마다 한 번씩 알린다"); try expect((0...100).contains(of("here").storage ?? -1), "쓴 비율"); try equal("오류 503", of("bad").detail?.ko, "까닭"); try expect(on(l) { ropes.allSatisfy { $0.3.over } }, "줄을 남겼다")
+            try equal(12, on(l) { told }, "살필 때마다 한 번씩 알린다"); try expect((0...100).contains(of("here").storage ?? -1), "쓴 비율"); try equal("HTTP 오류 503", of("bad").detail?.ko, "까닭"); try expect(on(l) { ropes.allSatisfy { $0.3.over } }, "줄을 남겼다")
             let asked = on(l) { String(decoding: rope("a.lan").out, as: UTF8.self) }; try expect(asked.hasPrefix("GET /%EC%83%81%ED%83%9C?x=%EA%B0%80 HTTP/1.1\r\nHost: a.lan\r\n") && asked.hasSuffix("\r\n\r\n"), asked); try expect(!asked.lowercased().contains("deck") && !asked.contains(NSUserName()), "무엇이 묻는지 밝히지 않는다"); try expect(on(l) { String(decoding: rope("fd00::7").out, as: UTF8.self).contains("\r\nHost: [fd00::7]:81\r\n") }, "여섯 번째 판의 주소")
             // 나이는 부를 때마다 새로 센다. 때가 되지 않았으면 다시 묻지 않는다.
             let age = of("good").ageMs!; Thread.sleep(forTimeInterval: 0.1); try expect(of("good").ageMs! - age >= 95, "나이"); on(l) { o.look() }; try equal(7, on(l) { ropes.count }, "때가 되지 않았다")
@@ -173,9 +173,9 @@ enum DeskTrials {
         let o = on(l) { Outposts(l, patience: 400, peek: { at in asks.add(at); if at == "빠름" { return (true, 97) }; free.wait(); return (true, 10) }, dial: { _, _, _, _ in let r = RuntimeTrials.Rope(l); mute = r; return r }) { told += 1 } }
         on(l) { o.set((0..<32).map { watched("s\($0)", "folder", "멈춤 \($0)") } + [watched("q", "folder", "빠름"), watched("m", "web", "http://a.lan/")]); o.look() }
         func count(_ state: String) -> Int { on(l) { o.list().filter { $0.state == state }.count } }
-        try until("빠른 것은 곧바로 답한다", 300) { count("warn") == 1 }; try equal("저장 공간이 얼마 남지 않았습니다", on(l) { o.list().first { $0.id == "q" }?.detail?.ko }, "찬 디스크"); try until("모두 물었다") { (0..<32).allSatisfy { asks["멈춤 \($0)"] == 1 } }
+        try until("빠른 것은 곧바로 답한다", 300) { count("warn") == 1 }; try equal("저장 공간이 부족합니다", on(l) { o.list().first { $0.id == "q" }?.detail?.ko }, "찬 디스크"); try until("모두 물었다") { (0..<32).allSatisfy { asks["멈춤 \($0)"] == 1 } }
         // 기다리다 늦다고 말하고, 돌아오면 바로잡는다. 그사이에 같은 곳에 겹쳐 묻지 않는다.
-        try until("늦는 것") { count("down") == 33 }; try expect(on(l) { o.list().filter { $0.state == "down" }.allSatisfy { $0.detail?.ko == "응답이 늦습니다" } && mute!.over }, "까닭"); on(l) { o.look() }; Thread.sleep(forTimeInterval: 0.03); try expect((0..<32).allSatisfy { asks["멈춤 \($0)"] == 1 }, "겹쳐 물었다")
+        try until("늦는 것") { count("down") == 33 }; try expect(on(l) { o.list().filter { $0.state == "down" }.allSatisfy { $0.detail?.ko == "응답이 느립니다" } && mute!.over }, "까닭"); on(l) { o.look() }; Thread.sleep(forTimeInterval: 0.03); try expect((0..<32).allSatisfy { asks["멈춤 \($0)"] == 1 }, "겹쳐 물었다")
         for _ in 0..<32 { free.signal() }; try until("돌아왔다") { count("ok") == 32 }; try equal(10, on(l) { o.list()[0].storage }, "돌아온 값")
         // 답을 기다리는 동안 끝내면 더 알리지 않는다.
         on(l) { o.set([watched("n", "web", "http://b.lan/"), watched("t", "folder", "멈춤 t")]); o.look() }; let n = on(l) { o.end(); return told }; on(l) { mute!.push(Array("HTTP/1.1 200 OK\r\n".utf8)) }; free.signal(); Thread.sleep(forTimeInterval: 0.05); try equal(n, on(l) { told }, "끝낸 뒤에는 알리지 않는다")

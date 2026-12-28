@@ -183,16 +183,22 @@ internal sealed unsafe partial class Programs : IDisposable
         else tried.ExceptWith(running.Except(table.Running));
         foreach (var key in icons.Keys.Where(k => !byRef.ContainsKey(k)).ToArray()) icons.Remove(key);
         tried.IntersectWith(byRef.Keys);
-        Offer(new Table(known, targets, byRef, running, new Dictionary<string, string>(icons), places));
-        // 아이콘은 표를 내놓은 뒤에 모은다. 가진 것만 있다고 말한다.
-        var more = false;
-        foreach (var p in byRef.Values)
+        void Publish() => Offer(new Table(known, targets, byRef, running, new Dictionary<string, string>(icons), places));
+        Publish();
+        // 실행 중인 앱의 아이콘을 먼저 태블릿에 보낸다. 다른 앱의 느린 셸 조회가 독을 막지 않는다.
+        var missing = byRef.Values.Where(p => !icons.ContainsKey(p.Ref) && !tried.Contains(p.Ref));
+        foreach (var group in missing.GroupBy(p => running.Contains(p.Ref)).OrderByDescending(g => g.Key))
         {
-            if (icons.ContainsKey(p.Ref) || !tried.Add(p.Ref)) continue;
-            var own = paths.GetValueOrDefault(p.Ref); var file = targets.FirstOrDefault(t => t.Program.Ref == p.Ref).Path ?? own ?? "";
-            if (ReadIcon(p.Listed ? @"shell:AppsFolder\" + p.Launch : own ?? p.Launch, file) is { } png) { icons[p.Ref] = Convert.ToBase64String(png); tried.Remove(p.Ref); more = true; }
+            var more = false;
+            foreach (var p in group)
+            {
+                var own = paths.GetValueOrDefault(p.Ref); var file = targets.FirstOrDefault(t => t.Program.Ref == p.Ref).Path ?? own ?? "";
+                if (ReadIcon(p.Listed ? @"shell:AppsFolder\" + p.Launch : own ?? p.Launch, file) is not { } png) { tried.Add(p.Ref); continue; }
+                icons[p.Ref] = Convert.ToBase64String(png);
+                more = true;
+            }
+            if (more) Publish();
         }
-        if (more) Offer(new Table(known, targets, byRef, running, new Dictionary<string, string>(icons), places));
     }
     /// <summary>시작 메뉴가 가리킨 것은 켜 주는 프로그램이고 정작 도는 것이 팩이 있는 앱일 때가 있다. 도는 것을 보고 고쳐 적는다. 그 앱이 따로 있으면 다른 앱이다.</summary>
     private void Correct(Process p)
@@ -229,7 +235,13 @@ internal sealed unsafe partial class Programs : IDisposable
         {
             if (Useless().IsMatch(name) || id.StartsWith("MicrosoftWindows.Client.", StringComparison.OrdinalIgnoreCase)) continue;
             string identity, file, path = "";
-            if (Package().IsMatch(id)) { identity = "app:" + id.ToLowerInvariant(); path = Real(link.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? link : Within(id), ""); file = Path.GetFileName(path); }
+            if (Package().IsMatch(id))
+            {
+                identity = "app:" + id.ToLowerInvariant();
+                path = Real(link.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? link : Within(id), "");
+                file = Path.GetFileName(path);
+                if (Packs.OfProgram(file) is null && Packs.OfStore(id)?.Match.Windows is [var main, ..]) file = main;
+            }
             else
             {
                 path = id == "Microsoft.Windows.Explorer" ? Windows + "explorer.exe" : Real(link, arguments); file = Path.GetFileName(path);
@@ -379,13 +391,15 @@ internal sealed unsafe partial class Programs : IDisposable
     }
 
     /// <summary>켜져 있으면 앞으로 가져오고 아니면 켠다. 앞에 나온 것을 보고 끝났다고 한다.</summary>
-    public void Open(string app, Action<Done> done) => Soon(done, until => Bring(app, until));
-    private Done Bring(string app, long until)
+    public void Open(string app, Action<Done> done) => Soon(done, until => Bring(app, until, launch: true));
+    public void Focus(string app, Action<Done> done) => Soon(done, until => Bring(app, until, launch: false));
+    private Done Bring(string app, long until, bool launch)
     {
         if (!table.ByRef.TryGetValue(app, out var p)) return new Done("failed", "app_refused");
         bool Mine(Process x) => Find(table.Known, table.Menu, IdentityOf(x), x)?.Ref == app;
         var windows = Open(opening).Where(w => Mine(w.Process)).Select(w => w.Window).ToList();
         if (windows.Count > 0) Activate(windows.FirstOrDefault(w => !PInvoke.IsIconic(w), windows[0]));
+        else if (!launch) return new Done("cancelled", "app_closed");
         else if (!Launch(p.Listed ? @"shell:AppsFolder\" + p.Launch : p.Launch)) return new Done("failed", "app_refused");
         for (; Environment.TickCount64 < until; Thread.Sleep(15))
         {
@@ -393,7 +407,7 @@ internal sealed unsafe partial class Programs : IDisposable
             if (Foreground.ClassOf(front) == "ApplicationFrameWindow" && PInvoke.FindWindowEx(front, default, "Windows.UI.Core.CoreWindow", null) is { IsNull: false } core) _ = PInvoke.GetWindowThreadProcessId(core, &pid);
             if (opening.Of(pid) is { } x && Mine(x)) return new Done("done");
         }
-        return new Done("sent");                                                       // 켜는 중이다. 오래 걸리는 앱이 있다.
+        return launch ? new Done("sent") : new Done("failed", "app_refused");
     }
     /// <summary>바로 앞에 쓰던 창으로 돌아간다. trail은 앞에 있던 창들(새것부터)이고, 그 가운데 남은 창이 없으면 지금 창 바로 뒤에 있는 창이다.</summary>
     public void Back(IReadOnlyList<Foreground.Key> trail, Action<Done> done) => Soon(done, until => Return(trail, until));

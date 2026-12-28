@@ -13,17 +13,17 @@
     "view": {"ko": "보기", "en": "View", "tone": 3}
   },
   "actions": {
-    "mute": {"label": {"ko": "회의 음소거 전환", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Alt+A"},
-    "video": {"label": {"ko": "카메라 전환", "en": "Toggle video"}, "icon": "webcam", "group": "voice", "win": "Alt+V", "gesture": "hold"},
-    "hand": {"label": {"ko": "손 들기·내리기", "en": "Raise or lower hand"}, "icon": "flag", "group": "voice", "win": "Alt+Y"},
+    "mute": {"label": {"ko": "회의 음소거", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Alt+A"},
+    "video": {"label": {"ko": "카메라 켜기·끄기", "en": "Toggle video"}, "icon": "webcam", "group": "voice", "win": "Alt+V", "gesture": "hold"},
+    "hand": {"label": {"ko": "손 들기·내리기", "en": "Raise / lower hand"}, "icon": "flag", "group": "voice", "win": "Alt+Y"},
     "chat": {"label": {"ko": "회의 채팅", "en": "Chat"}, "icon": "chat", "group": "talk", "win": "Alt+H"},
     "people": {"label": {"ko": "참가자", "en": "Participants"}, "icon": "list", "group": "talk", "win": "Alt+U"},
-    "invite": {"label": {"ko": "초대 창", "en": "Invite dialog"}, "icon": "add", "group": "talk", "win": "Alt+I"},
+    "invite": {"label": {"ko": "초대", "en": "Invite"}, "icon": "add", "group": "talk", "win": "Alt+I"},
     "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "view", "win": "Alt+F"},
     "speaker": {"label": {"ko": "발표자 보기", "en": "Speaker view"}, "icon": "frame", "group": "view", "win": "Alt+F1"},
     "gallery": {"label": {"ko": "갤러리 보기", "en": "Gallery view"}, "icon": "grid", "group": "view", "win": "Alt+F2"},
-    "prevPage": {"label": {"ko": "이전 갤러리", "en": "Gallery back"}, "icon": "back", "group": "view", "win": "PageUp"},
-    "nextPage": {"label": {"ko": "다음 갤러리", "en": "Gallery next"}, "icon": "forward", "group": "view", "win": "PageDown"},
+    "prevPage": {"label": {"ko": "이전 갤러리", "en": "Previous gallery"}, "icon": "back", "group": "view", "win": "PageUp"},
+    "nextPage": {"label": {"ko": "다음 갤러리", "en": "Next gallery"}, "icon": "forward", "group": "view", "win": "PageDown"},
     "float": {"label": {"ko": "공유 도구 모음", "en": "Floating controls"}, "icon": "inspector", "group": "view", "win": "Ctrl+Alt+Shift+H"}
   },
   "common": {"new": null, "save": null, "open": null, "pastePlain": null, "redo": null},

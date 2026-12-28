@@ -10,6 +10,7 @@ package struct Settings: Equatable {
     /// 태블릿에 보이는 이름
     package var name: String
     package var lang = "system", tray = true, metrics = true
+    package var skin = "tablet", appearance = "system"
     package var folder: String?
     package var nodes: [Watched] = []
     /// 쓰지 않기로 한 연동
@@ -34,13 +35,15 @@ package struct Settings: Equatable {
         var s = Settings(id: id, salt: salt, name: "")
         do {
             s.name = HostWire.tidy(try j.may("name") ?? "", HostLimits.name); s.tray = try j.may("tray") ?? true; s.metrics = try j.may("metrics") ?? true
-            if let l: String = try j.may("lang"), ["ko", "en"].contains(l) { s.lang = l }
+            if let l: String = try j.may("lang"), Presentation.languages.contains(l) { s.lang = l }
+            if let skin: String = try j.may("skin"), Presentation.skins[skin] != nil { s.skin = skin }
+            if let mode: String = try j.may("appearance"), ["light", "dark", "preset"].contains(mode) { s.appearance = mode }
             s.folder = try j.may("folder"); s.nodes = try j.may("nodes") ?? []; s.unlinked = try j.may("unlinked") ?? []; s.linked = try j.may("linked") ?? []; s.place = try j.may("place")
         } catch { return nil }
         return s
     }
     package var line: String {
-        Json.object(["id": id, "salt": salt, "name": name, "lang": lang, "tray": tray, "metrics": metrics, "folder": folder, "nodes": nodes, "unlinked": unlinked, "linked": linked, "place": place]).line
+        Json.object(["id": id, "salt": salt, "name": name, "lang": lang, "skin": skin, "appearance": appearance, "tray": tray, "metrics": metrics, "folder": folder, "nodes": nodes, "unlinked": unlinked, "linked": linked, "place": place]).line
     }
 }
 
@@ -92,9 +95,9 @@ package enum App {
         } catch { fatalError("addons/\(name): \(error)") }
     }
     /// 창과 메뉴에 쓰는 말. 정하지 않았으면(system) 이 컴퓨터의 말을 따른다.
-    package static func lang(_ chosen: String) -> String { chosen != "system" ? chosen : Locale.preferredLanguages.first?.lowercased().hasPrefix("ko") == true ? "ko" : "en" }
+    package static func lang(_ chosen: String) -> String { Presentation.languages.contains(chosen) ? chosen : Presentation.language(Locale.preferredLanguages.first ?? "en") }
     package static func say(_ id: String) -> Text {
         guard let t = words[id] else { fatalError("없는 문구: \(id)") }
-        return Text(t.ko.replacingOccurrences(of: "{product}", with: name), t.en.replacingOccurrences(of: "{product}", with: name))
+        return t.applying { $0.replacingOccurrences(of: "{product}", with: name) }
     }
 }

@@ -84,12 +84,14 @@ enum CenterTrials {
     private static func rest(_ ms: Int) { Thread.sleep(forTimeInterval: Double(ms) / 1000) }
     private static func word(_ id: String) -> String { App.say(id).ko }
     /// 화면의 계약(contract/host-ui.ts)에 적힌 칸의 이름
-    private static func fields(_ kind: String) throws -> Set<String> {
+    private static func fields(_ kind: String, required: Bool = false) throws -> Set<String> {
         let all = try String(contentsOf: Contract.folder.appendingPathComponent("host-ui.ts"), encoding: .utf8).replacingOccurrences(of: "\r\n", with: "\n")
         guard let from = all.range(of: "export interface \(kind) {\n"), let to = all.range(of: "\n}", range: from.upperBound..<all.endIndex) else { throw Failed("계약에 없는 형식 \(kind)") }
         return Set(all[from.upperBound..<to.lowerBound].split(separator: "\n").compactMap { l in
             guard l.hasPrefix("  "), let c = l.dropFirst(2).first, c.isLetter, let end = l.firstIndex(of: ":") else { return nil }
-            return String(l[l.index(l.startIndex, offsetBy: 2)..<end]).replacingOccurrences(of: "?", with: "")
+            let name = String(l[l.index(l.startIndex, offsetBy: 2)..<end])
+            if required && name.hasSuffix("?") { return nil }
+            return name.replacingOccurrences(of: "?", with: "")
         })
     }
     private static func keys(_ j: Json?) -> Set<String> { Set(j?.map?.keys ?? []) }
@@ -98,18 +100,37 @@ enum CenterTrials {
 
     static func opens() throws -> String? {
         try Office.with { o in
-            let r = o.room, shell = o.shell; try equal(Bar(.idle, "Deck · " + word("tipNone")), o.on { shell.bars.last! }!, "처음의 메뉴 막대"); o.settle(); try expect(o.on { shell.pages.isEmpty && shell.said.isEmpty }, "부탁하지 않은 창이나 알림")
+            let r = o.room, shell = o.shell; try equal(Bar(.idle, App.name + " · " + word("tipNone")), o.on { shell.bars.last! }!, "처음의 메뉴 막대"); o.settle(); try expect(o.on { shell.pages.isEmpty && shell.said.isEmpty }, "부탁하지 않은 창이나 알림")
             // 화면이 준비됐다고 할 때까지 아무것도 보내지 않고, 준비되면 계약의 모든 구획을 한 번에 준다.
             let p = o.on { () -> FakeShell.Page in o.center.open(); return shell.main! }; try equal(Box(374, 179, 980, 728), o.on { p.at }!, "처음 여는 자리"); r.setup.change { $0.name = "준비 전" }; r.runner.post { $0.pause(true) }; o.settle(); try expect(o.on { p.lines.isEmpty }, "준비되기 전에 보냈다"); r.runner.post { $0.pause(false) }; o.settle()
             try o.ready(p); let s = o.on { p.state }; try equal(1, o.on { p.lines.count }, "첫 상태의 횟수"); try equal(try fields("HostState"), Set(s.keys), "구획")
             for (part, kind) in [("meta", "HostMeta"), ("status", "HostStatus"), ("pairing", "HostPairing"), ("monitor", "MonitorSettings"), ("settings", "HostSettings")] { try equal(try fields(kind), keys(s[part]), part) }
-            try equal(try fields("AppLink"), keys(s["links"]?.list?.first), "연동"); try equal(try fields("HostApp"), keys(s["apps"]?.list?.first), "앱")
-            try same(.object(["product": "Deck", "version": App.version, "os": "macos", "window": "main", "view": "overview", "lang": "ko", "dark": false, "contrast": false, "material": true, "motion": "full"]), s["meta"], "창"); try same(.whole(["autostart": false, "lang": "ko", "showInTray": true, "workFolder": nil, "firewall": nil]), s["settings"], "설정"); try equal("준비 전", s["status"]?.str("computer"), "이름"); try equal([], s["permissions"]?.list, "허용")
+            try equal(try fields("AppLink"), keys(s["links"]?.list?.first), "연동")
+            let requiredApp = try fields("HostApp", required: true), allowedApp = try fields("HostApp")
+            try expect(s["apps"]?.list?.isEmpty == false, "앱 목록이 비었다")
+            for app in s["apps"]?.list ?? [] {
+                let actual = keys(app)
+                try expect(requiredApp.isSubset(of: actual), "앱의 필수 칸이 빠졌다")
+                try expect(actual.isSubset(of: allowedApp), "앱에 계약에 없는 칸이 있다")
+                if let conflicts = app["conflicts"] {
+                    guard let items = conflicts.list else { throw Failed("충돌 목록이 배열이 아니다") }
+                    for item in items {
+                        try equal(["label", "chord"], keys(item), "충돌의 칸")
+                        try equal(["ko", "en"], keys(item["label"]), "충돌 이름의 칸")
+                        try expect(item["chord"]?.text != nil && item["label"]?["ko"]?.text != nil && item["label"]?["en"]?.text != nil, "충돌의 글")
+                    }
+                }
+            }
+            try same(.object(["product": App.name, "version": App.version, "os": "macos", "window": "main", "view": "overview", "lang": "ko", "skin": "silver", "synced": false, "dark": false, "contrast": false, "material": true, "motion": "full"]), s["meta"], "창"); try same(.whole(["autostart": false, "lang": "ko", "skin": "tablet", "appearance": "system", "showInTray": true, "workFolder": nil, "firewall": nil]), s["settings"], "설정"); try equal("준비 전", s["status"]?.str("computer"), "이름"); try equal([], s["permissions"]?.list, "허용")
             // 그 뒤에는 달라진 구획만 간다.
             o.say(p, ["t": "computer.rename", "name": " 작업실\n 맥 "]); try o.until("새 이름") { p.state["status"]?["computer"] == "작업실 맥" }; o.settle(); let more = o.on { Set(p.lines.dropFirst().flatMap(\.keys)) }; try expect(more.isSubset(of: ["meta", "status"]), "달라지지 않은 구획까지 보냈다: \(more)")
             let still = o.on { p.lines.count }; r.runner.changed(); o.on { o.center.returned() }; o.settle(); try equal(still, o.on { p.lines.count }, "달라진 것이 없는데 보냈다")
             // 화면이 다시 준비됐다고 하면 모든 구획을 새로 준다. 그 전에는 조각을 보내지 않는다.
-            let gate = DispatchSemaphore(value: 0), held = DispatchSemaphore(value: 0); r.runner.loop.post { held.signal(); gate.wait() }; held.wait(); o.say(p, ["t": "ready"]); r.setup.change { $0.metrics = false }; rest(20); o.on {}; try equal(still, o.on { p.lines.count }, "첫 상태보다 먼저 조각을 보냈다"); gate.signal(); try o.until("다시 준 상태") { p.lines.count > still }; try equal([16, 0], [o.on { p.lines[still].count }, o.see(p, "monitor").flag("metrics") ? 1 : 0], "다시 준 상태")
+            let gate = DispatchSemaphore(value: 0), held = DispatchSemaphore(value: 0); r.runner.loop.post { held.signal(); gate.wait() }; held.wait(); o.say(p, ["t": "ready"]); r.setup.change { $0.metrics = false }; rest(20); o.on {}; try equal(still, o.on { p.lines.count }, "첫 상태보다 먼저 조각을 보냈다"); gate.signal(); try o.until("다시 준 상태") { p.lines.count > still }
+            let again = o.on { p.lines[still] }
+            try equal(try fields("HostState"), Set(again.keys), "다시 준 상태의 모든 구획")
+            try equal(false, o.see(p, "monitor").flag("metrics"), "다시 준 상태의 공유 해제")
+            try equal([], again["agents"]?.list, "공유 해제한 사용량")
             // 다시 열면 앞으로 가져오고, 보여 줄 화면이 있으면 그리로 간다.
             o.on { o.center.open() }; try equal([1, 1], o.on { [shell.pages.count, p.fronts] }, "이미 열린 창"); o.on { o.center.open("settings") }; try equal("settings", o.see(p, "meta").str("view"), "보여 줄 화면"); try equal(2, o.on { p.fronts }, "보여 줄 화면이 있을 때"); o.say(p, ["t": "view", "view": "apps"]); o.say(p, ["t": "view", "view": "없는 화면"]); try equal("apps", o.see(p, "meta").str("view"), "사용자가 고른 화면")
             // 닫으면 자리를 기억하고, 닫은 창의 말은 듣지 않는다.
@@ -178,7 +199,7 @@ enum CenterTrials {
             func deny(_ from: Int) throws { try pad.hear("거절", from: from) { $0.str("t") == "lease.refused" } }
             // 직접 고르기. 작은 창에서 묻고, 답하면 스스로 닫힌다.
             try pad.take(basis: "manual"); var s = try o.small(); try equal(0, o.on { s.fits }, "내용이 없는 창을 띄웠다"); try o.ready(s); try equal(["Shift", "시험 태블릿"], [o.see(s, "confirm").str("key"), o.see(s, "confirm").str("tablet")], "묻는 것"); try expect(o.on { s.fits > 0 }, "창을 띄우지 않았다"); try expect(o.see(s, "confirm").num("expiresInMs") > 15_000, "남은 시간")
-            mac.ears.key(shift, false, nil); mac.ears.key(shift, true, nil); try RuntimeTrials.until("확인") { pad.holds }; try o.until("답한 뒤에 닫기") { s.shut }; try equal(Bar(.control, "Deck · " + word("tipHere")), o.on { shell.bars.last! }!, "제어 중의 메뉴 막대")
+            mac.ears.key(shift, false, nil); mac.ears.key(shift, true, nil); try RuntimeTrials.until("확인") { pad.holds }; try o.until("답한 뒤에 닫기") { s.shut }; try equal(Bar(.control, App.name + " · " + word("tipHere")), o.on { shell.bars.last! }!, "제어 중의 메뉴 막대")
             // 닫으면 거절이다. 거절이 전해지기 전에 다른 소식이 와도 다시 묻지 않는다.
             pad.say(["t": "lease.release", "epoch": 2]); rest(20); try pad.take(basis: "manual"); s = try o.ready(o.small()); var n = pad.count; var count = asked()
             let gate = DispatchSemaphore(value: 0), held = DispatchSemaphore(value: 0); r.runner.loop.post { held.signal(); gate.wait() }; held.wait(); let show = r.runner.show!; o.on { s.ears.shut() }; show(["log": .list([])]); o.on {}; try equal(count, asked(), "거절했는데 다시 물었다"); gate.signal(); try deny(n); o.settle(); try equal(count, asked(), "거절한 뒤에 다시 물었다")
@@ -231,8 +252,14 @@ enum CenterTrials {
             // 이름. 이어진 태블릿이 다시 인사하고, 같은 네트워크에도 새 이름으로 알린다.
             _ = r.mac.took(); say(["t": "computer.rename", "name": " "]); say(["t": "computer.rename", "name": "시험 맥"]); say(["t": "computer.rename"]); o.settle(); try expect(!r.mac.took().contains("놓아줌"), "바뀌지 않은 이름에 끊었다"); say(["t": "computer.rename", "name": "거실 맥"]); try RuntimeTrials.until("다시 인사") { r.mac.took().contains("놓아줌") }; try RuntimeTrials.until("새 이름") { r.on { r.way.signs.last??.name } == "거실 맥" }; try pad.greet()
             // 말, 메뉴 막대, 저절로 켜기
-            say(["t": "setting", "key": "lang", "value": "en"]); try o.until("영어") { p.state["meta"]?["lang"] == "en" && p.state["settings"]?["lang"] == "en" }; try o.until("영어 메뉴 막대") { ["tipHere", "tipElsewhere"].contains { "Deck · " + App.say($0).en == shell.bars.last!?.tip } }; for odd in ["fr", 3, .null] as [Json] { say(["t": "setting", "key": "lang", "value": odd]) }; try equal("en", set().lang, "모르는 말"); say(["t": "setting", "key": "lang", "value": "ko"])
+            say(["t": "setting", "key": "lang", "value": "en"]); try o.until("영어") { p.state["meta"]?["lang"] == "en" && p.state["settings"]?["lang"] == "en" }; try o.until("영어 메뉴 막대") { ["tipHere", "tipElsewhere"].contains { App.name + " · " + App.say($0).en == shell.bars.last!?.tip } }; for odd in ["invalid-test", 3, .null] as [Json] { say(["t": "setting", "key": "lang", "value": odd]) }; try equal("en", set().lang, "모르는 말"); say(["t": "setting", "key": "lang", "value": "ko"])
             say(["t": "setting", "key": "showInTray", "value": false]); try o.until("감춘 아이콘") { shell.bars.last! == nil }; say(["t": "setting", "key": "showInTray", "value": true]); try o.until("보인 아이콘") { shell.bars.last! != nil }
+            say(["t": "setting", "key": "skin", "value": "space"])
+            try o.until("스페이스 글라스") { p.state["meta"]?["skin"] == "space" && p.state["meta"]?["dark"] == true }
+            say(["t": "setting", "key": "skin", "value": "aurora"])
+            try o.until("오로라 글라스") { p.state["meta"]?["skin"] == "aurora" && p.state["meta"]?["dark"] == false }
+            say(["t": "setting", "key": "skin", "value": "tablet"])
+            try o.until("태블릿 설정으로 복귀") { p.state["settings"]?["skin"] == "tablet" }
             say(["t": "setting", "key": "autostart", "value": true]); try equal([true, true], [o.on { shell.autostart }, o.see(p, "settings").flag("autostart")], "저절로 켜기"); o.on { shell.stubborn = true }; let n = o.on { p.lines.filter { $0["settings"] != nil }.count }; say(["t": "setting", "key": "autostart", "value": false]); try equal([true, true], [o.on { p.lines.filter { $0["settings"] != nil }.count == n + 1 }, o.see(p, "settings").flag("autostart")], "바꾸지 못했으면 화면의 스위치도 되돌린다")
             // 허용. 없는 것만 보이고, 보이는 것만 묻는다.
             o.on { shell.lack(.none, reads: false, asked: true) }; say(["t": "permission.recheck"]); let need = o.see(p, "permissions").list!; try equal(try fields("Permission"), keys(need.first), "허용의 칸"); try equal(["accessibility missing true", "input restart false"], need.map { "\($0.str("id")) \($0.str("state")) \($0.flag("required"))" }, "없는 허용"); try equal(word("inputWhy"), need[1]["why"]?.str("ko"), "까닭")
@@ -272,8 +299,8 @@ enum CenterTrials {
         o.on { p.ears.shut() }; for on in [true, false, true] { r.setup.change { $0.tray = on }; r.body.vault.flush(500); o.settle() }; try equal([word("saveFailed")], o.on { Array(shell.said.dropFirst(said)) }, "저장하지 못했다는 말"); try jam(false); r.setup.change { $0.metrics.toggle() }; p = try o.open()
         // 메뉴 막대의 아이콘과 메뉴
         func items() -> [String] { o.on { o.center.menu.map { $0.map { $0.id + " " + $0.text } ?? "-" } } }; func bar() -> Bar? { o.on { shell.bars.last! } }
-        try equal(["open " + word("open"), "pair " + word("pair"), "pause " + word("pause"), "-", "quit " + word("quit")], items(), "메뉴"); let pad = try Pad(r); try o.until("제어 중") { shell.bars.last! == Bar(.control, "Deck · " + word("tipHere")) }
-        o.on { o.center.chose("pause") }; try o.until("멈춤") { shell.bars.last! == Bar(.paused, "Deck · " + word("tipPaused")) }; try equal("resume " + word("resume"), items()[2], "멈춘 뒤의 메뉴"); o.on { o.center.chose("resume") }; try o.until("다시 받기") { shell.bars.last! != Bar(.paused, "Deck · " + word("tipPaused")) }; try o.until("자격 없이 이어진 태블릿") { shell.bars.last! == Bar(.idle, "Deck · " + word("tipElsewhere")) || pad.holds }; _ = bar()
+        try equal(["open " + word("trayOpen"), "apps " + word("trayApps"), "log " + word("trayLog"), "settings " + word("traySettings"), "-", "pause " + word("pause"), "pair " + word("pair"), "-", "quit " + word("trayQuit")], items(), "메뉴"); let pad = try Pad(r); try o.until("제어 중") { shell.bars.last! == Bar(.control, App.name + " · " + word("tipHere")) }
+        o.on { o.center.chose("pause") }; try o.until("멈춤") { shell.bars.last! == Bar(.paused, App.name + " · " + word("tipPaused")) }; try equal("resume " + word("resume"), items()[5], "멈춘 뒤의 메뉴"); o.on { o.center.chose("resume") }; try o.until("다시 받기") { shell.bars.last! != Bar(.paused, App.name + " · " + word("tipPaused")) }; try o.until("자격 없이 이어진 태블릿") { shell.bars.last! == Bar(.idle, App.name + " · " + word("tipElsewhere")) || pad.holds }; _ = bar()
         // 모양
         let n = o.on { p.lines.count }; o.on { o.center.worn() }; try equal(n, o.on { p.lines.count }, "그대로인 모양"); let dark = Theme(dark: true, contrast: true, clear: true, still: true); o.on { shell.theme = dark; o.center.worn() }; try equal(dark, o.on { p.theme }, "창의 모양"); try equal([true, true, false, "reduced"], ["dark", "contrast", "material", "motion"].map { o.see(p, "meta")[$0]! }, "화면에 알린 모양"); try equal([true, false, false], [Theme(dark: false, contrast: false, clear: true, still: false), Theme(dark: false, contrast: false, clear: false, still: false), Theme(dark: false, contrast: true, clear: true, still: false)].map(\.material), "반투명 재질을 까는 때")
         // 끝낸다. 자리를 저장하고 모두 거둔다. 그 뒤에는 움직이지 않는다.
@@ -293,7 +320,7 @@ enum CenterTrials {
         for (name, saved, screens, want) in cases { try equal(want, Framing.main(saved, screens, 28), name) }
         try equal([10, -20, 1100, 560], Framing.keep(Box(10.4, -20.6, 3000, 100), 28), "저장하는 값"); let d = Dice(7); for _ in 0..<500 { let w = 720 + d.next(381), h = 588 + d.next(241), b = Box(Double(d.next(1728 - w + 1)), Double(38 + d.next(1010 - h + 1)), Double(w), Double(h)); try equal(b, Framing.main(Framing.keep(b, 28), [one], 28), "닫은 자리에 그대로 연다") }
         for (tall, at, want) in [(nil, nil, Box(634, 66, 460, 420)), (300, nil, Box(634, 66, 460, 300)), (5000, nil, Box(634, 66, 460, 420)), (0, nil, Box(634, 66, 460, 420)), (250, Box(20, 30, 460, 420), Box(20, 30, 460, 250))] as [(Double?, Box?, Box)] { try equal(want, Framing.overlay(tall, at, [one]), "작은 창 \(tall as Any)") }
-        for (name, want) in [("StreamDeck 기록 2026-12-25.txt", "StreamDeck 기록 2026-12-25.txt"), (#"..\..\a/b:c*?"<>|.txt"#, "abc.txt"), ("", "Deck.txt"), (" . ", "Deck.txt"), ("a\u{202E}\n.txt", "a.txt"), (".숨김", "숨김")] { try equal(want, Center.file(name), "파일 이름 \(name)") }
+        for (name, want) in [("StreamDeck 기록 2026-12-25.txt", "StreamDeck 기록 2026-12-25.txt"), (#"..\..\a/b:c*?"<>|.txt"#, "abc.txt"), ("", App.name + ".txt"), (" . ", App.name + ".txt"), ("a\u{202E}\n.txt", "a.txt"), (".숨김", "숨김")] { try equal(want, Center.file(name), "파일 이름 \(name)") }
         try expect(Center.file(String(repeating: "가", count: 300)).count <= 80, "긴 파일 이름"); return "\(cases.count)가지"
     }
 

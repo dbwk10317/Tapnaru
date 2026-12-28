@@ -1,4 +1,4 @@
-"""Tapnaru 사용 설명서. 프로젝트 루트에서 python -X utf8 guide/build.py 로 다시 만든다.
+"""Tapnaru 사용 설명서. 프로젝트 루트에서 python -X utf8 docs/guide/build.py 로 다시 만든다.
 
 설치된 도구만 사용한다. 체험판과 팩은 읽기 전용이다. 작업 파일은 임시 폴더에 두고 검사를 마친 파일만 배포 위치에 쓴다.
 """
@@ -24,7 +24,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 SRC = Path(__file__).resolve().parent
-ROOT = SRC.parent
+ROOT = SRC.parent.parent
 PRODUCT = json.loads((ROOT / 'contract/product.json').read_text('utf-8'))
 NAME, VERSION = PRODUCT['name'], PRODUCT['version']
 _work = tempfile.TemporaryDirectory(prefix='tapnaru-guide-', ignore_cleanup_errors=True)
@@ -37,7 +37,7 @@ HOST = (800, 610)
 # 피사체 사이의 위치는 화면의 실제 레이아웃에서 구한다.
 MARKS = ['.target-holder', '.app-id', '.home-button', '.app-actions button',
          '.mode-window', '.pages', '.keys', '.tools .library', '.tools .history',
-         '.tools .edit-button', '.tools .settings', '.tools .drawer-toggle']
+         '.tools .edit-button', '.tools .settings', '.tools .drawer-toggle', '.app-dock']
 MUTE_DEMO = '.demo,.exit-demo,.host-demo,.setup-demo,.scan-demo,.qr-layout .expires'
 RECT = """sels => Object.fromEntries(sels.map(s => {
   const rr = [...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect())
@@ -84,7 +84,10 @@ def capture(browser, names, theme='light'):
         file = DEMO / ('Computer.html' if host else 'Tablet.html')
         w, h = (460, 310) if name in ('pc-captured', 'pc-compare') else HOST if host else TABLET
         page.set_viewport_size(dict(width=w, height=h))
-        page.goto(f'{file.as_uri()}?scene={scene}&theme={theme}&lang=ko&single=1')
+        skin = ('aurora' if name in ('home', 'pc-overview') else 'silver') if theme == 'light' else 'space'
+        # 첫 설치 안내에는 등록 후에 공유하는 AI 사용량을 넣지 않는다.
+        extra = '&agents=off' if name == 'pc-firewall' else ''
+        page.goto(f'{file.as_uri()}?scene={scene}&skin={skin}&theme={theme}&lang=ko&single=1{extra}')
         page.locator(MUTE_DEMO).evaluate_all("els=>els.forEach(e=>e.style.display='none')")
         page.evaluate('document.fonts.ready')
         page.wait_for_timeout(125)
@@ -108,7 +111,8 @@ def capture(browser, names, theme='light'):
         if not host and scene != 'scan':
             require(page.locator('html.glass').count(), f'유리 효과를 확인할 수 없음 / {name}')
         text = page.locator('body').inner_text()
-        require(text.strip() and '체험 중' not in text and not errors, (name, errors, text[:140]))
+        badge = page.locator(MUTE_DEMO).evaluate_all("els=>els.some(e=>e.getClientRects().length)")
+        require(text.strip() and not badge and not errors, (name, errors, text[:140]))
         if name == 'controlling':
             boxes = page.evaluate(RECT, MARKS)
             require(all(boxes.values()), boxes)
@@ -182,7 +186,7 @@ def crop_box(name, meta):
         return l-6,t-8,r+6,b+8
     if name in ('focus','stop'):
         l,t,r,b = rect['.cap[data-cell="8"]']
-        require(('선택에 초점' if name == 'focus' else '녹화 중단') in meta['text'],name)
+        require(('선택 항목 보기' if name == 'focus' else '녹화 중지') in meta['text'],name)
         return l-6,t-6,r+6,b+6
     return CROPS.get(name)
 
@@ -229,7 +233,11 @@ def diagram():
     require(boxes == json.loads(read(TMP / 'marks-dark.json')), '두 테마의 화면 좌표가 다릅니다.')
     lines = []
     for index, (l,t,r,b) in enumerate(boxes,1):
-        if index != 7:
+        if index == len(MARKS):
+            u, x = -64, l - 5
+            y = v = (t + b) / 2
+            path = f'M{u} {v}H{x}'
+        elif index != 7:
             x = (l+r)/2
             u = 996 + (index-8)*70 if index >= 8 else x + {2:-20, 3:-18, 4:18}.get(index, 0)
             v, y = -70, t-6
@@ -242,8 +250,8 @@ def diagram():
             path = f'M{u} {v}H{x}M{x+6} {t+16}h-6V{b-16}h6'
         lines.append(f'<path d="{path}"/><circle cx="{x}" cy="{y}" r="5"/>'
                      f'<circle cx="{u}" cy="{v}" r="30"/><text x="{u}" y="{v+12}">{index}</text>')
-    return ('<button type="button" class="map" aria-label="열두 곳에 번호가 표시된 덱 화면 확대">'
-            + picture('controlling','Blender의 오브젝트 배열과 위쪽 도구 열한 개')
+    return ('<button type="button" class="map" aria-label="열세 곳에 번호가 표시된 덱 화면 확대">'
+            + picture('controlling','Blender의 오브젝트 키, 위쪽 도구와 하단의 실행 중인 앱')
             + '<svg viewBox="-100 -110 1480 910" aria-hidden="true">' + ''.join(lines) + '</svg></button>')
 
 
@@ -370,7 +378,7 @@ def atlas(first):
         stats['cells'] += 1
         if not val:
             stats['empty'] += 1
-            return '<div class="cell empty" aria-label="빈 칸"></div>'
+            return '<div class="cell empty" aria-label="빈칸"></div>'
         key = val.partition('|')[0]
         small = ''
         if key.startswith('agent:'):
@@ -412,7 +420,7 @@ def atlas(first):
                     for k,n in spots.items())
     index = ('<section id="layouts"><h2><span class="no">부록</span>앱별 배열</h2>'
              '<p>아래 표는 편집할 때의 순서입니다. 작은 글씨는 길게 누를 때의 동작입니다. '
-             '<a class="spec" href="spec/Keys.md">동작과 단축키 전체</a></p>'
+             '<a class="spec" href="docs/Keys.md">동작과 단축키 전체</a></p>'
              f'<nav class="pack-index" aria-label="앱별 차례">{jumps}</nav>' + shot('catalog', '앱 보관함에서 전용 배열 체험하기') + '</section>')
     visited = set()
     for i,groups in enumerate(PLAN):
@@ -442,7 +450,7 @@ def atlas(first):
             defs.append(models['sd-gap-'+icon])
         defs.append(models['sd-model-'+icon])
     bank = '<svg class="bank" width="0" height="0" aria-hidden="true"><defs>'+''.join(defs)+'</defs></svg>'
-    print('부록',len(source),'팩',stats,len(used),'기호',flush=True)
+    print('부록',len(source),'팩',stats,len(used),'아이콘',flush=True)
     return pages, bank
 
 
@@ -498,21 +506,28 @@ def document():
     return len(pages),contents
 
 
+README_SHOTS = {
+    'hero': ('spotify', 'dark'),
+    'home': ('home', 'light'),
+    'obs': ('obs', 'light'),
+    'controls': ('quick-controls', 'dark'),
+    'locked': ('waiting', 'dark'),
+    'computer': ('pc-overview', 'light'),
+}
+
+
 def readme(browser):
-    """README는 밝은 실제 화면을 쓴다. 바깥 여백은 투명하게 둔다."""
+    """README의 모든 그림은 예시 데이터를 넣은 앱 화면이다. 바깥 여백은 투명하게 둔다."""
     page = browser.new_page()
-    for asset, scene, width in [('home','home',1280),
-                               ('obs','obs',1280),('computer','pc-overview',1200)]:
-        raw = Image.open(png(scene)).convert('RGB')
-        if asset == 'computer':
-            raw = raw.crop((0,0,raw.width,648))
-        w = width
+    for asset, (scene, theme) in README_SHOTS.items():
+        raw = Image.open(png(scene, theme)).convert('RGB')
+        w = 1200 if asset == 'computer' else 1280
         h = round(raw.height*w/raw.width)
         raw = raw.resize((w,h),Image.Resampling.LANCZOS)
         data = BytesIO()
         raw.save(data,'PNG',compress_level=1)
         url = datalink('image/png',data.getvalue())
-        page.set_viewport_size(dict(width=width,height=h))
+        page.set_viewport_size(dict(width=w,height=h))
         rad = 18 if asset=='computer' else 27
         page.set_content(f'<!doctype html><style>body{{margin:0}} div{{width:{w}px;}}'
                          f'img{{display:block;border-radius:{rad}px}}</style><div><img src="{url}"></div>')
@@ -640,7 +655,7 @@ def check_document(browser, target, render=True):
         page.evaluate('new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))')
         report = page.evaluate(CHECK_DOM,sum(n for page in PLAN for _,n in page))
         require(not errors and not report['problems'], (label,errors,report['problems']))
-        require(report['files']==['spec/Keys.md'] and all((ROOT/f).is_file() for f in report['files']),
+        require(report['files']==['docs/Keys.md'] and all((ROOT/f).is_file() for f in report['files']),
                 ('외부 링크',report['files']))
         print(f"  {label}: 글자 {report['count']}곳, 최저 {report['minimum']}:1", flush=True)
 
@@ -688,8 +703,8 @@ def finish_pdf(contents):
         for p in pdf.pages:
             for a in p.get('/Annots',[]):
                 if '/A' in a and '/URI' in a.A:
-                    require(str(a.A.URI).endswith('/spec/Keys.md'), '예상하지 않은 PDF 외부 링크')
-                    a.A.URI = pikepdf.String('spec/Keys.md')
+                    require(str(a.A.URI).endswith('/docs/Keys.md'), '예상하지 않은 PDF 외부 링크')
+                    a.A.URI = pikepdf.String('docs/Keys.md')
         dests = pdf.Root.Dests
         # 제목 위 여백을 남기고 넘긴다. 한 면의 두 번째 장도 해당 제목으로 간다.
         for name, dest in dests.items():
@@ -733,7 +748,7 @@ def check_pdf(path, expected, contents):
                     require(str(a.Dest) in destinations,('PDF 연결',i,a.Dest))
                     jumps += 1
                 elif '/A' in a:
-                    require(str(a.A.get('/URI'))=='spec/Keys.md',('PDF 외부 연결',i))
+                    require(str(a.A.get('/URI'))=='docs/Keys.md',('PDF 외부 연결',i))
                     refs_external += 1
         require(jumps>=len(contents)+len(PACKS) and refs_external, '빠진 PDF 링크')
         require(len(pdf.pages[0].Annots)==len(contents),'표지의 차례가 모두 연결되지 않았습니다.')
@@ -752,7 +767,7 @@ def check_pdf(path, expected, contents):
     for k,_,title,i in contents:
         require(title.replace(' ','') in re.sub(r'\s','',''.join(lines[i-1])),('PDF 제목',title))
     for phrase in (f'{NAME}-{VERSION}-Tablet.apk',
-                   f'{NAME}-{VERSION}-Windows.exe','음악과 앱별 음량','태블릿 입력 잠시 멈추기'):
+                   f'{NAME}-{VERSION}-Windows.exe','음악과 앱별 음량','태블릿 입력 일시 정지'):
         require(phrase in text, ('문자 추출',phrase))
     require('체험 중' not in text and not re.search(r'[A-Za-z]:[/\\]|file:///',text),'PDF 경로 또는 체험 표시')
     print('PDF',expected,'쪽',jumps,'내부 링크, 외부 링크',refs_external,'글꼴',len(faces),'개 포함',flush=True)
@@ -760,13 +775,14 @@ def check_pdf(path, expected, contents):
 
 def main():
     parser = argparse.ArgumentParser(description='Tapnaru의 HTML과 PDF 설명서를 만든다.')
-    parser.add_argument('--readme', action='store_true', help='README의 밝은 테마 예시를 갱신한다. 실기 캡처는 보존한다.')
+    parser.add_argument('--readme', action='store_true', help='예시 데이터로 README의 화면 여섯 장을 갱신한다.')
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome',headless=True)
         names = sorted(set(original(n) for n in re.findall(r'\{\{img ([-\w]+)\|',read(SRC/'content.html'))))
         for theme in ('light','dark'):
-            capture(browser,[*names,'catalog'],theme)
+            extra = {n for n, t in README_SHOTS.values() if t == theme} if args.readme else set()
+            capture(browser, sorted(set(names) | extra | {'catalog'}), theme)
         if args.readme:
             readme(browser)
         expected,contents = document()
@@ -776,8 +792,8 @@ def main():
     check_pdf(TMP/'Guide.pdf',expected,contents)
     outputs = {TMP / f'Guide.{ext}':ROOT / f'Guide.{ext}' for ext in ['html','pdf']}
     if args.readme:
-        outputs.update({TMP / ('readme-'+k+'.png'):ROOT/'assets'/('readme-'+k+'.png')
-                        for k in ['home','obs','computer']})
+        outputs.update({TMP / ('readme-'+k+'.png'):ROOT/'docs/images'/('readme-'+k+'.png')
+                        for k in README_SHOTS})
     for path in outputs:
         limit = {'.html':12_000_000,'.pdf':20_000_000,'.png':700_000}[path.suffix]
         require(0 < path.stat().st_size < limit, ('용량 초과',path.name))

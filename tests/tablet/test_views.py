@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from device import until
+from device import bring, sh, until
 
 
 def test_quick_controls(deck, pcs, finger):
@@ -88,7 +88,7 @@ def test_preview_isolated(deck, pcs, pack_id, name, shape):
         deck.say('pref', key='textScale', value=1.3)
         until('큰 글씨', lambda: deck.now('prefs')['textScale'] == 1.3)
         deck.press('앱 보관함', '.tools')
-        deck.press('앱별 키 배열 둘러보기', '.sheet')
+        deck.press('앱별 키 배치 둘러보기', '.sheet')
         preview = f"""document.querySelector('[data-preview="{pack_id}"]')"""
         until('체험할 앱 목록', lambda: deck.js('!!' + preview))
         deck.js(preview + '.scrollIntoView({block:"center",behavior:"instant"})')
@@ -116,3 +116,110 @@ def test_preview_isolated(deck, pcs, pack_id, name, shape):
     finally:
         deck.say('pref', key='textScale', value=scale)
         until('글자 크기 복구', lambda: deck.now('prefs')['textScale'] == scale)
+
+
+def test_dock(deck, pcs):
+    """실제로 누른 독 아이콘은 등록된 창 한 개만 앞으로 가져온다."""
+    bring(deck, pcs, 'blender', 'OBJECT')
+    bring(deck, pcs, 'resolve', 'edit')
+    target = deck.now('route')['target']
+    before, other = pcs.sent(), pcs.sent('macos')
+    current = lambda: deck.js("document.querySelector('.app-dock [aria-current=true]')?.title")
+    until('독에 현재 앱 표시', lambda: current() == 'DaVinci Resolve')
+    deck.press('Blender 창으로 전환', '.app-dock')
+    until('컴퓨터의 새 창 확인', lambda: current() == 'Blender' and not deck.now('deck')['pending'])
+    assert deck.now('deck')['app']['ref'] == 'windows:blender'
+    assert deck.now('route')['target'] == target
+    assert pcs.sent() == [*before, 'host.focus'] and pcs.sent('macos') == other
+    # 현재 앱은 홈에서 그 덱으로 돌아오기만 한다. 창 전환 명령을 두 번 보내지 않는다.
+    deck.say('home', on=True)
+    until('홈', lambda: deck.now('deck')['home'])
+    deck.press('Blender, 현재 앱', '.app-dock')
+    until('현재 앱의 덱으로 복귀', lambda: not deck.now('deck')['home'] and
+          (deck.now('deck')['app'] or {}).get('ref') == 'windows:blender')
+    assert pcs.sent() == [*before, 'host.focus'] and pcs.sent('macos') == other
+    deck.press('설정', '.tools')
+    deck.press('하단에 실행 중인 앱 표시', '.sheet')
+    until('독 숨김', lambda: not deck.now('prefs')['dock'] and deck.js("document.querySelector('.app-dock').hidden"))
+    deck.press('하단에 실행 중인 앱 표시', '.sheet')
+    until('독 복귀', lambda: current() == 'Blender')
+    deck.back()
+
+
+def test_native_choices(deck):
+    """WebView의 시스템 선택 창에서 실제 항목을 누른다. 화면 글자와 저장된 값 모두 확인한다."""
+    def choose(key, label, value):
+        menu = f"document.querySelector('select[data-pref={key}]')"
+        # Android 36 태블릿에서는 항목이 select 바로 아래의 별도 창에 뜬다.
+        # WebView의 DOM과 UI Automator 양쪽에서 이 목록의 행은 보이지 않는다.
+        labels = deck.js(f'[...{menu}.options].map(o => o.label)')
+        x, y, _, height = deck.spot(menu)
+        deck.tap(menu)
+        time.sleep(.4)
+        sh(f'input tap {round(x)} {round(y + (labels.index(label) + 1) * height)}')
+        until(label + ' 적용', lambda: deck.now('prefs')[key] == value and deck.js(menu + '.value') == value)
+        time.sleep(.4)
+
+    deck.press('설정', '.tools')
+    time.sleep(.5)
+    try:
+        choose('lang', 'English', 'en')
+        assert deck.js('document.documentElement.lang') == 'en'
+        choose('skin', 'Aurora Glass', 'aurora')
+        assert deck.js('document.documentElement.dataset.theme') == 'light'
+        choose('skin', 'Silver Glass', 'silver')
+        choose('lang', '한국어', 'ko')
+        choose('skin', '스페이스 글라스', 'space')
+        assert deck.js('document.documentElement.dataset.theme') == 'dark'
+    finally:
+        deck.say('pref', key='lang', value='ko')
+        deck.say('pref', key='skin', value='space')
+        deck.back()
+
+
+def test_agent_usage(deck, pcs):
+    """실제 APK에서 앱을 바꾸면 해당 컴퓨터가 보낸 한도만 보여야 한다."""
+    def report(os_, values):
+        pcs.ask('usage', os=os_, agents=[
+            {'id': name, 'ageMs': 0, 'limits': [
+                {'minutes': 300, 'used': percent, 'leftMs': 600_000, 'model': None},
+            ]}
+            for name, percent in values.items()
+        ])
+
+    def front(pack, title):
+        ref = 'windows:trial-' + pack
+        pcs.ask('app', os='windows', ref=ref, name=title, pack=pack, install=True)
+        until(title, lambda: any(a['ref'] == ref for a in deck.now('library')['apps'])
+              and (deck.now('deck')['app'] or {}).get('ref') == ref)
+        if (deck.now('deck').get('unregistered') or {}).get('appRef') == ref:
+            deck.say('app.add', hostId=deck.now('deck')['hostId'], ref=ref)
+        until(title + ' 사용 준비', lambda: not deck.now('deck').get('unregistered'))
+
+    def readings():
+        return deck.js("""[...document.querySelectorAll('.agent-bar:not([hidden]) .agent-stat')]
+            .map(el=>[el.querySelector('strong').textContent,el.querySelector('.agent-percent')?.textContent ?? ''])""")
+
+    before = pcs.sent(), pcs.sent('macos')
+    try:
+        report('macos', {'claude': 92})
+        report('windows', {'claude': 36, 'codex': 62, 'gemini': 84})
+        front('orca', 'Orca')
+        until('Orca의 세 한도', lambda: readings() == [['Claude', '36%'], ['Codex', '62%'], ['Gemini', '84%']])
+        time.sleep(.35)
+        deck.tap("document.querySelector('.agent-bar')")
+        until('사용량 상세', lambda: deck.sheet() == 'agents')
+        deck.back()
+        until('키로 돌아가기', lambda: not deck.sheet())
+        for name, source, percent in [('ChatGPT', 'Codex', '62%'), ('Gemini', 'Gemini', '84%'),
+                                      ('Antigravity', 'Gemini', '84%'), ('Claude', 'Claude', '36%')]:
+            front(name.lower(), name)
+            until(name + '의 사용량', lambda: readings() == [[source, percent]])
+        report('windows', {})
+        until('다른 컴퓨터 값은 숨김', lambda: readings() == [['Claude', '']])
+        pcs.front('resolve', 'edit')
+        until('다른 앱에서 사용량 행 제거', lambda: not readings())
+        assert before == (pcs.sent(), pcs.sent('macos'))
+    finally:
+        report('windows', {})
+        report('macos', {})

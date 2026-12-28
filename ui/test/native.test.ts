@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { curve } from '../src/glass/engine.ts';
+import { surface } from '../src/presentation.ts';
 import { LOOK } from '../src/glass/look.ts';
 import { TOP } from '../src/glass/ramps.ts';
 
@@ -27,15 +28,22 @@ for (const [theme, folder] of [['light', 'values'], ['dark', 'values-night']] as
   });
 }
 
-test('Windows 창이 먼저 칠하는 색은 화면의 바탕과 같다', () => {
-  const [dark, light] = [...read('../../windows/Deck.App/View.cs').match(/Color Paper =>.*/)![0].matchAll(/FromArgb\(0x(..), 0x(..), 0x(..)\)/g)].map(m => '#' + m[1] + m[2] + m[3]);
-  const host = read('../src/host.css');
-  assert.equal(dark, token('html[data-theme=dark][data-palette=silver]', 'base', host));
-  assert.equal(light, token('html[data-theme=light][data-palette=silver]', 'base', host));
-});
-
-test('맥 창이 먼저 칠하는 색도 화면의 바탕과 같다', () => {
-  const colours = [...read('../../macos/Sources/Deck/Window.swift').match(/let paper = .*/)![0].matchAll(/color\((?:0x)?(\w+), (?:0x)?(\w+), (?:0x)?(\w+)\)/g)].map(m => '#' + [m[1], m[2], m[3]].map(v => v!.padStart(2, '0')).join(''));
-  const host = read('../src/host.css');
-  assert.deepEqual(colours, ['#000000', '#FFFFFF', token('html[data-theme=dark][data-palette=silver]', 'base', host), token('html[data-theme=light][data-palette=silver]', 'base', host)]);
+test('두 컴퓨터와 태블릿의 첫 화면은 테마 목록에서 같은 바탕색을 읽는다', () => {
+  const { skins } = JSON.parse(read('../../contract/presentation.json'));
+  for (const id of Object.keys(skins)) for (const mode of ['light','dark']) {
+    const expected = skins[id].paper[mode];
+    assert.match(expected, /^#[0-9a-f]{6}$/i);
+    const props = new Map<string, string>();
+    const state = {dataset:{}, style:{ setProperty(key: string, value: string) { props.set(key, value); } }};
+    surface(state as unknown as HTMLElement, id as Parameters<typeof surface>[1], mode === 'dark');
+    assert.deepEqual(state.dataset, {theme:mode, skin:id});
+    assert.equal(props.get('--paper-' + mode), expected);
+    assert.ok(block('html[data-skin=' + id + '][data-theme=' + mode + ']', read('../src/themes.css')).includes('--sky-left:'));
+    assert.match(block('html[data-skin][data-theme=' + mode + ']', read('../src/themes.css')), new RegExp('--base:var\\(--paper-' + mode + '\\)'));
+  }
+  assert.match(read('../../windows/Deck.App/Theme.cs'), /Presentation\.Paper/);
+  assert.match(read('../../windows/Deck.App/View.cs'), /FromArgb\(theme\.Paper/);
+  assert.match(read('../../macos/Sources/DeckHost/Center.swift'), /Presentation\.skins\[style\]\?\["paper"\]/);
+  assert.match(read('../../macos/Sources/Deck/Window.swift'), /color\(theme\.paper/);
+  assert.match(read('../../android/app/src/main/kotlin/deck/app/MainActivity.kt'), /Presentation\.paper/);
 });

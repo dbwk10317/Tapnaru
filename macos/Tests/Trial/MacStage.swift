@@ -22,6 +22,8 @@ final class FakeMac: Mac {
         var takes = true, lands: (Box) -> Box? = { $0 }, opens: Bool? = true, raises = true, dictates = true, sounds = true, records = true
         /// 부탁을 듣고 답하기까지 걸리는 시간(ms)
         var delay = 0
+        /// 창 전환 응답. nil은 목록을 읽은 뒤 앱이 종료된 경우다.
+        var focusResult: Bool? = true
         /// 닫았는데도 화면의 목록에 남아 있는 창
         var stuck = Set<String>(), places = KeyPlaces()
     }
@@ -111,6 +113,7 @@ final class FakeMac: Mac {
     }
     func minimize(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void) { note("내림 \(key.window.map { "\($0)" } ?? "없음")"); reply(key.window != nil, done) }
     func raise(_ key: Foreground.Key, _ done: @escaping (Bool) -> Void) { note("앞으로 \(key.process) \(key.window.map { "\($0)" } ?? "없음")"); reply(now.raises && !now.stuck.contains(key.window as? String ?? ""), done) }
+    func focus(_ program: Program, _ done: @escaping (Bool?) -> Void) { note("전환 " + program.ref); reply(now.focusResult, done) }
     func open(_ what: String, _ done: @escaping (Bool?) -> Void) { note("엶 " + what); reply(now.opens, done) }
     func dictate(_ done: @escaping (Bool) -> Void) { let w = now, ok = w.may(w.app); if ok { note("받아쓰기") }; reply(ok && w.dictates, done) }
     func sound(_ name: String, _ device: String, _ a: ToHost.Args, _ done: @escaping (Bool) -> Void) { note("소리 \(name) \(device) \(a.value.map { "\($0)" } ?? a.on.map { "\($0)" } ?? "-")"); if now.sounds { sounding?(name, a) }; reply(now.sounds, done) }

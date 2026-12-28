@@ -20,7 +20,17 @@
   - 조금씩 고쳐 그려 온 화면이 같은 상태를 처음부터 그린 화면과 똑같다. 열어 둔 판도 그렇다. 잘리거나 겹친 글이 없다.
   - 컴퓨터에서 실행된 것은 모두 누른 것이고, 보냈다고 한 것은 모두 실행됐다. 바로 다시 누를 수 있다.
 """
-import collections, difflib, json, os, random, re, subprocess, sys, tempfile, time, traceback
+import collections
+import difflib
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -337,7 +347,8 @@ class Storm:
         self.finish_preview()
         ask('net', on=True)
         for o in ('windows', 'macos'): ask('pc', os=o, text=False, ime=False, held=[], lock=None, refuse=False, stuck=False, slow=False, screen='ready')
-        time.sleep(.05); marks = until('누름의 흔적', lambda: not (m := self.js('lab.leftovers()')) and 'ok' or time.sleep(.05) or (self.js('lab.leftovers()') == [] and 'ok'), 2)
+        time.sleep(.05)
+        until('누름의 흔적', lambda: self.js('lab.leftovers()') == [], 2)
         self.count['쉼'] += 1
         if self.r.random() < .4: self.here()
         self.leave(); self.home(); self.finish(); self.check(); self.quiet(self.page); self.layout('덱')
@@ -558,7 +569,7 @@ class Storm:
         time.sleep(.3)          # 막 드러난 키는 0.28초 동안 받지 않는다. 사람도 그보다 빨리 누르지 못한다
         s = self.reach(slot['cell']); part = .08 if s['flows'] else .35; before = self.js('lab.presses.length'); x, y = (s[a] + s[b] * self.r.uniform(.5 - part, .5 + part) for a, b in ('xw', 'yh')); self.note(f"다시 누른다 {slot['label']['ko']}"); n = self.down(x, y); time.sleep(.07); self.up(n)
         try: until(f"쉰 뒤에 누른 키({slot['label']['ko']})가 나감", lambda: self.js('lab.presses.length') > before, 1.5)
-        except Wrong as e: raise Wrong(f"{e} · {self.js('document.querySelector(".toast:not([hidden])")?.textContent')} · {' · '.join(self.js('lab.trail')[-40:])}")
+        except Wrong as e: raise Wrong(f"{e} · {self.js('document.querySelector(".toast:not([hidden])")?.textContent')} · {' · '.join(self.js('lab.trail')[-40:])}") from e
         until('결과가 옴', lambda: self.js("()=>{const p=lab.presses.at(-1);return lab.results[p.ref]&&lab.results[p.ref].result!=='pending'}"), 65 if slot.get('steps') else 5)
 
     def executed(self):
@@ -573,9 +584,14 @@ class Storm:
             if not p['steps'] and end in ('sent', 'done'): kept[(p['host'], *base(p['action']))] += 1
         self.count['누름'] = sum(asked.values()); self.count['실행'] = sum(kept.values()); self.count['하는 키를 누름'] = sum(n for t, n in tally.items() if t.startswith('run ')); ran = collections.Counter(); most = collections.Counter()
         for os_, host in (('windows', 'host-desk'), ('macos', 'host-book')):
-            for e in self.brain.ask('sent', os=os_): ran[(host, e['action'], e.get('ref') or '' if e['action'] == 'host.open' or e['action'].startswith('obs.') else '')] += 1
+            for e in self.brain.ask('sent', os=os_):
+                action = e['action']
+                specific = action in ('host.open', 'host.focus') or action.startswith('obs.')
+                ran[(host, action, (e.get('ref') or '') if specific else '')] += 1
         # 키가 아닌 단추로 시킨 것. 그때 제어하던 컴퓨터에서만 실행된다.
-        for host, ref in self.js('lab.opened'): asked[(host, 'host.open', ref)] += 1
+        for host, action, ref in self.js('lab.appRequests'):
+            asked[(host, action, ref)] += 1
+            if action == 'host.focus': self.count['독에서 창 전환'] += 1
         for order, n in self.js('lab.orders').items():
             t, host = order.split(' ')
             if t in RAIL: most[(host, RAIL[t])] += n

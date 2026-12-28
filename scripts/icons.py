@@ -9,7 +9,10 @@
     macos/Resources/Menu*.png              메뉴 막대의 틀 그림(@1x, @2x)
     android/app/src/main/res/drawable/     적응형 아이콘의 뒤, 앞, 단색 층
 """
-import io, re, struct, sys
+import io
+import re
+import struct
+import sys
 import xml.etree.ElementTree as Tree
 from pathlib import Path
 from PIL import Image

@@ -11,7 +11,7 @@ package final class Outposts {
     package typealias Dial = (_ loop: Loop, _ host: String, _ port: Int, _ secret: Bool) -> Cable
 
     private static let every: Int64 = 30_000, sluggish: Int64 = 3000, longest = 4096
-    private static let slow = Text("응답이 늦습니다", "Slow to respond"), full = Text("저장 공간이 얼마 남지 않았습니다", "Almost out of space")
+    private static let slow = App.say("monitorSlow"), full = App.say("monitorFull")
 
     private final class Post {
         var what: Settings.Watched, state = "unknown", used: Int?, detail: Text?
@@ -84,11 +84,11 @@ package final class Outposts {
             cable.read { [loop] more in
                 loop.now {
                     guard !done else { return }
-                    guard let more else { return end("down") }
+                    guard let more else { return end("down", secret && got.isEmpty ? App.say("secureConnection") : nil) }
                     got += more
                     guard let line = got.firstIndex(of: 10) else { if got.count > Outposts.longest { end("down") } else { read() }; return }
                     guard let code = Outposts.code(got[..<line]) else { return end("down") }
-                    if code >= 500 { return end("down", Text("오류 \(code)", "Error \(code)")) }
+                    if code >= 500 { return end("down", App.say("httpStatus").applying { $0.replacingOccurrences(of: "{code}", with: String(code)) }) }
                     let slow = Uptime.now() - began > Outposts.sluggish
                     end(slow ? "warn" : "ok", slow ? Outposts.slow : nil)
                 }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AgentLimit, AgentUsage } from '../../contract/deck-ui.ts';
 import { ago } from '../src/strings.ts';
-import { limitName, moment, usage } from '../src/usage.ts';
+import { appAgents, limitName, moment, namedAgents, usage } from '../src/usage.ts';
 
 const HOUR = 3_600_000, MINUTE = 60_000;
 const limit = (used: number, leftMs: number | null, minutes = 300, model: string | null = null): AgentLimit => ({ used, leftMs, minutes, model });
@@ -62,4 +62,25 @@ test('다시 차는 때는 오늘, 내일, 이번 주, 그 뒤로 나눠 적는�
   assert.equal(moment(at(2027, 0, 1, 10, 52), now, 'ko'), '1월 1일');
   // 몇백 ms 어긋나도 같은 분으로 보인다.
   for (const off of [-900, -1, 0, 1, 900]) assert.equal(moment(at(2026, 11, 25, 15, 50) + off, now, 'ko'), '15:50');
+});
+
+test('AI 앱은 등록된 팩에 맞춰 현재 컴퓨터에서 받은 한도만 쓴다', () => {
+  const input = [{ ...agent([limit(37, HOUR)]), hostId: 'a' }];
+  const forApp = (id: string) => appAgents(id, 'a', input);
+  assert.deepEqual(forApp('orca').map(a => a.id), ['claude', 'codex', 'gemini']);
+  assert.equal(forApp('claude')[0], input[0]);
+  assert.equal(forApp('chatgpt')[0]?.name, 'Codex');
+  for (const id of ['gemini', 'antigravity']) assert.equal(forApp(id)[0]?.id, 'gemini');
+  for (const id of ['common', 'chrome', 'toString', '__proto__', '']) assert.deepEqual(forApp(id), []);
+  const other = appAgents('claude', 'b', input);
+  assert.equal(other[0]?.ageMs, null);
+  assert.deepEqual(other[0]?.limits, []);
+});
+
+test('컴퓨터의 사용량 이름과 순서는 등록표에서만 가져온다', () => {
+  const readings = ['gemini', 'unlisted', 'claude'].map(id => ({ id, ageMs: 30, limits: [limit(28, HOUR)] }));
+  const named = namedAgents(readings);
+  assert.deepEqual(named.map(a => a.name), ['Claude', 'Gemini']);
+  assert.equal(named[0]?.limits[0]?.used, 28);
+  assert.deepEqual(namedAgents([]), []);
 });

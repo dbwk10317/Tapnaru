@@ -117,7 +117,7 @@ public abstract record ToHost
     public sealed record PairAccept : ToHost;
     public sealed record Resync : ToHost;
     public sealed record Probe(string Id) : ToHost;
-    public sealed record Want(bool Metrics, bool Activity) : ToHost;
+    public sealed record Want(bool Metrics, bool Activity, string? Skin = null, bool? Dark = null) : ToHost;
     public sealed record Beat : ToHost;
     public sealed record LeaseRequest(int Epoch, string Basis) : ToHost;
     public sealed record LeaseAnswer(int Epoch, string Nonce) : ToHost;

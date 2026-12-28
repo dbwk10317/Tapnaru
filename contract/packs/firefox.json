@@ -20,7 +20,7 @@
     "reload": {"label": {"ko": "새로고침", "en": "Reload"}, "icon": "reload", "group": "nav", "win": "F5"},
     "prevTab": {"label": {"ko": "이전 탭", "en": "Previous tab"}, "icon": "prev-tab", "group": "tabs", "win": "Ctrl+PageUp"},
     "nextTab": {"label": {"ko": "다음 탭", "en": "Next tab"}, "icon": "next-tab", "group": "tabs", "win": "Ctrl+PageDown"},
-    "reopen": {"label": {"ko": "닫은 탭 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "tabs", "win": "Ctrl+Shift+T"},
+    "reopen": {"label": {"ko": "닫은 탭 다시 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "tabs", "win": "Ctrl+Shift+T"},
     "bookmark": {"label": {"ko": "북마크", "en": "Bookmark"}, "icon": "bookmark", "group": "view", "win": "Ctrl+D"},
     "address": {"label": {"ko": "주소 표시줄", "en": "Address bar"}, "icon": "address", "group": "nav", "win": "Ctrl+L"},
     "downloads": {"label": {"ko": "다운로드", "en": "Downloads"}, "icon": "downloads", "group": "view", "win": "Ctrl+J"},
@@ -30,7 +30,7 @@
     "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "view", "win": "F11"},
     "out": {"label": {"ko": "축소", "en": "Zoom out"}, "icon": "zoom-out", "group": "view", "win": "Ctrl+Minus"},
     "reset": {"label": {"ko": "원래 크기", "en": "Actual size"}, "icon": "zoom-reset", "group": "view", "win": "Ctrl+0"},
-    "hard": {"label": {"ko": "캐시 없이 새로고침", "en": "Bypass cache"}, "icon": "reload", "group": "nav", "win": "Ctrl+F5"}
+    "hard": {"label": {"ko": "캐시 없이 새로고침", "en": "Hard reload"}, "icon": "reload", "group": "nav", "win": "Ctrl+F5"}
   },
   "modes": [
     { "id": "nav", "label": {"ko": "탐색", "en": "Browse"}, "pages": [

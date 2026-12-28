@@ -14,6 +14,20 @@ public sealed class PartsTests
 {
     private static string Fresh() => Directory.CreateTempSubdirectory("deck-").FullName;
 
+    [TestMethod(DisplayName = "화면의 명령은 짧고 종류가 있는 JSON 객체만 받는다")]
+    public void ViewCommands()
+    {
+        Assert.IsNotNull(View.ReadMessage("{\"t\":\"ready\"}"));
+        var log = new JsonObject { ["t"] = "log.export", ["name"] = "기록.txt", ["text"] = new string('가', HostLimits.Log) };
+        Assert.IsNotNull(View.ReadMessage(log.ToJsonString()));
+        log["text"] = new string('a', HostLimits.Log + 1);
+        Assert.IsNull(View.ReadMessage(log.ToJsonString()));
+        log["t"] = "ready";
+        Assert.IsNull(View.ReadMessage(log.ToJsonString()));
+        foreach (var m in new string?[] { null, "", "[]", "0", "{", "{}", "{\"t\":false}", "{\"t\":\"" + new string('a', 65537) + "\"}" })
+            Assert.IsNull(View.ReadMessage(m));
+    }
+
     // ── 저장 ──
 
     [TestMethod(DisplayName = "설정은 마지막 것이 남고 망가지면 앞의 정상 파일로 돌아간다")]
@@ -84,7 +98,7 @@ public sealed class PartsTests
         Assert.IsFalse(old.Tray); Assert.IsFalse(old.TrayHintSeen);
         var seen = Pc.Settings.Read((old with { TrayHintSeen = true }).Write())!;
         Assert.IsFalse(seen.Tray); Assert.IsTrue(seen.TrayHintSeen);
-        s = Pc.Settings.Read("{" + Id + ",\"lang\":\"fr\",\"folder\":null,\"place\":null,\"모르는 것\":[1,2]}")!; Assert.AreEqual("system", s.Lang); Assert.IsNull(s.Folder);
+        s = Pc.Settings.Read("{" + Id + ",\"lang\":\"invalid-test\",\"folder\":null,\"place\":null,\"모르는 것\":[1,2]}")!; Assert.AreEqual("system", s.Lang); Assert.IsNull(s.Folder);
         foreach (var bad in new[] { "", "null", "[]", "{}", "{\"id\":\"h\",\"salt\":\"x\"}", "{\"id\":\"../../../x\",\"salt\":\"0123456789abcdef01234567\"}", "{" + Id + ",\"nodes\":[null]}", "{" + Id + ",\"nodes\":null}", "{" + Id + ",\"name\":null}", "{" + Id + ",\"nodes\":[{\"id\":\"n\"}]}", "{" + Id + ",\"unlinked\":[null]}", "{" + Id + ",\"tray\":\"예\"}", "{" + Id + "" })
             Assert.IsNull(Pc.Settings.Read(bad), bad);
         // 태블릿과 창에 그대로 보이는 이름이다. 보이지 않는 글자를 걷어 내고 길이를 맞춘다.
@@ -101,6 +115,19 @@ public sealed class PartsTests
         var prefs = new Pc.Settings { Id = "h-0123456789abcdef", Salt = "0123456789abcdef01234567", Appearance = "dark" };
         Assert.AreEqual("dark", Pc.Settings.Read(prefs.Write())!.Appearance);
         Assert.AreEqual("system", (prefs with { Appearance = "?" }).Appearance);
+        Assert.AreEqual("tablet", (prefs with { Skin = "bad" }).Skin);
+        Assert.AreEqual("ko", Presentation.Language("ko-KR"));
+        Assert.AreEqual("en", Presentation.Language("zz-ZZ"));
+        Assert.AreEqual(("aurora", true, system with { Paper = Presentation.Paper("aurora", false) }), system.Resolve(prefs, "aurora", false));
+        Assert.AreEqual(("space", false, system with { Dark = true, Paper = Presentation.Paper("space", true) }), system.Resolve(prefs, "invalid", false));
+        Assert.AreEqual(("space", false, system with { Dark = true, Paper = Presentation.Paper("space", true) }), system.Resolve(prefs, null, null));
+        var silver = prefs with { Skin = "silver", Appearance = "preset" };
+        Assert.AreEqual(("silver", false, system with { Paper = Presentation.Paper("silver", false) }), system.Resolve(Pc.Settings.Read(silver.Write())!, "space", true));
+        var protectedTheme = system with { Contrast = true, Dark = true };
+        Assert.AreEqual(protectedTheme, protectedTheme.Resolve(prefs, "aurora", false).Window);
+        var text = new Text("이름", "Name", new() { ["fr"] = "Nom" });
+        Assert.AreEqual("Nom!", text.Map(s => s + "!").Of("fr"));
+        Assert.AreEqual("Name", text.Of("unknown"));
         Assert.AreEqual(system, system.ForApp("system"));
         Assert.AreEqual(system with { Dark = true }, system.ForApp("dark"));
         Assert.AreEqual(system, system.ForApp("dark").ForApp("light"));
@@ -427,7 +454,7 @@ public sealed class PartsTests
         void Intent(string t, string id, bool allow = false) { using var o = System.Text.Json.JsonDocument.Parse(new JsonObject { ["t"] = t, ["id"] = id, ["allow"] = allow }.ToJsonString()); Assert.IsTrue(screen.Intent(o.RootElement)); }
         Intent("approval", "user.wait", true); Assert.HasCount(Limits.Shortcuts, saved.User); Assert.HasCount(Limits.Shortcuts, screen.Whole()["shortcuts"]!.AsArray());
         Intent("shortcut.remove", "user.wait"); Intent("shortcut.remove", "user.wait"); Intent("shortcut.remove", "blender.move"); Assert.HasCount(Limits.Shortcuts - 1, saved.User);
-        Assert.AreEqual("단축키 지움 · 기다림", (string?)screen.Whole()["log"]![0]!["text"]!["ko"]); Assert.AreEqual("모든 앱", (string?)screen.Whole()["shortcuts"]![0]!["app"]);
+        Assert.AreEqual("단축키 삭제 · 기다림", (string?)screen.Whole()["log"]![0]!["text"]!["ko"]); Assert.AreEqual("모든 앱", (string?)screen.Whole()["shortcuts"]![0]!["app"]);
     }
 
     [TestMethod(DisplayName = "다른 프로그램이 먼저 가져가는 단축키는 까닭과 함께 잠근다")]
@@ -597,6 +624,87 @@ public sealed class PartsTests
         Assert.IsNull(Sound.PlaybackTime(3, 120, 1, 0, 0).Elapsed);
         Assert.IsNull(Sound.PlaybackTime(0, 120, 11, -10, 1).Duration);
         Assert.IsNull(Sound.PlaybackTime(0, 120, 11, 1, double.NaN).Elapsed);
+    }
+
+    [TestMethod(DisplayName = "실행 중인 앱의 아이콘은 다른 앱의 셸 응답을 기다리지 않는다")]
+    public void DockIconsFirst()
+    {
+        using var busy = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var apps = new Programs("시험", () => { })
+        {
+            Listing = () => [("Alpha", "alpha", @"C:\Tools\Alpha.exe", ""), ("Zoom", "zoom", @"C:\Zoom\Zoom.exe", "")],
+            Shown = _ => [new Pc.Process(42, @"C:\Zoom\Zoom.exe", null, false)],
+            ReadIcon = (_, path) => { if (path.EndsWith("Alpha.exe", StringComparison.OrdinalIgnoreCase)) { busy.Set(); release.Wait(Ample); } return [1]; },
+        };
+        apps.Look(catalog: true);
+        try
+        {
+            Assert.IsTrue(busy.Wait(Ample));
+            var list = apps.List();
+            Assert.IsTrue(list.Single(a => a.Running).Icon);
+            Assert.IsFalse(list.Single(a => !a.Running).Icon);
+        }
+        finally { release.Set(); }
+        Assert.IsTrue(SpinWait.SpinUntil(() => apps.List().Count(x => x.Icon) == 2, Ample));
+    }
+
+    [TestMethod(DisplayName = "Store의 실행 도우미와 부속 앱을 구별하며 기존에 보관한 Spotify의 권한을 따른다")]
+    public void StoreLauncher()
+    {
+        var id = Packs.Of("spotify")!.Match.Store!.Single();
+        var widget = id[..id.IndexOf('!')] + "!Widget";
+        Assert.IsNull(Packs.OfStore(widget));
+        string salt = "시험";
+        var saved = "windows:" + Proof.Encode(SHA256.HashData(Encoding.UTF8.GetBytes(salt + "\napp:" + id.ToLowerInvariant())))[..12];
+        foreach (var previous in new[] { false, true })
+        {
+            using var apps = new Programs(salt, () => { })
+            {
+                Listing = () => [("Spotify", id, @"C:\Store\SpotifyMigrator.exe", ""), ("Widget", widget, @"C:\Store\SpotifyWidget.exe", "")],
+                Shown = _ => [], ReadIcon = (_, _) => [1],
+            };
+            if (previous) apps.Remember([saved]);
+            apps.Look(catalog: true);
+            Assert.IsTrue(SpinWait.SpinUntil(() => apps.List().Count(x => x.Icon) == 2, Ample));
+            var matched = apps.List().Single(x => x.Pack == "spotify");
+            Assert.AreEqual(previous ? saved : "windows:spotify", matched.Ref);
+            var player = apps.Of(new Pc.Process(42, @"C:\Store\Spotify.exe", id, false));
+            Assert.AreEqual(matched.Ref, player.Ref);
+            Assert.IsNull(apps.List().Single(x => x.Name == "Widget").Pack);
+            var pc = new RunnerTests.Bare { Programs = apps.List() };
+            var host = new Host(pc, "spki", new HostSaved(), _ => { });
+            host.AppsChanged();
+            Assert.IsTrue(host.SpotifyEnabled);
+            host.SetApp(matched.Ref, "excluded");
+            Assert.IsFalse(host.SpotifyEnabled);
+            host.SetApp(matched.Ref, "active");
+            Assert.IsTrue(host.SpotifyEnabled);
+        }
+    }
+
+    [TestMethod(DisplayName = "독을 누르기 직전에 마지막 창이 닫혀도 앱을 다시 실행하지 않는다")]
+    public void DockNeverLaunches()
+    {
+        // 목록을 보낸 시점에는 실행 중이다. 실제 창을 확인할 때에는 이 시험용 앱이 없다.
+        string path = Path.Combine(Path.GetTempPath(), $"Tapnaru-test-{Guid.NewGuid():N}.exe");
+        int launches = 0;
+        using var apps = new Programs("시험", () => { })
+        {
+            Listing = () => [("창 전환", "tapnaru-test", path, "")],
+            Shown = _ => [new Pc.Process(42, path, null, false)],
+            ReadIcon = (_, _) => [1],
+            Launch = _ => { Interlocked.Increment(ref launches); return false; },
+        };
+        apps.Look(catalog: true);
+        Assert.IsTrue(SpinWait.SpinUntil(() => apps.List().Any(a => a.Running), Ample));
+        var app = apps.List().Single(a => a.Running);
+        using var completed = new ManualResetEventSlim();
+        Done? result = null;
+        apps.Focus(app.Ref, reply => { result = reply; completed.Set(); });
+        Assert.IsTrue(completed.Wait(Ample));
+        Assert.AreEqual(0, Volatile.Read(ref launches));
+        Assert.AreEqual(new Done("cancelled", "app_closed"), result);
     }
 
     [TestMethod(DisplayName = "전용 배열이 추가되어도 기존 등록과 차단에 쓰는 앱 이름표를 유지한다")]

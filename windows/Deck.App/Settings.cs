@@ -13,8 +13,9 @@ internal sealed record Settings(bool Tray = true)
     public string Salt { get; init => field = value ?? ""; } = "";
     /// <summary>태블릿에 보이는 이름</summary>
     public string Name { get; init => field = HostWire.Tidy(value ?? "", HostLimits.Name); } = "";
-    public string Lang { get; init => field = value is "ko" or "en" ? value : "system"; } = "system";
-    public string Appearance { get; init => field = value is "light" or "dark" ? value : "system"; } = "system";
+    public string Lang { get; init => field = Presentation.HasLanguage(value) ? value : "system"; } = "system";
+    public string Skin { get; init => field = Presentation.HasSkin(value) ? value : "tablet"; } = "tablet";
+    public string Appearance { get; init => field = value is "light" or "dark" or "preset" ? value : "system"; } = "system";
     public bool TrayHintSeen { get; init; }
     public bool Metrics { get; init; } = true;
     public string? Folder { get; init; }

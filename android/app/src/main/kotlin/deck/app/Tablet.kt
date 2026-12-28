@@ -17,6 +17,7 @@ import deck.core.Insets
 import deck.core.Meta
 import deck.core.OkDialer
 import deck.core.Prefs
+import deck.core.Presentation
 import deck.core.Runner
 import deck.core.Store
 import deck.core.Transfer
@@ -67,7 +68,7 @@ class Tablet(private val app: Application) : Device {
     private val radio = Radio(app) { runner.network(it) }
     private val nearby = Nearby(app) { runner.found(it) }
     /** 처음에는 기기의 언어와 글자 크기를 따른다. */
-    private val first = Prefs(lang = if (Locale.getDefault().language == "ko") "ko" else "en", textScale = Prefs.SCALES.lastOrNull { it <= app.resources.configuration.fontScale + .01 } ?: 1.0)
+    private val first = Prefs(lang = Presentation.language(Locale.getDefault().toLanguageTag()), textScale = Prefs.SCALES.lastOrNull { it <= app.resources.configuration.fontScale + .01 } ?: 1.0)
     val runner: Runner = Runner(
         KeyIdentity(), OkDialer { radio.sockets }, Store(File(app.filesDir, "deck"), first, Executors.newSingleThreadExecutor { Thread(it, "store") }), this,
         { work -> Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY); work.run() }, "engine") },

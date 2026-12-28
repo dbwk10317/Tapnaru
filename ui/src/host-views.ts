@@ -1,6 +1,7 @@
+import { languages, skinChoices } from './presentation.ts';
 import logo from '../design/windows-48.svg';
 import { HOST_LIMITS, type HostIntent, type HostState, type HostView, type Permission, type Tablet } from '../../contract/host-ui.ts';
-import { badge, bold, btn, check, confirmRow, div, el, field, heading, named, note, put, row, select, span, stack } from './dom.ts';
+import { badge, bold, btn, check, confirmRow, div, el, field, heading, named, note, preference, put, row, select, span, stack } from './dom.ts';
 import { refreshBody } from './focus.ts';
 import { keyed } from './fresh.ts';
 import { icon } from './icons.ts';
@@ -61,16 +62,17 @@ function overview(s: HostState, send: Send, layouts: () => void) {
   if (!tablet) return stack(fix, state);
   state.classList.add('paired-pc');
   const enabled = s.apps.filter(a => a.state === 'active');
-  const sample = div('app-preview');
-  for (const a of enabled.slice(0, 5)) {
-    const item = badge(a.name, a.icon);
-    item.title = a.name;
-    sample.append(item);
+  const running = enabled.filter(a => a.running);
+  const visible = running.length ? running : enabled;
+  const sample = el('ul', 'app-preview');
+  const limit = 4;
+  for (const a of visible.slice(0, limit)) {
+    sample.append(el('li', '', badge(a.name, a.icon), span('app-name', a.name)));
   }
-  if (enabled.length > 5) sample.append(span('extra-apps', '+' + (enabled.length - 5)));
+  if (visible.length > limit) sample.append(el('li', 'extra-apps', '+' + (visible.length - limit)));
   const manage = btn(tr('manageApps'), layouts);
   const preview = div('line overview-apps',
-    div('grow', bold(tr('activeApps')), enabled.length ? sample : note(tr('appsGuide'))), manage);
+    div('grow', bold(tr(running.length ? 'runningLayouts' : 'activeApps')), visible.length ? sample : note(tr('appsGuide'))), manage);
   const approvals = s.approvals.length && !fix ? div('line pending-keys',
     div('grow', bold(tr('approvals') + ' · ' + s.approvals.length), note([...new Set(s.approvals.map(a => a.app))].join(', '))),
     btn(tr('reviewKeys'), () => send({ t: 'view', view: 'apps' }))) : null;
@@ -121,13 +123,13 @@ function settings(s: HostState, send: Send) {
   const firewall = { open: 'firewallOpen', partly: 'firewallPartly', blocked: 'firewallClosed' };
   const rename = () => { if (name.value.trim()) send({ t: 'computer.rename', name: name.value.trim() }); };
   name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) rename(); };
-  const lang = select(tr('lang'), [['system', tr('system')], ['ko', tr('korean')], ['en', tr('english')]], p.lang, value => send({ t: 'setting', key: 'lang', value }));
   const quit = row(btn(tr('quit'), () => confirmRow(quit, tr('quitCheck'), () => send({ t: 'quit' })), 'power'));
   return stack(keyed(line(bold(tr('name')), span('spacer'), name, btn(tr('rename'), rename)), 'computer'),
-    line(bold(tr('lang')), span('spacer'), lang),
-    p.appearance && line(bold(tr('skin')), span('spacer'), select(tr('skin'),
-      [['system', tr('system')], ['light', tr('light')], ['dark', tr('dark')]], p.appearance,
-      value => send({ t: 'setting', key: 'appearance', value }))),
+    preference('lang', [['system', tr('system')], ...languages], p.lang, value => send({ t: 'setting', key: 'lang', value })),
+    p.skin && preference('skin', [['tablet', tr('syncSkin')], ...skinChoices(s.meta.lang)], p.skin, value => send({ t: 'setting', key: 'skin', value }),
+      p.skin === 'tablet' ? tr(s.meta.synced ? 'syncActive' : 'syncWaiting') : ''),
+    p.appearance && p.skin !== 'tablet' && preference('theme', ['preset', 'system', 'light', 'dark'].map(id => [id, tr(id)]),
+      p.appearance, value => send({ t: 'setting', key: 'appearance', value })),
     line(check(tr('autostart'), p.autostart, value => send({ t: 'setting', key: 'autostart', value }))),
     line(check(tr(s.meta.os === 'macos' ? 'menuBar' : 'tray'), p.showInTray, value => send({ t: 'setting', key: 'showInTray', value }))),
     line(textBlock(tr('workFolder'), p.workFolder?.split(/[\\/]/).at(-1) || tr('none')), btn(tr('chooseFolder'), () => send({ t: 'folder.choose' })), p.workFolder && btn(tr('clear'), () => send({ t: 'folder.clear' }))),

@@ -22,7 +22,7 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 // 계약의 팩, 키 표, 이유 코드를 앱 안에 넣는다. 원본은 contract/ 하나뿐이다.
 val contract = rootDir.resolve("../contract")
 sourceSets.main { resources.srcDir(tasks.register<Sync>("contractResources") {
-    from(contract) { include("packs.json", "packs/*.json", "keys.json", "reasons.json", "icons.json", "agents.json") }
+    from(contract) { include("packs.json", "packs/*.json", "keys.json", "reasons.json", "icons.json", "agents.json", "presentation.json", "ui-text.json") }
     into(layout.buildDirectory.dir("contract"))
 }) }
 

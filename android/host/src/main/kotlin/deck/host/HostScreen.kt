@@ -1,11 +1,12 @@
 package deck.host
 
+import deck.core.Agent
 import deck.core.Chord
 import deck.core.Keys
 import deck.core.Os
 import deck.core.Packs
 import deck.core.Text
-import deck.host.Texts.of
+import deck.core.json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -23,26 +24,29 @@ class HostScreen(private val host: Host, private val machine: Machine) {
     private val shown = HashMap<String, JsonElement>()
 
     /** 지금의 모든 구획. 새로 연 창에 보낸다. */
-    fun whole(): JsonObject = JsonObject(sections().onEach { (name, v) -> shown[name] = v }.mapValues { (_, v) -> timed(v) })
+    fun whole(): JsonObject = JsonObject(sections().onEach { (name, v) -> shown[name] = v }.mapValues { (name, v) -> timed(name, v) })
     /** 앞의 [whole]이나 [patch] 뒤에 달라진 구획. 없으면 null. 창이 닫혀 있으면([all]이 거짓) 알림 영역과 작은 창이 쓰는 것만 본다. */
     fun patch(all: Boolean = true): JsonObject? {
         val out = LinkedHashMap<String, JsonElement>()
-        for ((name, v) in if (all) sections() else brief()) if (shown.put(name, v) != v) out[name] = timed(v)
+        for ((name, v) in if (all) sections() else brief()) if (shown.put(name, v) != v) out[name] = timed(name, v)
         return if (out.isEmpty()) null else JsonObject(out)
     }
 
     private fun sections() = linkedMapOf(
         "status" to status(), "devices" to devices(), "pairing" to pairing(), "tablets" to tablets(), "apps" to apps(),
         "approvals" to approvals(), "shortcuts" to shortcuts(), "recorder" to recorder(), "confirm" to confirm(), "log" to log(),
+        "agents" to JsonPrimitive(host.usageRevision),
     )
     private fun brief() = linkedMapOf("status" to status(), "pairing" to pairing(), "recorder" to recorder(), "confirm" to confirm())
     /** 기한은 절대 시각으로 견주고 보낼 때 남은 시간으로 바꾼다. 시간이 흐른 것만으로는 다시 보내지 않는다. */
-    private fun timed(v: JsonElement): JsonElement {
+    private fun timed(name: String, v: JsonElement): JsonElement {
+        // 같은 측정값은 다시 보내지 않는다. 창을 다시 열면 그동안 지난 시간만 반영한다.
+        if (name == "agents") return JsonArray(host.currentAgents().orEmpty().map { json.encodeToJsonElement(Agent.serializer(), it) })
         val until = (v as? JsonObject)?.get("until") ?: return v
         return JsonObject(v - "until" + ("expiresInMs" to if (until is JsonNull) JsonNull else JsonPrimitive(maxOf(0, until.jsonPrimitive.content.toLong() - machine.now()))))
     }
 
-    private fun obj(vararg p: Pair<String, Any?>): JsonObject = JsonObject(p.associate { (k, v) -> k to when (v) { null -> JsonNull; is JsonElement -> v; is Boolean -> JsonPrimitive(v); is Number -> JsonPrimitive(v); is Text -> obj("ko" to v.ko, "en" to v.en); else -> JsonPrimitive(v as String) } })
+    private fun obj(vararg p: Pair<String, Any?>): JsonObject = JsonObject(p.associate { (k, v) -> k to when (v) { null -> JsonNull; is JsonElement -> v; is Boolean -> JsonPrimitive(v); is Number -> JsonPrimitive(v); is Text -> json.encodeToJsonElement(Text.serializer(), v); else -> JsonPrimitive(v as String) } })
     private fun reason(code: String?, app: String? = null, key: String? = null): JsonElement = if (code == null) JsonNull else obj(
         "code" to code,
         "params" to JsonObject(listOfNotNull("host" to machine.card.name, app?.let { "app" to it }, key?.let { "key" to Keys.label(it, Os.of(machine.card.os)) }).associate { it.first to JsonPrimitive(it.second) }),
@@ -60,7 +64,11 @@ class HostScreen(private val host: Host, private val machine: Machine) {
             "computer" to machine.card.name, "control" to control,
             // 키보드가 저쪽에 있는 것은 정상이다. 그 밖의 이유로 제어하지 못할 때만 알린다.
             "reason" to reason(if (control == "elsewhere") lease?.why?.takeIf { it != "hub_left" } else null),
-            "tablet" to t?.let { obj("name" to it.name, "link" to if (up) "up" else "down") },
+            "tablet" to t?.let {
+                val look = host.tabletLook
+                if (up && look != null) obj("name" to it.name, "link" to "up", "skin" to look.skin, "dark" to look.dark)
+                else obj("name" to it.name, "link" to if (up) "up" else "down")
+            },
             "hub" to when { host.usb.boundary == null -> "unknown"; host.usb.boundary!!.hub != null -> if (usb.hub == "present") "here" else "away"; else -> if (usb.keyboard == "on_path") "here" else "away" },
             "network" to machine.network(),
         )
@@ -99,7 +107,7 @@ class HostScreen(private val host: Host, private val machine: Machine) {
     } ?: JsonNull
     private fun confirm(): JsonElement = host.saved.tablets.firstNotNullOfOrNull { t -> host.lease(t.id)?.confirmBy?.let { obj("tablet" to t.name, "key" to Host.CONFIRM_KEY, "shared" to host.usb.keyboards.isNotEmpty(), "until" to it) } } ?: JsonNull
     private fun log() = JsonArray(host.entries.map { e ->
-        val text = if (e.app == null) e.text else Text("${e.text.ko} · ${e.app}", "${e.text.en} · ${e.app}")
+        val text = if (e.app == null) e.text else Text("${e.text.ko} · ${e.app}", "${e.text.en} · ${e.app}", e.text.extra?.mapValues { "${it.value} · ${e.app}" })
         obj("id" to e.id.toString(), "at" to e.at, "kind" to e.kind, "text" to text, "result" to e.result, "reason" to reason(e.code, e.app, e.key))
     })
 

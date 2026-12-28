@@ -12,7 +12,7 @@ const WAIT = 1200;
  */
 export function startGlass(decided: () => void = () => {}) {
   const root = document.documentElement;
-  const plain = matchMedia('(prefers-contrast: more), (forced-colors: active)');
+  const plain = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
   let canvas: HTMLCanvasElement | null = null, engine: Engine | null = null, map: Promise<LightMap> | null = null;
   const wear = (glass: boolean) => {
     root.classList.toggle('glass', glass);
@@ -37,7 +37,7 @@ export function startGlass(decided: () => void = () => {}) {
     engine = new Engine(made, new Painter(gl, drawn, built), () => { wear(true); decide(); });
   }
   function start() {
-    if (plain.matches || root.dataset.skin === 'solid') { off(); canvas?.remove(); canvas = null; return; }
+    if (plain.matches) { off(); canvas?.remove(); canvas = null; return; }
     if (canvas) return;
     const made = canvas = document.createElement('canvas');
     made.ariaHidden = 'true';
@@ -49,5 +49,5 @@ export function startGlass(decided: () => void = () => {}) {
   }
   plain.addEventListener('change', start);
   start();
-  return { refresh: () => engine?.touch(), style: start };
+  return { refresh: () => engine?.touch() };
 }

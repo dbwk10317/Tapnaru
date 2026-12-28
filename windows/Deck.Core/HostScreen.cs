@@ -29,7 +29,7 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
         foreach (var name in Names)
         {
             if (Material(name) is { } now) used[name] = now;
-            var value = Make(name); shown[name] = value?.DeepClone(); all[name] = Timed(value);
+            var value = Make(name); shown[name] = value?.DeepClone(); all[name] = Timed(name, value);
         }
         return all;
     }
@@ -43,16 +43,16 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
             var value = Make(name);
             if (shown.TryGetValue(name, out var was) && JsonNode.DeepEquals(was, value)) continue;
             shown[name] = value?.DeepClone();
-            (result ??= [])[name] = Timed(value);
+            (result ??= [])[name] = Timed(name, value);
         }
         return result;
     }
 
-    private static readonly string[] Names = ["status", "devices", "pairing", "tablets", "apps", "approvals", "shortcuts", "recorder", "confirm", "log"], Brief = ["status", "pairing", "recorder", "confirm"];
+    private static readonly string[] Names = ["status", "devices", "pairing", "tablets", "apps", "approvals", "shortcuts", "recorder", "confirm", "log", "agents"], Brief = ["status", "pairing", "recorder", "confirm"];
     private JsonNode? Make(string name) => name switch
     {
         "status" => Status(), "devices" => Devices(), "pairing" => Pairing(), "tablets" => Tablets(), "apps" => Apps(),
-        "approvals" => Approvals(), "shortcuts" => Shortcuts(), "recorder" => Recorder(), "confirm" => Confirm(), _ => Log(),
+        "approvals" => Approvals(), "shortcuts" => Shortcuts(), "recorder" => Recorder(), "confirm" => Confirm(), "agents" => host.UsageRevision, _ => Log(),
     };
     /// <summary>목록이 달라지게 하는 모든 것. 저장한 것과 앱 목록은 고칠 때마다 새 물건이 된다. 짧은 구획은 만들어 견주는 것이 더 싸다.</summary>
     private object?[]? Material(string name) => name switch
@@ -70,8 +70,17 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
         return true;
     }
     /// <summary>기한은 절대 시각으로 견주고 보낼 때 남은 시간으로 바꾼다. 시간이 흐른 것만으로는 다시 보내지 않는다.</summary>
-    private JsonNode? Timed(JsonNode? v)
+    private JsonNode? Timed(string name, JsonNode? v)
     {
+        // 같은 측정값은 다시 보내지 않는다. 창을 다시 열면 그동안 지난 시간만 반영한다.
+        if (name == "agents") return new JsonArray([.. (host.CurrentAgents() ?? []).Select(a => (JsonNode)new JsonObject
+        {
+            ["id"] = a.Id, ["ageMs"] = a.AgeMs,
+            ["limits"] = new JsonArray([.. a.Limits.Select(l => (JsonNode)new JsonObject
+            {
+                ["minutes"] = l.Minutes, ["model"] = l.Model, ["used"] = l.Used, ["leftMs"] = l.LeftMs,
+            })]),
+        })]);
         if (v is not JsonObject o || !o.TryGetPropertyValue("until", out var until)) return v;
         o.Remove("until");
         o["expiresInMs"] = until is null ? null : Math.Max(0, until.GetValue<long>() - machine.Now());
@@ -96,11 +105,13 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
         var up = t is not null && host.Up(t.Id);
         var control = host.Paused ? "paused" : lease?.Holding == "manual" ? "manual" : lease?.Holding is not null ? "here" : up ? "elsewhere" : "none";
         var usb = host.Usb.Usb;
+        JsonObject? tablet = t is null ? null : new JsonObject { ["name"] = t.Name, ["link"] = up ? "up" : "down" };
+        if (up && tablet is not null && host.TabletLook is { } look) { tablet["skin"] = look.Skin; tablet["dark"] = look.Dark; }
         return new JsonObject
         {
             ["computer"] = machine.Card.Name, ["control"] = control,
             ["reason"] = Reason(control == "elsewhere" && lease?.Why is { } why and not "hub_left" && (host.LegacyDevices || why is "host_locked" or "host_asleep") ? why : null),
-            ["tablet"] = t is null ? null : new JsonObject { ["name"] = t.Name, ["link"] = up ? "up" : "down" },
+            ["tablet"] = tablet,
             ["hub"] = host.Usb.Boundary is not { } b ? "unknown" : (b.Hub is not null ? usb.Hub == "present" : usb.Keyboard == "on_path") ? "here" : "away",
             ["network"] = machine.Network(),
         };
@@ -148,7 +159,7 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
                 var front = new Focus.FrontApp(app.Ref, app.Name, app.Pack, state);
                 foreach (var (action, item) in host.Shortcuts.Items(front, app.Link == "on"))
                     if (item.Code == "chord_taken" && Packs.Action(action) is { } k)
-                        conflicts.Add(new JsonObject { ["label"] = new JsonObject { ["ko"] = k.Label.Ko, ["en"] = k.Label.En }, ["chord"] = item.Chord });
+                        conflicts.Add(new JsonObject { ["label"] = k.Label.Node(), ["chord"] = item.Chord });
             }
             var row = new JsonObject
             {
@@ -187,7 +198,7 @@ public sealed class HostScreen(Host host, IMachine machine, bool includeAvailabl
     private JsonArray Log() => new([.. host.Entries.Select(e => (JsonNode)new JsonObject
     {
         ["id"] = e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ["at"] = e.At, ["kind"] = e.Kind,
-        ["text"] = new JsonObject { ["ko"] = e.App is null ? e.Text.Ko : $"{e.Text.Ko} · {e.App}", ["en"] = e.App is null ? e.Text.En : $"{e.Text.En} · {e.App}" },
+        ["text"] = (e.App is null ? e.Text : e.Text.Map(value => $"{value} · {e.App}")).Node(),
         ["result"] = e.Result, ["reason"] = Reason(e.Code, e.App, e.Key),
     })]);
 

@@ -14,7 +14,8 @@ import java.io.InputStream
 class Site(private val assets: AssetManager, private val picture: (String) -> ByteArray?) {
     fun answer(url: Uri): WebResourceResponse {
         val path = url.path?.removePrefix("/").orEmpty()
-        if (url.scheme == "https" && url.host == HOST) {
+        if (url.scheme == "https" && url.encodedAuthority == HOST && url.encodedQuery == null && url.encodedFragment == null &&
+            path.isNotEmpty() && '\\' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." }) {
             val sent = SENT[path.substringBefore('/')]
             if (sent != null) picture(path)?.let { return found(sent, null, ByteArrayInputStream(it)) }
             else TYPES[path.substringAfterLast('.')]?.let { type ->
@@ -23,13 +24,15 @@ class Site(private val assets: AssetManager, private val picture: (String) -> By
         }
         return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
-    private fun found(type: String, encoding: String?, body: InputStream) = WebResourceResponse(type, encoding, 200, "OK", mapOf("X-Content-Type-Options" to "nosniff"), body)
+    private fun found(type: String, encoding: String?, body: InputStream) = WebResourceResponse(type, encoding, 200, "OK", mapOf("X-Content-Type-Options" to "nosniff", "Cache-Control" to "no-store"), body)
 
     companion object {
         /** 구글이 앱 안의 화면에 쓰라고 비워 둔 이름. 실제 서버가 없다. */
         private const val HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$HOST"
         const val START = "$ORIGIN/index.html"
+        fun isOrigin(uri: Uri) = uri.scheme == "https" && uri.encodedAuthority == HOST &&
+            uri.encodedQuery == null && uri.encodedFragment == null && (uri.encodedPath.isNullOrEmpty() || uri.encodedPath == "/")
         /** 앱 그림과 장면 그림 */
         private val SENT = mapOf("icon" to "image/png", "shot" to "image/jpeg")
         private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "otf" to "font/otf", "webp" to "image/webp")

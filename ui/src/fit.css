@@ -187,8 +187,9 @@
   .top .tools{grid-area:2/1;width:100%;justify-content:space-between;flex-wrap:wrap}
   .top .tools>:is(.demo,.demo-group){margin-right:auto}
   /* 한 대를 체험하는 좁은 창에서는 컴퓨터 이름 옆에 두고, 메뉴만 다음 줄로 밀리지 않게 한다. */
+  .top:has(.tools>.demo):not(:has(.dual,.run-dock:not([hidden]))) .target-holder{margin-right:calc(26px + 3 * var(--body))}
   .top:has(.demo-group):not(:has(.dual,.run-dock:not([hidden]))) .target-holder{margin-right:calc(82px + 3 * var(--body))}
-  .top:not(:has(.dual,.run-dock:not([hidden]))) .tools>.demo-group{position:absolute;right:0;top:0}
+  .top:not(:has(.dual,.run-dock:not([hidden]))) .tools>:is(.demo,.demo-group){position:absolute;right:0;top:0}
   .top .app-header{grid-area:3/1;flex-wrap:wrap;gap:8px;min-width:0}
   .app-header .app-id{flex-shrink:1;white-space:normal;flex:1;min-width:90px}
   .app-header .app-id .flag{font-size:var(--small)}

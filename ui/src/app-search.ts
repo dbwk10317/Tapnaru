@@ -1,9 +1,10 @@
+import { words } from './strings.ts';
 import type { Text } from '../../contract/deck-ui.ts';
 
 // 체험 목록은 Windows용이다. 배열을 함께 쓰는 앱도 실제 이름으로 검색할 수 있게 한다.
 const previews: Record<string, Text> = {
-  chrome: { ko: 'Chrome · Edge · 웨일', en: 'Chrome · Edge · Whale' },
-  files: { ko: '파일 탐색기', en: 'File Explorer' },
+  chrome: words.previewChrome!,
+  files: words.previewFiles!,
 };
 export const previewName = (p: { id: string; name: Text }) => previews[p.id] ?? p.name;
 
@@ -34,6 +35,13 @@ const aliases: [RegExp, string][] = [
   [/\bteams\b/, '팀즈'],
   [/\bdiscord\b/, '디스코드 디코'],
   [/\bslack\b/, '슬랙'],
+  [/\borca\b/, '오르카 오카 ai'],
+  [/\bchat\s*gpt\b/, '챗지피티 챗gpt 챗쥐피티 오픈ai openai ai'],
+  [/\bclaude\b/, '클로드 앤트로픽 anthropic ai'],
+  [/\bantigravity\b/, '안티그래비티 안티그라비티 구글 ai'],
+  [/\bgemini\b/, '제미나이 젬나이 구글 ai'],
+  [/\bcursor\b/, '커서 ai'],
+  [/\blm\s*studio\b/, '엘엠스튜디오 lm스튜디오 ai'],
   [/\bnotion\b/, '노션'],
   [/\bfirefox\b/, '파이어폭스 파폭'],
   [/\bvlc\b/, '브이엘씨'],

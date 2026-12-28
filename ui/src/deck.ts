@@ -8,6 +8,8 @@ import './shapes.css';
 import './sequence.css';
 import './incoming.css';
 import './drawer.css';
+import './dock.css';
+import { createDock } from './dock.ts';
 import { createDrawer } from './drawer.ts';
 import { startGlass } from './glass/index.ts';
 import { installGrid } from './grid.ts';
@@ -18,11 +20,12 @@ import { Simulator } from './sim/deck.ts';
 import { catalog, controls } from './sim/controls.ts';
 import { btn, div, el, field, glass, named, put, span, tool } from './dom.ts';
 import { feedback, fitMessage, messageLines, silent } from './feedback.ts';
+import { darkMode, surface } from './presentation.ts';
 import { setPalette } from './palette.ts';
 import { aim, followFingers, touching, trigger } from './finger.ts';
 import { cycleFocus, focusFirst, keepFieldVisible, reachable, refreshBody } from './focus.ts';
 import { localize, tr, tx, why } from './strings.ts';
-import { agentsView } from './agents.ts';
+import { agentBar, agentsView } from './agents.ts';
 import { createKeys } from './keys.ts';
 import { createDashboard } from './dashboard.ts';
 import { routeIndicator, gateView, lockedHost, spoken } from './route.ts';
@@ -70,11 +73,12 @@ wideKeys.addEventListener('change', () => {
   if (!initialized) return;
   arrange(); rail.paintContext(); keys.measure();
 });
-const dashboard = createDashboard(ctx);
+const dashboard = createDashboard(ctx), dock = createDock(ctx);
 top.insertBefore(keys.header, tools);
 top.insertBefore(dashboard.header, tools);
 const stage = div('stage', keys.area);
-const main = div('viewport', stage, dashboard.panel);
+const usage = agentBar(ctx);
+const main = div('viewport', usage.button, stage, dashboard.panel);
 // 작은 창에서 머리띠의 줄 수가 달라지면 칸의 크기는 그대로인 채 키 자리가 통째로 오르내린다.
 new ResizeObserver(keys.measure).observe(main);
 const live = div('sr'), alerts = feedback();
@@ -94,14 +98,14 @@ followFingers(reader);
 const dropPresses = steadyTaps(reader);
 const drawer = createDrawer(rail.rail, active => {
   dropPresses();
-  main.inert = top.inert = footer.inert = active;
+  main.inert = top.inert = footer.inert = dock.bar.inert = active;
   keys.enable(active);
   // 여는 동안의 입력은 rail.inert가 막는다. 사용자가 직접 돌아온 도구에 추가 지연을 주지 않는다.
   (active ? drawer.messages : top).append(notice, alerts.toast);
 }, closing => {
   dropPresses(); rail.cancel();
   // 닫기 시작부터 뒤에 있던 곳만 보호한다. 새로 연 세부 창은 바로 누를 수 있다.
-  if (closing) { fresh(top); fresh(main); fresh(footer); }
+  if (closing) { fresh(top); fresh(main); fresh(footer); fresh(dock.bar); }
 }, reduced, reader);
 function syncDrawer() {
   const s = state;
@@ -109,7 +113,7 @@ function syncDrawer() {
     !s.incoming && s.setup.pairing.step === 'idle' && s.route.phase !== 'unpaired');
 }
 const run = createRun(ctx, keys.grid, top, keys.keyLabel, button => dropPresses(b => b === button));
-root.append(top, main, footer, sheet, live, alerts.live, run.live, drawer.edge, drawer.layer);
+root.append(top, main, dock.bar, footer, sheet, live, alerts.live, run.live, drawer.edge, drawer.layer);
 document.body.append(root);
 const glassLayer = startGlass(() => send({ t: 'drawn' }));
 void document.fonts.ready.then(glassLayer.refresh);
@@ -270,7 +274,7 @@ function turn(next: Sheet, which?: number) {
   main.inert = top.inert = alerts.toast.inert = !!page && modal;
   syncDrawer();
   paintTools();
-  keys.area.inert = footer.inert = !!page;
+  keys.area.inert = footer.inert = dock.bar.inert = usage.button.inert = !!page;
   keys.enable(!!page);
   if (!page) {
     sheetBody.replaceChildren(); sheetHead.replaceChildren();
@@ -464,8 +468,8 @@ function prefs() {
   const { prefs: p, meta } = state;
   localize(p.lang, meta.product);
   const doc = document.documentElement;
-  doc.dataset.theme = (p.theme === 'auto' ? meta.dark : p.theme === 'dark') ? 'dark' : 'light'; doc.dataset.motion = p.motion;
-  if (doc.dataset.skin !== p.skin) { doc.dataset.skin = p.skin; glassLayer.style(); }
+  surface(doc, p.skin, darkMode(p.skin, p.theme, meta.dark));
+  doc.dataset.motion = p.motion;
   doc.classList.toggle('legends', p.legends);
   doc.classList.toggle('largest', p.textScale === 1.5);
   doc.classList.toggle('large', p.textScale >= 1.3); doc.classList.toggle('medium', p.textScale === 1.15);
@@ -487,7 +491,7 @@ function render(p: StatePatch) {
   if (changed || editChanged || setup || locked) { returnToDrawer = false; drawer.reset(); }
   if (all || p.hosts || p.route || p.setup || p.run !== undefined || editChanged || p.incoming !== undefined) syncDrawer();
   if (all || p.deck || p.route) dropStalePresses();
-  if (all || p.deck || p.setup || p.route) setPalette(setup || locked || state.prefs.skin === 'frost' ? null : state.deck.app);
+  if (all || p.deck || p.setup || p.prefs || p.route) setPalette(setup || locked || state.prefs.skin === 'silver' ? null : state.deck.app);
   if (p.meta && native === bridge) keys.setExplored(!!p.meta.explore);
   if (!initialized) fresh(root);
   initialized = true;
@@ -528,6 +532,8 @@ function render(p: StatePatch) {
   priorEdit = e.active; priorRoute = routeId; heading = seat;
   if (all || p.hosts || p.route || editChanged || locked && p.agents) header();
   if (all || p.hosts || p.route || editChanged || locked && p.monitor) dashboard.paint();
+  if (all || p.library || p.route || p.deck || editChanged || p.run !== undefined) dock.paint();
+  if (all || p.agents || p.route || p.deck || editChanged) usage.update();
   if (all || p.hosts || p.route || p.deck || editChanged) {
     arrange();
     keys.enable(!!page || drawer.active);
@@ -555,7 +561,7 @@ function render(p: StatePatch) {
   const news = called === 'incoming' ? p.incoming : called === 'setup' ? p.setup || p.route : p.edit;
   if (called) { if (page !== called || all || p.hosts || news) show(called, called === 'recording' ? e.recording!.cell : undefined); }
   else if (page === 'incoming' || page === 'setup' || page === 'recording' || (page === 'edit' || page === 'versions') && !e.active) show('');
-  // 다른 컴퓨터로 가면 그 컴퓨터의 덱이 보여야 한다. 배열을 고치던 판에는 적던 것이 있고, 사용량은 어느 컴퓨터의 것도 아니다.
+  // 컴퓨터를 바꿔도 편집 중인 내용과 사용량 상세는 유지한다. 출처와 순서는 새 대상과 앱에 맞춘다.
   else if (away && page && page !== 'agents' && !e.active) show('');
   // 같은 컴퓨터가 잠겨도 직전 앱이나 실행 기록이 대시보드 위에 남지 않는다.
   else if (locked && (page === 'library' || page === 'history' || page === 'output')) show('');
@@ -563,7 +569,7 @@ function render(p: StatePatch) {
   else if (page === 'output' && (p.audio || p.route) && !canOpenOutput(state)) show('');
   // 키 편집에는 아직 적용하지 않은 글이 있다. 적용하거나 닫을 때까지 다시 그리지 않는다.
   else if (page && ((all || p.hosts) && page !== 'edit' || ((p.library || p.route) && page === 'library') || (page === 'monitor' && (p.jobs || p.monitor)) ||
-    (page === 'agents' && p.agents) || (page === 'versions' && (p.edit || p.deck)) || (page === 'history' && p.log) || (page === 'output' && p.audio))) show(page);
+    (page === 'agents' && (p.agents || p.route || p.deck || editChanged)) || (page === 'versions' && (p.edit || p.deck)) || (page === 'history' && p.log) || (page === 'output' && p.audio))) show(page);
 }
 function receive(message: EngineMessage) {
   if (message.m === 'result') {
@@ -602,7 +608,7 @@ window.setInterval(() => {
   if (!initialized || scan) return;
   if (lockedHost(state)) dashboard.tick();
   else rail.tick();
-  keys.tickAgents();
+  keys.tickAgents(); usage.tick();
   if (page === 'agents' && ctx.age('agents') >= nextReading) {
     const body = agentPanel();
     if (body.textContent !== sheetBody.textContent) changing(() => refreshBody(sheetBody, body, false));

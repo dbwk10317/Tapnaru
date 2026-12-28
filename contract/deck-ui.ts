@@ -16,19 +16,22 @@
  *  5. 모르는 필드와 모르는 코드는 무시한다. 모르는 reason은 reasons.json의 "unknown"으로 표시한다.
  */
 
+import type presentation from './presentation.json';
+
 export type HostId = string;
 export type AppRef = string;
 export type ActionId = string;
-export type Lang = 'ko' | 'en';
-/** 밝은 화면과 어두운 화면. auto는 기기의 설정(meta.dark)을 따른다. */
-export type ThemeId = 'auto' | 'light' | 'dark';
+export type Lang = keyof typeof presentation.languages;
+export type Skin = keyof typeof presentation.skins;
+/** preset은 테마에 맞는 밝기, auto는 기기 설정(meta.dark)을 따른다. */
+export type ThemeId = 'preset' | 'auto' | 'light' | 'dark';
 /** 앱의 색. 밝은 화면과 어두운 화면마다 이 이름에 맞는 색을 정해 둔다. */
 export type Palette = 'amber' | 'coral' | 'rose' | 'violet' | 'blue' | 'cyan' | 'green' | 'silver';
 /** 키의 갈래. 0은 어느 앱에서나 같은 동작, 1은 그 앱의 주된 일, 2와 3은 곁들이는 묶음 */
 export type Tone = 0 | 1 | 2 | 3;
 
-/** 두 언어를 항상 함께 싣는다. 사용자가 직접 쓴 이름은 양쪽에 같은 값이 들어온다. */
-export interface Text { ko: string; en: string }
+/** 구버전과 공유하는 두 언어와 추가 번역. 사용자가 직접 쓴 이름은 ko와 en이 같다. */
+export interface Text { ko: string; en: string; extra?: Record<string, string> }
 
 /** code는 contract/reasons.json의 키. params는 문구의 {host}, {app}, {key} 자리에 들어간다. */
 export interface Reason { code: string; params?: Record<string, string> }
@@ -77,8 +80,9 @@ export interface Prefs {
   lang: Lang;
   theme: ThemeId;
   keyLayout: 'auto' | 'grid'; // 팩의 쪽별 배치 또는 고정 격자
+  dock: boolean;
   railView?: 'auto' | 'performance' | 'tools';
-  skin: 'glass' | 'frost' | 'solid';
+  skin: Skin;
   legends: boolean;           // 키에 단축키를 함께 적는다. 꺼도 키 편집과 화면 읽기에서는 알 수 있다.
   textScale: 1 | 1.15 | 1.3 | 1.5;  // 가로로 놓은 태블릿에서는 글자가 커져도 키의 자리와 수가 그대로다.
   motion: 'system' | 'reduced';
@@ -165,6 +169,7 @@ export type KeyShape = 'player' | 'scenes' | 'navigation' | 'list' | 'timeline' 
 
 export interface DeckApp {
   ref: AppRef;
+  pack?: string | null;       // 전용 팩 ID. ref는 설치마다 달라질 수 있다.
   name: Text;
   /**
    * linked  앱 안의 연동이 응답한다. 모드가 실제 상태다.
@@ -374,6 +379,7 @@ export interface Job {
  * 누구의 계정인지는 어느 층에서도 싣지 않는다.
  */
 export interface AgentUsage {
+  hostId?: HostId | null;     // 측정값을 보낸 컴퓨터. 예시 데이터에는 없다.
   id: string;                         // contract/agents.json의 이름. Slot.actionId에서 'agent:' 뒤에 붙는다.
   name: string;
   /** 서비스에서 값을 마지막으로 받은 뒤. null이면 알 수 없다(아직 받지 못했거나 로그인이 풀렸다). 1800000(30분) 이상이면 지난 값으로 보인다. */
@@ -391,7 +397,15 @@ export interface AgentLimit {
 
 // ── 앱 보관함 ──
 
+export interface AppDock {
+  hostId: HostId;
+  foreground: AppRef | null;
+  apps: Pick<LibraryApp, 'ref' | 'name' | 'icon'>[];
+}
+
 export interface Library {
+  /** 보관함에서 다른 컴퓨터를 보고 있어도 독은 제어 중인 컴퓨터만 따른다. */
+  dock?: AppDock | null;
   home?: { cell: number; ref: AppRef | null; locked: boolean }[];
   hostId: HostId | null;              // 보관함은 컴퓨터별이다. 기본은 지금 보고 있는 컴퓨터
   foreground: AppRef | null;          // 지금 앞에 있는 앱
@@ -535,6 +549,7 @@ export type DeckIntent =
   | { t: 'capture' }
   // 보관함
   | { t: 'library.host'; hostId: HostId }
+  | { t: 'app.focus'; hostId: HostId; epoch: number; ref: AppRef }
   | { t: 'app.open'; hostId: HostId; ref: AppRef }
   | { t: 'app.place'; hostId: HostId; ref: AppRef; cell: number; before: AppRef; from: number }
   | { t: 'app.add'; hostId: HostId; ref: AppRef }

@@ -11,7 +11,8 @@ import kotlinx.serialization.json.JsonElement
 // contract/deck-ui.ts의 상태와 의도. 이름과 값은 그 파일이 기준이다. 뜻은 그쪽 주석을 본다.
 // 값이 없으면 null을 적는다. 그쪽에 ?가 붙었거나 그 갈래에 없는 필드만 뺀다(NEVER).
 
-@Serializable data class Text(val ko: String, val en: String) {
+@Serializable data class Text(val ko: String, val en: String, @EncodeDefault(NEVER) val extra: Map<String, String>? = null) {
+    fun of(lang: String): String = when (lang) { "ko" -> ko; "en" -> en; else -> extra?.get(lang)?.ifBlank { en } ?: en }
     constructor(both: String) : this(both, both)
 }
 @Serializable data class Reason(val code: String, @EncodeDefault(NEVER) val params: Map<String, String>? = null)
@@ -21,24 +22,33 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable data class Prefs(
     val lang: String = "ko",
-    val theme: String = "auto",
+    val theme: String = "preset",
     val legends: Boolean = false,
     val textScale: Double = 1.0,
     val motion: String = "system",
     val haptics: Boolean = true,
     val clickSound: Boolean = false,
     val dimAfterMin: Int = 0,
-    val skin: String = "glass",
+    val skin: String = "space",
     val railView: String = "auto",
     val keyLayout: String = "auto",
+    val dock: Boolean = true,
 ) {
+    val appearance: String get() = if (theme != "preset") theme else if (Presentation.skins[skin] == true) "dark" else "light"
+    fun dark(system: Boolean) = when (appearance) { "auto" -> system; else -> appearance == "dark" }
+
     /** 모르는 값은 기본값으로 바꾼다. 다른 판이나 바깥에서 온 설정에 쓴다. */
     fun sane(): Prefs {
         val d = Prefs()
         return copy(
             keyLayout = keyLayout.takeIf { it in KEY_LAYOUTS } ?: d.keyLayout,
             railView = railView.takeIf { it in RAILS } ?: d.railView,
-            skin = skin.takeIf { it in SKINS } ?: d.skin,
+            skin = when (skin) {
+                "glass" -> "space"
+                "frost" -> "silver"
+                "solid" -> if (theme == "light") "silver" else "space"
+                else -> skin.takeIf { it in SKINS } ?: d.skin
+            },
             lang = lang.takeIf { it in LANGS } ?: d.lang, theme = theme.takeIf { it in THEMES } ?: d.theme,
             textScale = textScale.takeIf { it in SCALES } ?: d.textScale, motion = motion.takeIf { it in MOTIONS } ?: d.motion, dimAfterMin = dimAfterMin.takeIf { it in DIMS } ?: d.dimAfterMin,
         )
@@ -48,12 +58,12 @@ import kotlinx.serialization.json.JsonElement
     /** from에서 to로 바꾼 것을 되돌린다. 그 뒤에 따로 바꾼 값은 그대로 둔다. */
     fun back(from: Prefs, to: Prefs): Prefs {
         fun <T> of(get: (Prefs) -> T) = get(if (get(this) == get(to)) from else this)
-        return Prefs(lang, of { it.theme }, of { it.legends }, of { it.textScale }, of { it.motion }, of { it.haptics }, of { it.clickSound }, of { it.dimAfterMin }, of { it.skin }, of { it.railView }, of { it.keyLayout })
+        return Prefs(lang, of { it.theme }, of { it.legends }, of { it.textScale }, of { it.motion }, of { it.haptics }, of { it.clickSound }, of { it.dimAfterMin }, of { it.skin }, of { it.railView }, of { it.keyLayout }, of { it.dock })
     }
     companion object {
-        val LANGS = setOf("ko", "en")
-        val SKINS = setOf("glass", "frost", "solid")
-        val THEMES = setOf("auto", "light", "dark")
+        val LANGS = Presentation.languages
+        val SKINS = Presentation.skins.keys
+        val THEMES = setOf("preset", "auto", "light", "dark")
         val SCALES = setOf(1.0, 1.15, 1.3, 1.5)
         val MOTIONS = setOf("system", "reduced")
         val KEY_LAYOUTS = setOf("auto", "grid")
@@ -81,7 +91,7 @@ import kotlinx.serialization.json.JsonElement
     val page: Int, val pages: Int, val slots: List<Slot>,
     @EncodeDefault(NEVER) val shape: String? = null,
 )
-@Serializable data class DeckApp(val ref: String, val name: Text, val link: String, val icon: String?, val palette: String?)
+@Serializable data class DeckApp(val ref: String, val name: Text, val link: String, val icon: String?, val palette: String?, val pack: String? = null)
 @Serializable data class Away(val name: String, val canReturn: Boolean)
 @Serializable data class Home(val back: String?)
 @Serializable data class Unregistered(val appRef: String, val name: String)
@@ -124,13 +134,15 @@ import kotlinx.serialization.json.JsonElement
     val temp: Int?, val diskUsed: Int?, val history: LoadHistory,
 )
 @Serializable data class RemoteNode(val id: String, val name: String, val state: String, val storageUsed: Int?, val detail: Text?, val ageMs: Long?)
-@Serializable data class AgentUsage(val id: String, val name: String, val ageMs: Long?, val limits: List<Agent.Limit>)
+@Serializable data class AgentUsage(val id: String, val name: String, val ageMs: Long?, val limits: List<Agent.Limit>, val hostId: String? = null)
 @Serializable data class JobView(
     val id: String, val hostId: String, val app: String, val kind: String, val state: String, val done: Int?, val total: Int?, val unit: String,
     val elapsedMs: Long?, val etaMs: Long?, val ageMs: Long,
 )
 
-@Serializable data class Library(val hostId: String?, val foreground: String?, val apps: List<LibraryApp>, val home: List<HomeSlot> = emptyList())
+@Serializable data class DockApp(val ref: String, val name: String, val icon: String?)
+@Serializable data class AppDock(val hostId: String, val foreground: String?, val apps: List<DockApp>)
+@Serializable data class Library(val hostId: String?, val foreground: String?, val apps: List<LibraryApp>, val home: List<HomeSlot> = emptyList(), val dock: AppDock? = null)
 @Serializable data class HomeSlot(val cell: Int, val ref: String?, val locked: Boolean)
 @Serializable data class Starter(val id: String, val changes: List<Change>) {
     @Serializable data class Change(val cell: Int, val action: String)
@@ -161,12 +173,12 @@ import kotlinx.serialization.json.JsonElement
         @EncodeDefault(NEVER) val theme: String? = null, @EncodeDefault(NEVER) val legends: Boolean? = null, @EncodeDefault(NEVER) val textScale: Double? = null, @EncodeDefault(NEVER) val motion: String? = null,
         @EncodeDefault(NEVER) val haptics: Boolean? = null, @EncodeDefault(NEVER) val clickSound: Boolean? = null, @EncodeDefault(NEVER) val dimAfterMin: Int? = null,
         @EncodeDefault(NEVER) val skin: String? = null, @EncodeDefault(NEVER) val railView: String? = null,
-        @EncodeDefault(NEVER) val keyLayout: String? = null,
+        @EncodeDefault(NEVER) val keyLayout: String? = null, @EncodeDefault(NEVER) val dock: Boolean? = null,
     ) {
         companion object {
             fun of(now: Prefs, next: Prefs): Look {
                 fun <T> new(get: (Prefs) -> T) = get(next).takeIf { it != get(now) }
-                return Look(new { it.theme }, new { it.legends }, new { it.textScale }, new { it.motion }, new { it.haptics }, new { it.clickSound }, new { it.dimAfterMin }, new { it.skin }, new { it.railView }, new { it.keyLayout })
+                return Look(new { it.theme }, new { it.legends }, new { it.textScale }, new { it.motion }, new { it.haptics }, new { it.clickSound }, new { it.dimAfterMin }, new { it.skin }, new { it.railView }, new { it.keyLayout }, new { it.dock })
             }
         }
     }
@@ -206,6 +218,7 @@ import kotlinx.serialization.json.JsonElement
     @Serializable @SerialName("output.settings") data object OutputSettings : Intent
     @Serializable @SerialName("capture") data object Capture : Intent
     @Serializable @SerialName("library.host") data class LibraryHost(val hostId: String) : Intent
+    @Serializable @SerialName("app.focus") data class AppFocus(val hostId: String, val epoch: Int, val ref: String) : Intent
     @Serializable @SerialName("app.open") data class AppOpen(val hostId: String, val ref: String) : Intent
     @Serializable @SerialName("app.place") data class AppPlace(val hostId: String, val ref: String, val cell: Int, val before: String, val from: Int) : Intent
     @Serializable @SerialName("app.add") data class AppAdd(val hostId: String, val ref: String) : Intent

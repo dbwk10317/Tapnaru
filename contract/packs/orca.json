@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "orca",
+  "version": "1.0.0",
+  "name": {"ko": "Orca", "en": "Orca"},
+  "match": {"windows": ["orca.exe"], "macos": ["com.stablyai.orca"]},
+  "support": "keys",
+  "palette": "blue",
+  "checked": {"windows": "Orca Docs", "macos": "Orca Docs"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "view": {"label": {"ko": "대화·터미널", "en": "Chat / terminal"}, "icon": "terminal", "group": "talk", "win": "Ctrl+Shift+F11", "mac": "Shift+Cmd+J"},
+    "jump": {"label": {"ko": "통합 검색", "en": "Search everything"}, "icon": "search-all", "group": "go", "win": "Ctrl+K", "mac": "Cmd+K"},
+    "note": {"label": {"ko": "검토 메모 추가", "en": "Add review note"}, "icon": "comment", "group": "talk", "win": "Ctrl+Shift+A", "mac": "Shift+Cmd+A"},
+    "prev": {"label": {"ko": "이전 탭", "en": "Previous tab"}, "icon": "prev-tab", "group": "go", "win": "Ctrl+Shift+LBracket", "mac": "Shift+Cmd+LBracket"},
+    "next": {"label": {"ko": "다음 탭", "en": "Next tab"}, "icon": "next-tab", "group": "go", "win": "Ctrl+Shift+RBracket", "mac": "Shift+Cmd+RBracket"},
+    "lastTab": {"label": {"ko": "최근 탭", "en": "Recent tab"}, "icon": "window-last", "group": "go", "win": "Ctrl+Tab", "mac": "Ctrl+Tab"},
+    "restore": {"label": {"ko": "닫은 탭 다시 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "go", "win": "Ctrl+Shift+T", "mac": "Shift+Cmd+T"},
+    "split": {"label": {"ko": "오른쪽으로 분할", "en": "Split right"}, "icon": "split-view", "group": "tools", "win": "Ctrl+Shift+D", "mac": "Cmd+D"},
+    "sidebar": {"label": {"ko": "사이드바", "en": "Sidebar"}, "icon": "sidebar", "group": "tools", "win": "Ctrl+B", "mac": "Cmd+B"},
+    "plugins": {"label": {"ko": "플러그인", "en": "Plugins"}, "icon": "app", "group": "tools", "win": "Ctrl+Shift+Y", "mac": "Opt+Cmd+X"}
+  },
+  "common": {"cut": null, "undo": null, "redo": null, "paste": null, "pastePlain": null, "selectAll": null, "new": null, "open": null, "find": null, "save": null, "copy": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "navigation", "lead": 1, "cells": ["view", "jump", "note", "prev", "next", "lastTab", "restore", "split", "sidebar", "plugins", "common.windows", "common.last"]}
+    ] }
+  ]
+}

@@ -14,6 +14,18 @@
 
 [Apple 공식 UI 키트](https://developer.apple.com/design/resources/)는 배치와 상태를 비교할 때 참고한다. 앱은 Pretendard와 프로젝트의 [자체 기호](design/SYMBOLS.md)를 쓴다.
 
+## 테마와 대비
+
+[Apple의 색상 지침](https://developer.apple.com/design/human-interface-guidelines/color/)과 [Fluent의 색상 역할](https://fluent2.microsoft.design/color/)을 참고해 글자, 선택, 초점, 경고와 녹화 표시를 구분했다. [색 조합 연구](https://pubmed.ncbi.nlm.nih.gov/21264737/)에서는 색의 조화와 바탕 위에서 특정 색이 돋보이는 정도가 달랐다. 배경의 색상 차를 줄이고 조작할 곳의 명도 차를 키웠다.
+
+| [테마](src/themes.css) | 넓은 면 | 선택과 초점 |
+|---|---|---|
+| 오로라 글라스 | 청록에서 연보라와 연분홍으로 옮겨 가는 빛 | 보라색 선택 면과 짙은 남색 글자 |
+| 실버 글라스 | 푸른 기가 조금 도는 흰색과 은회색 | 화면 밝기에 맞춘 파란색 |
+| 스페이스 글라스 | 흑연색 바탕과 한 단계 밝은 회색 버튼 | 밝은 글자와 차가운 강조색 |
+
+기본 밝기는 오로라·실버가 밝게, 스페이스가 어둡게다. 각 테마는 두 밝기에서 모두 동작한다. [일반 글자 대비 4.5 대 1](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)을 기준으로 색상 쌍과 합성한 화면을 따로 검사한다. 색만으로 녹화·경고·현재 앱을 표시하지 않는다.
+
 ## 공통 도구를 여는 동안
 
 [Apple의 Liquid Glass 재질 원칙](https://developer.apple.com/videos/play/wwdc2025/219/)에 따라 패널 한 장에만 배경색과 가장자리 반사를 준다. 패널 안의 버튼은 얇은 면으로 구분한다. 밝은 키가 뒤에 놓여도 앞의 글자를 읽을 수 있게 밝기를 조정하고, 투명도 줄이기나 높은 대비에서는 불투명한 면을 쓴다.
@@ -26,6 +38,8 @@
 
 ## 앱이 바뀔 때
 
+[하단 독](src/dock.ts)은 등록한 앱 가운데 선택한 컴퓨터에서 실행 중인 앱만 보여 준다. 아이콘이 손가락 아래에서 바뀌지 않도록 순서를 유지한다. 좁은 화면에서는 독만 가로로 밀고, 사용자가 목록을 살피는 중에는 현재 앱으로 강제 이동하지 않는다. 독을 끄면 덱에서 그만큼의 높이를 쓴다.
+
 | 작업 | 먼저 보일 것 | 경계 |
 |---|---|---|
 | 음악 듣기 | 곡, 아티스트, 이전·재생·다음, 앱 음량, 검색·대기열 | Spotify 세션이 하나일 때만 재생 제어. 브라우저의 동영상을 대신 멈추지 않는다. |
@@ -33,6 +47,7 @@
 | 3D와 영상 | 현재 모드나 편집 페이지에 맞는 도구 | 애드온이 없을 때 확인할 수 없는 상태를 단정하지 않는다. |
 | 방송 | 현재 장면과 녹화·방송 경과 시간, 마이크와 출력 상태 | 송출과 녹화는 실수로 바뀌지 않게 한다. |
 | 개발 | 탐색, 편집과 실행 | 사용자 키맵은 직접 기록한 조합을 우선한다. |
+| AI 도구 | 새 대화, 검색과 탭 이동. 사용량이 연동된 앱은 위쪽에 한도와 사용률을 표시한다. | 확인할 수 없는 값은 0%로 채우지 않는다. 기본 키로 내용을 입력하거나 전송, 승인하지 않는다. |
 | 회의와 통화 | 앱 안의 마이크, 카메라, 손 들기 | PC 마이크를 별도로 표시한다. 앱의 실제 음소거 상태는 추정하지 않는다. |
 | 발표·사진 선별 | 앞뒤 이동과 자주 쓰는 여섯 키 | 사용자가 아래쪽 빈칸에 키를 넣으면 열두 칸 모두 복원한다. |
 | 그 밖의 앱 | 앱별 사용자 배열, 공통 키, 앱 전환 | 설치 목록에 나타나는 것과 전용 연동 지원을 구별한다. |
@@ -49,10 +64,10 @@ PC 잠금이 확인될 때만 선택한 기기의 지표를 넓게 보인다. �
 
 | 작업 | 참고한 제품의 강점 | Tapnaru에서 택한 범위 |
 |---|---|---|
-| 앱 전환·확장 | [Elgato Smart Profiles](https://www.elgato.com/us/en/explorer/products/stream-deck/smart-profiles-stream-deck/)와 [플러그인](https://www.elgato.com/us/en/explorer/products/stream-deck/how-to-get-more-plugins-for-stream-deck/) | 추가 설치 없이 포함된 배열을 찾고, 설치 전에는 격리된 체험판을 연다. 외부 플러그인 장터는 없다. |
+| 앱 전환·확장 | [Elgato Smart Profiles](https://www.elgato.com/us/en/explorer/products/stream-deck/smart-profiles-stream-deck/)와 [플러그인](https://www.elgato.com/us/en/explorer/products/stream-deck/how-to-get-more-plugins-for-stream-deck/) | 창을 따라 키가 바뀌며, 독에서 열린 창으로 전환할 수도 있다. 앱을 설치하기 전에는 별도 체험판에서 배열을 확인한다. 외부 플러그인 장터는 없다. |
 | 배치·조작 | [Stream Deck Mobile의 격자 설정](https://help.elgato.com/hc/en-us/articles/16549072466445-Elgato-Stream-Deck-Mobile-2-0-How-to-change-Keypad-Layout), [Touch Portal의 쪽 크기](https://touch-portal.com/blog/post/tutorials/changing-page-sizes-v2.php), [MATRIC의 다이얼·변수](https://matricapp.com/features.html) | 키를 자유로운 크기로 그리는 편집기는 없다. 작업별 배치와 고정 격자를 제공한다. |
 | 위젯·자동화 | [Macro Deck](https://macro-deck.app/)의 실시간 위젯과 플러그인 SDK | Spotify 재생 화면과 PC 잠금 시 대시보드를 내장했다. 사용자 제작 위젯과 조건별 자동 실행은 지원하지 않는다. |
 | 방송 | [Bitfocus Companion](https://bitfocus.io/companion)의 기기 피드백과 트리거 | OBS 장면과 출력을 중심으로 다룬다. 외부 방송 장비의 조합은 지원하지 않는다. |
 | 창작 | [Logitech MX Creative Console](https://support.logi.com/hc/en-us/articles/25438961774743-Plugins-MX-Creative-Console-MX-Keypad)의 Adobe 전용 플러그인 | Adobe는 Windows 단축키를 쓴다. Blender·Resolve에는 현재 모드나 페이지를 반영한다. |
 
-[테마와 앱을 바꾸는 법](../spec/Engineering.md) · [기호](design/SYMBOLS.md) · [유리 렌더링](design/GLASS.md) · [검증](../spec/Verification.md)
+[테마와 앱을 바꾸는 법](../docs/Engineering.md) · [기호](design/SYMBOLS.md) · [유리 렌더링](design/GLASS.md) · [검증](../docs/Verification.md)

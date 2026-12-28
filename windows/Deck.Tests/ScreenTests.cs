@@ -112,6 +112,26 @@ public sealed class ScreenTests
         return (pc, host, new HostScreen(host, pc, includeAvailable: true));
     }
 
+    [TestMethod(DisplayName = "상단 사용량은 창을 다시 열 때 경과 시간을 반영하고 공유를 끄면 사라진다")]
+    public void AgentReadings()
+    {
+        var (pc, host, screen) = Full(4, 12);
+        Assert.AreEqual(0, screen.Whole()["agents"]!.AsArray().Count);
+        host.Usage([new("claude", 200, [new(300, null, 36, 5000)])]);
+        Assert.IsNull(screen.Patch(false));
+        pc.At += 1250;
+        var patch = screen.Patch()!;
+        Assert.AreEqual(1, patch.Count);
+        var agent = patch["agents"]![0]!;
+        Assert.AreEqual(1450L, (long)agent["ageMs"]!);
+        Assert.AreEqual(3750L, (long)agent["limits"]![0]!["leftMs"]!);
+        pc.At += 4000;
+        Assert.IsNull(screen.Patch());
+        Assert.AreEqual(0, (int)screen.Whole()["agents"]![0]!["limits"]![0]!["used"]!);
+        host.Usage([]);
+        Assert.AreEqual(0, screen.Patch()!["agents"]!.AsArray().Count);
+    }
+
     [TestMethod(DisplayName = "등록하지 않은 앱도 검색할 수 있고 추가하면 한 줄만 남는다")]
     public void AvailableApps()
     {

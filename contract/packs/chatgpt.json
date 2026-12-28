@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "chatgpt",
+  "version": "1.0.0",
+  "name": {"ko": "ChatGPT", "en": "ChatGPT"},
+  "match": {"windows": ["chatgpt.exe"], "macos": ["com.openai.codex"]},
+  "support": "keys",
+  "palette": "green",
+  "checked": {"windows": "ChatGPT Learn", "macos": "ChatGPT Learn"},
+  "groups": {
+    "talk": {"ko": "대화", "en": "Chat", "tone": 1},
+    "go": {"ko": "이동", "en": "Navigate", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "start": {"label": {"ko": "새 대화", "en": "New chat"}, "icon": "add", "group": "talk", "win": "Ctrl+N", "mac": "Cmd+N"},
+    "temporary": {"label": {"ko": "임시 대화", "en": "Temporary chat"}, "icon": "private", "group": "talk", "win": "Ctrl+Shift+N", "mac": "Shift+Cmd+N"},
+    "menu": {"label": {"ko": "명령 메뉴", "en": "Command menu"}, "icon": "command", "group": "go", "win": "Ctrl+Shift+P", "mac": "Shift+Cmd+P"},
+    "models": {"label": {"ko": "최근 모델", "en": "Recent models"}, "icon": "list", "group": "talk", "win": "Alt+M", "mac": "Ctrl+Cmd+M"},
+    "prev": {"label": {"ko": "이전 대화·탭", "en": "Previous chat or tab"}, "icon": "prev-tab", "group": "go", "win": "Ctrl+Shift+Tab", "mac": "Ctrl+Shift+Tab"},
+    "next": {"label": {"ko": "다음 대화·탭", "en": "Next chat or tab"}, "icon": "next-tab", "group": "go", "win": "Ctrl+Tab", "mac": "Ctrl+Tab"},
+    "sidebar": {"label": {"ko": "사이드바", "en": "Sidebar"}, "icon": "sidebar", "group": "tools", "win": "Ctrl+B", "mac": "Cmd+B"},
+    "shortcuts": {"label": {"ko": "단축키", "en": "Shortcuts"}, "icon": "key", "group": "tools", "win": "Ctrl+Slash", "mac": "Cmd+Slash"},
+    "effort": {"label": {"ko": "추론 수준", "en": "Thinking effort"}, "icon": "usage", "group": "tools", "win": "Ctrl+Shift+M", "mac": "Ctrl+Shift+M"}
+  },
+  "common": {"save": null, "new": null},
+  "modes": [
+    { "id": "chat", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "focus", "lead": 1, "cells": ["start", "temporary", "prev", "next", "common.find", "sidebar", "menu", "models", "effort", "common.copy", "common.pastePlain", "shortcuts"]}
+    ] }
+  ]
+}

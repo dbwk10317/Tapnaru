@@ -1,3 +1,4 @@
+import { isSkin, languageOf, textOf } from '../presentation.ts';
 import type { DeckBridge, DeckIntent, DeckState, HostView, Library, Phase, Prefs, Result, Text } from '../../../contract/deck-ui.ts';
 import { words } from '../strings.ts';
 import { div } from '../dom.ts';
@@ -6,7 +7,8 @@ import { qr } from './qr.ts';
 import { canOpenOutput, canPin } from '../session.ts';
 import { Editor } from './editor.ts';
 import { otherDeviceDelay } from './confirmation.ts';
-import { agents, audioFor, initial, machines, processor, route, sample, setup, setupScene } from './fixtures.ts';
+import { agents } from './usage.ts';
+import { audioFor, initial, machines, processor, route, sample, setup, setupScene } from './fixtures.ts';
 import { jobs, obs, press } from './live.ts';
 import { tile } from './tiles.ts';
 import { layout, layoutId, library, pack } from './layout.ts';
@@ -90,6 +92,13 @@ export class Simulator implements DeckBridge {
   }
   private readonly lib = () => this.libs[this.host.id]!;
   private emit(...sections: (keyof DeckState)[]) {
+    if (!sections.length || sections.includes('library')) {
+      const { apps, foreground } = this.lib(), hostId = this.s.route.target;
+      this.s.library.dock = !hostId ? null : {
+        hostId, foreground, apps: apps.filter(a => a.state === 'active' && (a.running || a.ref === foreground))
+          .map(({ ref, name, icon }) => ({ ref, name, icon }))
+      };
+    }
     const patch = sections.length ? Object.fromEntries(sections.map(k => [k, this.s[k]])) : this.s;
     this.onmessage?.({ m: 'state', patch: structuredClone(patch) });
   }
@@ -114,7 +123,10 @@ export class Simulator implements DeckBridge {
       }
     }
     out.muted = this.muted[id]!;
-    for (const c of out.choices) if (c.current = c.ref === this.outputs[id]) { out.name = c.name; out.kind = c.kind; out.shared = c.ref === 'usb'; }
+    for (const c of out.choices) {
+      c.current = c.ref === this.outputs[id];
+      if (c.current) { out.name = c.name; out.kind = c.kind; out.shared = c.ref === 'usb'; }
+    }
   }
   private rebuild(asked = false) {
     const s = this.s;
@@ -241,6 +253,7 @@ export class Simulator implements DeckBridge {
         linkState: source.support === 'linked' ? 'on' : null, customKeys: 0, modes: source.modes.length, savedAt: null
       });
     }
+    const opened = lib.apps.find(a => a.ref === ref); if (opened) opened.running = true;
     lib.foreground = ref; this.mode = ''; this.peek = null; this.page = 0; this.home = null;
     this.s.library = this.lib();
     this.sound(); this.rebuild(); this.emit('deck', 'library', 'edit', 'prefs', 'audio');
@@ -294,7 +307,7 @@ export class Simulator implements DeckBridge {
   }
   private log(label: Text, result: Result) {
     const s = this.s;
-    s.log.unshift({ id: String(++this.seq), at: Date.now(), hostId: this.host.id, app: s.deck.app?.name[s.prefs.lang] ?? null, label, result, reason: null });
+    s.log.unshift({ id: String(++this.seq), at: Date.now(), hostId: this.host.id, app: textOf(s.deck.app?.name, s.prefs.lang) || null, label, result, reason: null });
     s.log.length = Math.min(50, s.log.length); this.emit('log');
   }
   post(i: DeckIntent) {
@@ -305,12 +318,13 @@ export class Simulator implements DeckBridge {
         const p = this.params;
         const scale = Number(p.get('scale'));
         if ([1, 1.15, 1.3, 1.5].includes(scale)) s.prefs.textScale = scale as Prefs['textScale'];
-        s.prefs.lang = p.get('lang') === 'en' ? 'en' : 'ko';
+        s.prefs.lang = languageOf(p.get('lang'), 'ko');
         const skin = p.get('skin');
-        if (skin === 'solid' || skin === 'frost') s.prefs.skin = skin;
+        if (isSkin(skin)) s.prefs.skin = skin;
+        s.prefs.dock = p.get('dock') !== '0';
         s.prefs.keyLayout = p.get('layout') === 'grid' ? 'grid' : 'auto';
         const theme = p.get('theme');
-        if (theme === 'light' || theme === 'dark') s.prefs.theme = theme;
+        if (theme === 'light' || theme === 'dark' || theme === 'auto') s.prefs.theme = theme;
         s.prefs.legends = p.get('legends') === '1';
         if (this.preview) {
           this.s.prefs = { ...this.preview.prefs };
@@ -397,6 +411,12 @@ export class Simulator implements DeckBridge {
       case 'import.apply': s.incoming = null; this.emit('incoming'); this.message(words.demoOnly!); return;
       case 'import.cancel': s.incoming = null; this.emit('incoming'); return;
       case 'library.host': s.library = this.libs[i.hostId]!; this.emit('library'); return;
+      case 'app.focus':
+        if (s.prefs.dock && !s.edit.active && r.target === i.hostId && r.epoch === i.epoch &&
+            s.library.dock?.apps.some(a => a.ref === i.ref)) {
+          this.pin = null; this.foreground(i.ref);
+        }
+        return;
       case 'app.open':
         if (r.target === i.hostId && this.lib().apps.some(x => x.ref === i.ref && x.state === 'active')) this.foreground(i.ref);
         return;
@@ -417,6 +437,7 @@ export class Simulator implements DeckBridge {
         if (i.id === s.notice?.id || i.id === s.notice?.action?.id) { s.notice = null; if (i.t === 'notice.action') this.restore?.(); this.emit('notice'); } return;
       case 'pref':
         Object.assign(s.prefs, { [i.key]: i.value });
+        if (i.key === 'skin') s.prefs.theme = 'preset';
         this.emit('prefs'); return;
       case 'host.rename': {
         const h = s.hosts.find(h => h.id === i.hostId); if (h) h.name = i.name; this.emit('hosts'); return;

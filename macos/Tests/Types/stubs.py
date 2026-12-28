@@ -4,7 +4,13 @@
   stubs.py <받아 둔 문서> --imports <Swift 파일>…      쓴 이름이 든 모듈을 파일마다 들여왔는지 본다
 
 처음에는 문서를 천 쪽 남짓 받는다. 받은 것은 다시 받지 않는다. 가장 낮은 macOS에 없는 것은 넣지 않는다. 문서의 선언은 이 컴퓨터에만 두고 나누지 않는다."""
-import json, os, re, sys, subprocess, collections, concurrent.futures as cf
+import json
+import os
+import re
+import sys
+import subprocess
+import collections
+import concurrent.futures as cf
 CACHE, out, files = sys.argv[1], sys.argv[2], sys.argv[3:]; DOC = 'https://developer.apple.com/tutorials/data'
 for d in ('index', 'pages'): os.makedirs(os.path.join(CACHE, d), exist_ok=True)
 MODULES = ['appkit', 'coregraphics', 'applicationservices', 'network', 'security', 'webkit', 'systemconfiguration', 'coreaudio', 'audiotoolbox', 'cryptokit', 'iokit', 'dnssd', 'corefoundation', 'quartzcore', 'coreservices']
@@ -191,7 +197,7 @@ def body(n, decl, up, proto):
         kind = re.sub(r'\{.*$', '', kind).strip(); head = d[:m.start()].strip()
         attr = ' '.join(re.findall(r'@\w+', head)).replace('@MainActor', '@preconcurrency @MainActor'); st = 'static ' if static else ''
         return f"{attr} public {pre}{st}var {m.group(1)}: {kind} {{ get {{ fatalError() }}{' set { fatalError() }' if setter and not kind.startswith('some ') else ''} }}".strip()
-    return re.sub(r'(?:\b(static|class)\s+)?\b(func|subscript)\b', lambda m: f"public {pre}{(m.group(1) + ' ') if m.group(1) else ''}{m.group(2)}", d, 1) + ' { fatalError() }'
+    return re.sub(r'(?:\b(static|class)\s+)?\b(func|subscript)\b', lambda m: f"public {pre}{(m.group(1) + ' ') if m.group(1) else ''}{m.group(2)}", d, count=1) + ' { fatalError() }'
 
 def root(n):
     """NSObject에서 내려온 클래스인가"""
@@ -264,7 +270,7 @@ def emit(n, depth=0):
         head = [pad + f'    public let rawValue: {rt}', pad + f'    public init{opt}(rawValue: {rt}) {{ self.rawValue = rawValue }}']
         kids[:] = [k for k in kids if not (k.kind == 'init' and 'rawvalue' in (k.path + k.title).lower() and k.title.count(':') < 2) and k.name != 'rawValue']
     members(False)
-    if not head and con: lines.append(pad + f'    public static func == (a: Self, b: Self) -> Bool {{ fatalError() }}'); ('Hashable' in con) and lines.append(pad + '    public func hash(into h: inout Hasher) {}')
+    if not head and con: lines.append(pad + '    public static func == (a: Self, b: Self) -> Bool { fatalError() }'); ('Hashable' in con) and lines.append(pad + '    public func hash(into h: inout Hasher) {}')
     return [pad + f"public struct {name}{': ' + ', '.join(con) if con else ''} {{"] + head + lines + [pad + '}']
 
 nodes_by_name = {}

@@ -39,10 +39,7 @@ package struct Pack: Parsable, Sendable {
 }
 
 package enum Packs {
-    private static let ids = [
-        "common", "blender", "resolve", "affinity", "chrome", "vscode", "obs", "finalcut", "safari", "files",
-        "hwp", "outlook", "olk", "outlookmac", "word", "excel", "powerpoint", "krita", "hancell", "terminal", "console", "chromium",
-    ]
+    private static let ids: [String] = Contract.make("packs.json")
     package static let all: Ordered<Pack> = { var m = Ordered<Pack>(); for id in ids { m[id] = Contract.make("packs/\(id).json") }; return m }()
     package static func of(_ id: String?) -> Pack? { id.flatMap { all[$0] } }
     /// 떨어져서 조종하는 동작이 있는 앱

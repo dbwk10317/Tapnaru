@@ -75,6 +75,7 @@ class Now(
     val recent: Int = 0,
     /** 떨어져서 조종하는 앱의 팩 → 지금 모습 */
     val lives: Map<String, FromHost.Live> = emptyMap(),
+    val spotifyRef: String = "windows:spotify",
 )
 
 sealed interface Verdict {
@@ -170,7 +171,7 @@ class Gate(private val keymap: Keymap) {
             }
             "host.spotify.previous", "host.spotify.play", "host.spotify.next" -> {
                 val p = now.audio?.spotify
-                audio(p != null && now.apps["windows:spotify"] == "active" && p.gen == a.gen && when (name) {
+                audio(p != null && now.apps[now.spotifyRef] == "active" && p.gen == a.gen && when (name) {
                     "host.spotify.previous" -> p.previous
                     "host.spotify.next" -> p.next
                     else -> p.toggle && a.on != null
@@ -184,6 +185,7 @@ class Gate(private val keymap: Keymap) {
             }
             "host.output" -> if (now.audio?.switchable != true) Verdict.No("output_switch_unsupported") else audio(now.audio.choices.any { it.ref == a.ref }, "endpoint_changed")
             "host.output.open" -> Verdict.Run("host")
+            "host.focus" -> if (now.apps[a.ref] == "active") Verdict.Run("host") else Verdict.No("not_approved")
             "host.open" -> if (now.apps[a.ref].let { it == "active" || it == "excluded" }) Verdict.Run("host") else Verdict.No("not_approved")
             else -> Verdict.No("update_host")
         }
