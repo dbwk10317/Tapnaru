@@ -4,6 +4,12 @@ import { icon } from './icons.ts';
 import type { Session } from './session.ts';
 import { tr, tx, why } from './strings.ts';
 
+// 실제로 잠긴 컴퓨터를 알 때만 표시한다. 입력 차단, 대기, 통신 지연은 각각 원래의 안내를 쓴다.
+export function lockedHost(s: Session['state']) {
+  const r = s.route;
+  return !s.edit.active && r.phase === 'waiting' && r.reason?.code === 'host_locked' ? r.expected : null;
+}
+
 export function routeIndicator(ctx: Session, previous: HTMLElement) {
   const s = ctx.state, r = s.route;
   const content = div('target');
@@ -13,21 +19,21 @@ export function routeIndicator(ctx: Session, previous: HTMLElement) {
   const ports = previous.querySelector<HTMLElement>('.ports') ?? glass(div('ports'), 'well');
   const end = r.expected;
   const nodes = s.hosts.map(h => {
-    const here = r.target === h.id;
-    const status = here ? 'controlling'
+    const here = r.target === h.id, locked = lockedHost(s) === h.id;
+    const status = locked ? 'locked' : here ? 'controlling'
       : h.link === 'down' ? 'offlineDevice' : !active && moving && end === h.id ? (r.phase === 'switching' ? 'switching' : 'lag')
       : (!active && (!end || !moving && end === h.id) || h.link === 'connecting') ? 'checking' : 'up';
     const prefix = portPrefix(h, s.hosts);
     const name = bold(h.name);
     name.title = prefix + h.name;
     if (prefix) name.prepend(span('sr', prefix));
-    const detail = span(here || status === 'up' ? 'sr control' : 'control', tr(status));
+    const detail = span(here || locked || status === 'up' ? 'sr control' : 'control', locked ? tr('lockedKeys') : tr(status));
     const label = div('host-label', name, detail);
     if (s.hosts.length === 1) return div('host' + (here ? ' active' : ''), mark(h), label);
-    const tab = el('button', 'host' + (here ? ' active' : ''), mark(h), label);
+    const tab = el('button', 'host' + (here ? ' active' : locked ? ' viewing' : ''), mark(h), label);
     tab.type = 'button';
     tab.ariaPressed = String(here);
-    tab.ariaLabel = prefix + h.name + " · " + tr(status);
+    tab.ariaLabel = prefix + h.name + " · " + (locked ? tr('lockedKeys') : tr(status));
     tab.disabled = s.edit.active || h.link !== 'up' || !h.control;
     tab.onclick = () => { if (!here) ctx.send({ t: 'route.pick', hostId: h.id }); };
     return tab;
@@ -52,7 +58,7 @@ export const spoken = (indicator: HTMLElement) =>
 const gateContents = new WeakMap<HTMLElement, string>();
 export function gateView(ctx: Session, gate: HTMLElement) {
   const { state: s, send } = ctx, r = s.route;
-  const hidden = r.phase !== 'waiting' && !s.deck.blocked;
+  const hidden = !!lockedHost(s) || r.phase !== 'waiting' && !s.deck.blocked;
   if (hidden === gate.hidden && hidden) return;
   if (hidden) {
     gate.hidden = true; gate.replaceChildren(); gateContents.delete(gate);

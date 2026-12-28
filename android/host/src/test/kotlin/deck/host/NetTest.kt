@@ -238,8 +238,9 @@ class NetTest {
 
     @Test fun `엔진이 오류로 멈추면 연결을 모두 끊고 새로 시작한다`() {
         val pc = desk(); val t = Tablet(); t.pair(pc); pc.blender()
+        t.wait("앱 목록") { library.hostId == "host-desk" && library.apps.any { it.ref == "$os:blender" } }
         t.ui("app.add", "hostId" to "host-desk", "ref" to "$os:blender")
-        t.wait("배열") { route.target == "host-desk" && deck.app?.name?.ko == "Blender" }
+        t.wait("배열") { route.target == "host-desk" && deck.app?.name?.ko == "Blender" && slot("blender.move").state == "ready" }
         t.poison = true
         pc.volume(61)
         val end = now() + 3000; while (t.crashes.isEmpty() && now() < end) Thread.sleep(5)

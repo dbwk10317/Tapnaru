@@ -116,7 +116,7 @@ class BadMessage(message: String, cause: Throwable? = null) : Exception(message,
     val mixer: List<Channel>? = null, val spotify: Player? = null,
 ) {
     @Serializable data class Channel(val ref: String, val name: String, val volume: Int, val muted: Boolean)
-    @Serializable data class Player(val gen: Long, val title: String, val artist: String, val playing: Boolean, val previous: Boolean, val toggle: Boolean, val next: Boolean)
+    @Serializable data class Player(val gen: Long, val title: String, val artist: String, val playing: Boolean, val previous: Boolean, val toggle: Boolean, val next: Boolean, val elapsedSec: Int? = null, val durationSec: Int? = null)
     @Serializable data class Output(
         val ref: String, val gen: Long, val name: String, val kind: String, val shared: Boolean, val volume: Int?, val muted: Boolean?, val canVolume: Boolean, val canMute: Boolean,
     )

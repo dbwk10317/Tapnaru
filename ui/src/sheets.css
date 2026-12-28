@@ -137,3 +137,11 @@
 .home-preview{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .home-preview:empty{display:none}
 @media(max-width:670px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 체험할 앱을 고르는 동안에도 실제 컴퓨터의 조작부를 남기지 않는다. */
+.deck.open:has(>.sheet[data-page=catalog])>:is(.top,.viewport,.bottom){display:none}
+.deck.open>.sheet[data-page=catalog],.deck>.departure[data-page=catalog]{grid-area:1/1/-1/-1}
+.catalog-open{align-self:start}
+.catalog-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(222px,100%),1fr));gap:10px}
+.catalog-list button{justify-content:start;text-align:start;gap:14px;min-height:72px;padding:12px 16px;overflow-wrap:anywhere}
+.catalog-list .badge{width:40px;height:40px;flex:none}

@@ -20,7 +20,10 @@ def test_toolbar_names(deck):
         ui = ET.fromstring(xml[xml.index('<?xml'):xml.index('</hierarchy>')+len('</hierarchy>')])
         names = {n.get('text') or n.get('content-desc') for n in ui.iter('node')
                  if n.get('package') == APP and n.get('clickable') == 'true'}
-        return {'앱 보관함', '최근 기록', '키 편집', '설정'} <= names
+        # 실행 기록이 생기면 버튼 이름 뒤에 방금 실행한 내용도 함께 읽는다.
+        result = deck.js("document.querySelector('.tools .history .result').textContent")
+        history = '최근 기록' + (' · ' + result if result else '')
+        return {'앱 보관함', history, '키 편집', '설정'} <= names
     until('도구 버튼 네 개의 접근성 이름', labels, 16, .3)
 
 
@@ -28,7 +31,7 @@ def test_toolbar_names(deck):
 def settings(deck):
     """설정을 열어 둔 자리. 길게 흐르는 모습까지 보게 단추 120개를 덧붙인다. 목록 어디에 닿아도 단추 위다."""
     until('설정 단추', lambda: deck.sees('설정'), 5); deck.tap(deck.find('설정')); until('설정', lambda: deck.sheet() == 'settings', 5)
-    deck.js("""(b=>{for(let i=0;i<120;i++){const s=document.createElement('button');s.textContent=i;s.style.cssText='display:block;width:100%;height:50px';b.append(s)}
+    deck.js("""(b=>{for(let i=0;i<120;i++){const s=document.createElement('button');s.textContent=i;s.dataset.testRow=i;s.style.cssText='display:block;width:100%;height:50px';b.append(s)}
 b.scrollTop=0;window.clicks=0;b.onclick=()=>clicks++})(document.querySelector('.sheet-body'))"""); time.sleep(.4)
     return deck
 
@@ -137,7 +140,10 @@ def test_by_turns(settings, finger):
 
 def test_caught(settings, finger):
     """흐르던 목록을 멈추려고 댄 손은 아무것도 누르지 않는다. 멈춘 뒤에 누르면 바로 듣는다."""
+    # 실제 설정 행 수나 언어에 상관없이 멈춘 곳이 항상 누를 수 있는 단추다.
+    settings.js("(b=>b.replaceChildren(...b.querySelectorAll('[data-test-row]')))(document.querySelector('.sheet-body'))")
     finger.play(lambda f: (pull(f, 260, 2600), f.wait(1), f.up(), f.wait(180), f.tap(X, 700, hold=60)), 0); rest = settings.js(TOP); time.sleep(.3)
+    assert settings.js(f"!!document.elementFromPoint({X / SCALE},{700 / SCALE})?.closest('button[data-test-row]')")
     assert rest > 400 and settings.js(TOP) == rest and settings.js('clicks') == 0, (rest, settings.js(TOP), settings.js('clicks'))
     finger.play(lambda f: f.tap(X, 700, hold=60), 100)
     assert settings.js('clicks') == 1

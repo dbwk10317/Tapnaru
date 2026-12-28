@@ -56,6 +56,35 @@ public sealed class ScreenTests
         Assert.AreEqual("active", saved.Apps["windows:spotify"]);
     }
 
+    [TestMethod(DisplayName = "각 전용 배열은 설치된 실행 파일로 인식하고 제외한 뒤 재검색해도 다시 켜지지 않는다")]
+    public void DetectAllDedicatedApps()
+    {
+        var apps = (from pack in Packs.All.Values
+                    where pack.Modes.Length > 0
+                    from file in pack.Match.Windows
+                    select (pack, file)).ToArray();
+        Assert.IsNotEmpty(apps);
+        var pc = new RunnerTests.Bare();
+        var saved = new HostSaved();
+        var host = new Host(pc, "spki", saved, s => saved = s);
+        var seen = new List<Seen>();
+        foreach (var (pack, file) in apps)
+        {
+            var key = "windows:" + Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+            Assert.AreSame(pack, Packs.OfProgram(file.ToUpperInvariant()), file);
+            seen.Add(new(key, pack.Id, pack.Id, false));
+            pc.Programs = [.. seen];
+            host.AppsChanged();
+            Assert.AreEqual("active", saved.Apps[key], file);
+            host.SetApp(key, "excluded");
+        }
+        pc.Programs = [];
+        host.AppsChanged();
+        pc.Programs = [.. seen];
+        host.AppsChanged();
+        foreach (var app in seen) Assert.AreEqual("excluded", saved.Apps[app.Ref], app.Ref);
+    }
+
     /// <summary>앱과 단축키를 가득 채운 컴퓨터</summary>
     private sealed class Crowd(int apps, int icon) : IMachine
     {

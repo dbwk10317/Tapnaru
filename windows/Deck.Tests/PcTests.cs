@@ -42,6 +42,25 @@ public sealed partial class PcTests
         Assert.IsTrue(Until(3000, () => sound.Now.Report is { Mixer: null, Spotify: null }));
     }
 
+    [TestMethod(DisplayName = "다른 소리 조회를 종료해도 사용 중인 기본 장치와 앱별 음량을 읽을 수 있다")]
+    public void ConcurrentAudioReads()
+    {
+        using var first = new Sound(() => { });
+        for (var pass = 0; pass < 5; pass++)
+        {
+            using (var second = new Sound(() => { }))
+            {
+                first.Poll(false);
+                second.Poll(false);
+                Assert.IsTrue(Until(6000, () => first.Now.Report.Mixer != null && second.Now.Report.Mixer != null));
+            }
+            first.Forget();
+            Assert.IsTrue(Until(3000, () => first.Now.Report.Mixer is null));
+        }
+        first.Poll(false);
+        Assert.IsTrue(Until(6000, () => first.Now.Report.Mixer != null));
+    }
+
     [TestMethod(DisplayName = "소리 장치를 읽고 옛 손잡이는 받지 않는다")]
     public void Sounds()
     {

@@ -6,7 +6,7 @@ import { qr } from './qr.ts';
 import { canOpenOutput, canPin } from '../session.ts';
 import { Editor } from './editor.ts';
 import { otherDeviceDelay } from './confirmation.ts';
-import { agents, audioFor, initial, machines, route, sample, setup, setupScene } from './fixtures.ts';
+import { agents, audioFor, initial, machines, processor, route, sample, setup, setupScene } from './fixtures.ts';
 import { jobs, obs, press } from './live.ts';
 import { tile } from './tiles.ts';
 import { layout, layoutId, library, pack } from './layout.ts';
@@ -22,6 +22,7 @@ export class Simulator implements DeckBridge {
   private levels: Record<string, number> = { win: 64, mac: 28 };
   private playing = true;
   private song = 0;
+  private elapsedSec = 76;
   private readonly songs = ['Morning Train', 'Late Summer', 'Rain on Glass'];
   private readonly channels = [
     { ref: 'c1', name: 'Google Chrome', volume: 32, muted: false },
@@ -70,6 +71,15 @@ export class Simulator implements DeckBridge {
     this.onmessage = null;
   }
   private readonly params = new URLSearchParams(location.search);
+  private readonly preview?: { app: string; prefs: Prefs };
+  constructor(preview?: { app: string; prefs: Prefs }) {
+    this.preview = preview;
+    if (preview) this.params.set('single', '1');
+  }
+  tryApp(app: string) {
+    this.params.delete('host');
+    this.scenario(app);
+  }
   camera() {
     const scene = div('sample-camera');
     scene.setAttribute('aria-hidden', 'true');
@@ -100,7 +110,7 @@ export class Simulator implements DeckBridge {
     if (id === 'win' && ['chrome', 'spotify'].includes(this.lib().foreground ?? '')) {
       a.mixer = this.channels;
       if (this.lib().foreground === 'spotify') {
-        a.spotify = { gen: 1, title: this.songs[this.song]!, artist: 'Tapnaru Radio', playing: this.playing, previous: true, toggle: true, next: true };
+        a.spotify = { gen: 1, title: this.songs[this.song]!, artist: 'Tapnaru Radio', elapsedSec: this.elapsedSec, durationSec: 237, playing: this.playing, previous: true, toggle: true, next: true };
       }
     }
     out.muted = this.muted[id]!;
@@ -150,7 +160,7 @@ export class Simulator implements DeckBridge {
     if (id === 'away') { this.lib().foreground = 'chrome'; this.pin = 'blender'; }
     if (id === 'apps') this.lib().foreground = 'common';
     if (id === 'home' || id === 'agents') this.home = { mode: 'object', page: 0 };
-    if (id === 'files' || this.lib().apps.some(a => a.ref === id && a.support === 'template')) this.lib().foreground = id;
+    if (this.lib().apps.some(a => a.ref === id)) this.lib().foreground = id;
     if (id === 'unregistered') { const l = this.lib(); l.foreground = 'obs'; l.apps.find(a => a.ref === 'obs')!.state = 'available'; }
     if (id === 'blocked') { this.lib().foreground = 'chrome'; this.lib().apps.find(a => a.ref === 'chrome')!.state = 'blocked'; }
     if (id === 'mesh' || id === 'sculpt') this.mode = id;
@@ -165,11 +175,11 @@ export class Simulator implements DeckBridge {
       this.mode = ''; s.jobs = jobs(this.obs, this.host.id, []);
       if (id === 'obs-retry') for (const j of s.jobs) if (j.kind === 'stream') j.state = 'reconnecting';
     }
-    if (id === 'stale') { s.monitor.hosts.win!.ageMs = 8500; s.monitor.hosts.win!.history.fill(null, 19, 31); }
+    if (id === 'stale') { s.monitor.hosts.win!.ageMs = 8500; s.monitor.hosts.win!.history.gpu.fill(null, 19, 31); }
     if (id === 'blank') {
       s.jobs = []; s.monitor.nodes = [];
       for (const m of Object.values(s.monitor.hosts)) {
-        m.history.fill(null);
+        m.history.cpu.fill(null); m.history.gpu.fill(null);
         m.ageMs = m.temp = m.cpu = m.gpu = m.vramTotal = m.vramUsed = m.ramTotal = m.ramUsed = m.diskUsed = null;
       }
     }
@@ -178,7 +188,7 @@ export class Simulator implements DeckBridge {
     if (['edit', 'key-options', 'versions'].includes(id)) this.editor.change(s, { t: 'edit.begin' }, () => { });
     if (id === 'both') this.live.win = true;
     setupScene(s, id, this.revision);
-    if (this.params.has('single') && s.route.target === 'win' && s.setup.pairing.step === 'idle') {
+    if (this.params.has('single') && (s.route.target ?? s.route.expected) === 'win' && s.setup.pairing.step === 'idle') {
       s.hosts = s.hosts.filter(h => h.id === 'win');
       s.jobs = s.jobs.filter(j => j.hostId === 'win');
     }
@@ -254,11 +264,23 @@ export class Simulator implements DeckBridge {
   private update() {
     const s = this.s;
     this.tick++;
+    const track = s.audio.spotify;
+    if (track?.playing && track.durationSec) {
+      if (++this.elapsedSec >= track.durationSec) {
+        this.elapsedSec = 0;
+        this.song = (this.song + 1) % this.songs.length;
+        track.title = this.songs[this.song]!;
+      }
+      track.elapsedSec = this.elapsedSec;
+    }
     if (s.route.phase === 'unpaired' || s.setup.pairing.step === 'scanning') return;
     for (const [id, m] of Object.entries(s.monitor.hosts)) {
       if (m.ageMs === null || m.ageMs >= 3000) continue;
-      m[m.lead] = sample(this.tick + 27) - (id === 'mac' ? 27 : 0);
-      m.history.shift(); m.history.push(m[m.lead]);
+      m.cpu = processor(this.tick + 27);
+      m.gpu = id === 'mac' ? null : sample(this.tick + 27);
+      for (const sensor of ['cpu', 'gpu'] as const) {
+        m.history[sensor].shift(); m.history[sensor].push(m[sensor]);
+      }
     }
     for (const j of s.jobs) if (j.state === 'running' || j.state === 'reconnecting') {
       j.elapsedMs = (j.elapsedMs ?? 0) + 1000;
@@ -286,10 +308,14 @@ export class Simulator implements DeckBridge {
         s.prefs.lang = p.get('lang') === 'en' ? 'en' : 'ko';
         const skin = p.get('skin');
         if (skin === 'solid' || skin === 'frost') s.prefs.skin = skin;
+        s.prefs.keyLayout = p.get('layout') === 'grid' ? 'grid' : 'auto';
         const theme = p.get('theme');
         if (theme === 'light' || theme === 'dark') s.prefs.theme = theme;
         s.prefs.legends = p.get('legends') === '1';
-        this.scenario(p.get('scene') ?? 'controlling');
+        if (this.preview) {
+          this.s.prefs = { ...this.preview.prefs };
+          this.tryApp(this.preview.app);
+        } else this.scenario(p.get('scene') ?? 'controlling');
         clearInterval(this.interval);
         this.interval = window.setInterval(() => this.update(), 1000);
         return;
@@ -356,6 +382,7 @@ export class Simulator implements DeckBridge {
         if (!r.target || a.token !== i.token || !a.spotify || a.spotify.gen !== i.gen) return;
         if (i.command === 'play') this.playing = i.on ?? !this.playing;
         else this.song = (this.song + (i.command === 'next' ? 1 : -1) + this.songs.length) % this.songs.length;
+        if (i.command !== 'play') a.spotify.elapsedSec = this.elapsedSec = 0;
         a.spotify.playing = this.playing;
         a.spotify.title = this.songs[this.song]!;
         this.emit('audio'); return;

@@ -552,3 +552,355 @@
 | 경로 복사 | `Ctrl+Shift+C` | `⌥⌘C` |  |
 | 정보 | `Alt+Enter` | `⌘I` |  |
 | 미리보기 | `Alt+P` | `⌘Y` |  |
+
+## Zoom Workplace
+
+대조한 기준: Windows Zoom · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 회의 음소거 전환 | `Alt+A` | – |  |
+| 카메라 전환 | `Alt+V` | – | 길게 눌러야 실행 |
+| 손 들기·내리기 | `Alt+Y` | – |  |
+| 회의 채팅 | `Alt+H` | – |  |
+| 참가자 | `Alt+U` | – |  |
+| 초대 창 | `Alt+I` | – | 목록 |
+| 전체 화면 | `Alt+F` | – |  |
+| 발표자 보기 | `Alt+F1` | – |  |
+| 갤러리 보기 | `Alt+F2` | – |  |
+| 이전 갤러리 | `Page Up` | – | 목록 |
+| 다음 갤러리 | `Page Down` | – | 목록 |
+| 공유 도구 모음 | `Ctrl+Alt+Shift+H` | – | 목록 |
+
+## Microsoft Teams
+
+대조한 기준: Windows Microsoft Teams · 데스크톱
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 회의 음소거 전환 | `Ctrl+Shift+M` | – |  |
+| 카메라 전환 | `Ctrl+Shift+O` | – | 길게 눌러야 실행 |
+| 손 들기·내리기 | `Ctrl+Shift+K` | – |  |
+| 공유 도구 모음 | `Ctrl+Shift+Space` | – |  |
+| 회의 채팅 목록 | `Ctrl+Alt+B` | – |  |
+| 새 채팅 | `Ctrl+N` | – |  |
+| 대화로 이동 | `Ctrl+G` | – |  |
+| 검색 | `Ctrl+E` | – |  |
+| 필터 | `Ctrl+Shift+F` | – |  |
+| 단축키 | `Ctrl+.` | – |  |
+| 전체 화면 | `F11` | – |  |
+| 설정 | `Ctrl+,` | – |  |
+
+## Discord
+
+대조한 기준: Windows Discord · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| Discord 음소거 전환 | `Ctrl+Shift+M` | – |  |
+| 듣기 차단 전환 | `Ctrl+Shift+D` | – |  |
+| 음성 채널로 | `Ctrl+Alt+A` | – |  |
+| 이전 채널 | `Alt+↑` | – |  |
+| 다음 채널 | `Alt+↓` | – |  |
+| 빠른 전환 | `Ctrl+K` | – |  |
+| 멘션 | `Ctrl+I` | – |  |
+| 고정 메시지 | `Ctrl+P` | – |  |
+| 멤버 목록 | `Ctrl+U` | – |  |
+| 첫 안 읽은 글 | `Shift+Page Up` | – |  |
+| 이전 미확인 채널 | `Alt+Shift+↑` | – |  |
+| 다음 미확인 채널 | `Alt+Shift+↓` | – |  |
+
+## Slack
+
+대조한 기준: Windows Slack · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 대화로 이동 | `Ctrl+K` | – |  |
+| 대화에서 찾기 | `Ctrl+F` | – |  |
+| 내 활동 | `Ctrl+Shift+M` | – |  |
+| 스레드 | `Ctrl+Shift+T` | – |  |
+| 이전 미확인 대화 | `Alt+Shift+↑` | – |  |
+| 다음 미확인 대화 | `Alt+Shift+↓` | – |  |
+| 이전 대화 | `Alt+↑` | – |  |
+| 다음 대화 | `Alt+↓` | – |  |
+| 안 읽은 항목 | `Ctrl+Shift+A` | – |  |
+| 최근 안 읽은 글 | `Ctrl+J` | – |  |
+| 채널 탐색 | `Ctrl+Shift+L` | – |  |
+| 새 메시지 | `Ctrl+N` | – |  |
+
+## Firefox
+
+대조한 기준: Windows Mozilla · Firefox
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 뒤로 | `Alt+←` | – |  |
+| 앞으로 | `Alt+→` | – |  |
+| 새 탭 | `Ctrl+T` | – |  |
+| 탭 닫기 | `Ctrl+W` | – |  |
+| 새로고침 | `F5` | – |  |
+| 이전 탭 | `Ctrl+Page Up` | – |  |
+| 다음 탭 | `Ctrl+Page Down` | – |  |
+| 닫은 탭 열기 | `Ctrl+Shift+T` | – |  |
+| 북마크 | `Ctrl+D` | – |  |
+| 주소 표시줄 | `Ctrl+L` | – |  |
+| 다운로드 | `Ctrl+J` | – |  |
+| 북마크 사이드바 | `Ctrl+B` | – |  |
+| 사생활 보호 창 | `Ctrl+Shift+P` | – |  |
+| 마지막 탭 | `Ctrl+9` | – |  |
+| 전체 화면 | `F11` | – |  |
+| 축소 | `Ctrl+-` | – |  |
+| 원래 크기 | `Ctrl+0` | – |  |
+| 캐시 없이 새로고침 | `Ctrl+F5` | – |  |
+
+## VLC media player
+
+대조한 기준: Windows VideoLAN · VLC Desktop
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 이전 항목 | `P` | – |  |
+| 뒤로 건너뛰기 | `Shift+←` | – | 되풀이 |
+| 앞으로 건너뛰기 | `Shift+→` | – | 되풀이 |
+| 다음 항목 | `N` | – |  |
+| VLC 음량 줄이기 | `Ctrl+↓` | – | 되풀이 |
+| VLC 음량 높이기 | `Ctrl+↑` | – | 되풀이 |
+| VLC 음소거 전환 | `M` | – |  |
+| 기본 속도 | `=` | – |  |
+| 전체 화면 | `F` | – |  |
+| 전체 화면 해제 | `Esc` | – |  |
+| 정지 | `S` | – |  |
+| 재생·일시정지 | `Space` | – |  |
+
+## Word
+
+대조한 기준: Windows Microsoft Word · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 굵게 | `Ctrl+B` | – |  |
+| 기울임 | `Ctrl+I` | – |  |
+| 글자 작게 | `Ctrl+[` | – | 되풀이 |
+| 글자 크게 | `Ctrl+]` | – | 되풀이 |
+| 표준 스타일 | `Ctrl+Shift+N` | – |  |
+| 제목 1 | `Ctrl+Alt+1` | – |  |
+| 제목 2 | `Ctrl+Alt+2` | – |  |
+| 메모 추가 | `Ctrl+Alt+M` | – |  |
+
+## Excel
+
+대조한 기준: Windows Microsoft Excel · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 이전 시트 | `Ctrl+Page Up` | – |  |
+| 다음 시트 | `Ctrl+Page Down` | – |  |
+| 필터 전환 | `Ctrl+Shift+L` | – |  |
+| 표 만들기 | `Ctrl+T` | – |  |
+| 차트 삽입 | `Alt+F1` | – |  |
+| 자동 합계 | `Alt+=` | – |  |
+| 셀 서식 | `Ctrl+1` | – |  |
+| 오늘 날짜 | `Ctrl+;` | – |  |
+| 수식 입력줄 확대 | `Ctrl+Shift+U` | – |  |
+
+## PowerPoint
+
+대조한 기준: Windows Microsoft PowerPoint · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 새 슬라이드 | `Ctrl+M` | – |  |
+| 슬라이드 복제 | `Ctrl+Shift+D` | – |  |
+| 처음부터 발표 | `F5` | – |  |
+| 여기서 발표 | `Shift+F5` | – |  |
+| 그룹 만들기 | `Ctrl+G` | – |  |
+| 그룹 해제 | `Ctrl+Shift+G` | – |  |
+| 서식 복사 | `Ctrl+Shift+C` | – |  |
+| 서식 붙여넣기 | `Ctrl+Shift+V` | – |  |
+| 개체 복제 | `Ctrl+D` | – |  |
+| 링크 삽입 | `Ctrl+K` | – |  |
+| 이전 | `Page Up` | – |  |
+| 다음 | `Page Down` | – |  |
+| 레이저 | `Ctrl+L` | – |  |
+| 펜 | `Ctrl+P` | – |  |
+| 지우개 | `Ctrl+E` | – | 목록 |
+| 화살표 | `Ctrl+A` | – |  |
+| 검은 화면 | `B` | – |  |
+| 흰 화면 | `W` | – |  |
+| 포인터 숨기기 | `Ctrl+H` | – | 목록 |
+| 발표 종료 | `Esc` | – | 길게 눌러야 실행 |
+
+## Photoshop
+
+대조한 기준: Windows Adobe Photoshop · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 이동 | `V` | – |  |
+| 올가미 | `L` | – |  |
+| 브러시 | `B` | – |  |
+| 지우개 | `E` | – |  |
+| 자르기 | `C` | – |  |
+| 스포이드 | `I` | – |  |
+| 브러시 축소 | `[` | – | 되풀이 |
+| 브러시 확대 | `]` | – | 되풀이 |
+| 복사 레이어 | `Ctrl+J` | – |  |
+| 자유 변형 | `Ctrl+T` | – |  |
+| 선택 해제 | `Ctrl+D` | – |  |
+
+## Illustrator
+
+대조한 기준: Windows Adobe Illustrator · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 선택 | `V` | – |  |
+| 직접 선택 | `A` | – |  |
+| 펜 | `P` | – |  |
+| 사각형 | `M` | – |  |
+| 도형 구성 | `Shift+M` | – |  |
+| 스포이드 | `I` | – |  |
+| 그룹 만들기 | `Ctrl+G` | – |  |
+| 그룹 해제 | `Ctrl+Shift+G` | – |  |
+| 고급 안내선 | `Ctrl+U` | – |  |
+| 윤곽선 보기 | `Ctrl+Y` | – |  |
+| 모든 아트보드 | `Ctrl+Alt+0` | – |  |
+
+## InDesign
+
+대조한 기준: Windows Adobe InDesign · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 선택 | `V` | – |  |
+| 직접 선택 | `A` | – |  |
+| 사각형 프레임 | `F` | – |  |
+| 문자 | `T` | – |  |
+| 펜 | `P` | – |  |
+| 스포이드 | `I` | – |  |
+| 단락 스타일 | `F11` | – |  |
+| 컨트롤 패널 | `Ctrl+6` | – |  |
+| 선택 영역 맞춤 | `Ctrl+Alt+=` | – |  |
+| 이전 배율 | `Ctrl+Alt+2` | – |  |
+| 미리보기 | `W` | – |  |
+
+## Lightroom Classic
+
+대조한 기준: Windows Adobe Lightroom Classic · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 이전 사진 | `←` | – |  |
+| 다음 사진 | `→` | – |  |
+| 선택 플래그 | `P` | – |  |
+| 플래그 해제 | `U` | – |  |
+| 별 다섯 개 | `5` | – |  |
+| 격자 보기 | `G` | – |  |
+| 확대·축소 | `Z` | – |  |
+| 사진 비교 | `C` | – |  |
+
+## Premiere Pro
+
+대조한 기준: Windows Adobe Premiere · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 이전 마커 | `Ctrl+Shift+M` | – |  |
+| 한 프레임 뒤로 | `←` | – | 되풀이 |
+| 한 프레임 앞으로 | `→` | – | 되풀이 |
+| 다음 마커 | `Shift+M` | – |  |
+| 시작점 | `I` | – |  |
+| 마커 추가 | `M` | – |  |
+| 종료점 | `O` | – |  |
+| 편집점 추가 | `Ctrl+K` | – |  |
+| 축소 | `-` | – | 되풀이 |
+| 확대 | `=` | – | 되풀이 |
+| 재생·정지 | `Space` | – |  |
+
+## After Effects
+
+대조한 기준: Windows Adobe After Effects · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 위치 | `P` | – |  |
+| 비율 | `S` | – |  |
+| 회전 | `R` | – |  |
+| 불투명도 | `T` | – |  |
+| 이전 프레임 | `Page Up` | – | 되풀이 |
+| 다음 프레임 | `Page Down` | – | 되풀이 |
+| 작업 영역 시작 | `B` | – |  |
+| 작업 영역 끝 | `N` | – |  |
+| 레이어 복제 | `Ctrl+D` | – |  |
+| 사전 구성 | `Ctrl+Shift+C` | – |  |
+| 효과 컨트롤 | `Ctrl+Shift+T` | – |  |
+
+## Audition
+
+대조한 기준: Windows Adobe Audition · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 처음으로 | `Home` | – |  |
+| 이전 경계 | `Ctrl+←` | – |  |
+| 다음 경계 | `Ctrl+→` | – |  |
+| 끝으로 | `End` | – |  |
+| 이전 마커 | `Ctrl+Alt+←` | – |  |
+| 마커 추가 | `M` | – |  |
+| 다음 마커 | `Ctrl+Alt+→` | – |  |
+| 편집기 전환 | `1` | – |  |
+| 가로 축소 | `-` | – | 되풀이 |
+| 가로 확대 | `=` | – | 되풀이 |
+| 재생·정지 | `Space` | – |  |
+
+## AutoCAD
+
+대조한 기준: Windows Autodesk AutoCAD · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 객체 스냅 | `F3` | – |  |
+| 직교 모드 | `F8` | – |  |
+| 극좌표 추적 | `F10` | – |  |
+| 스냅 추적 | `F11` | – |  |
+| 격자 | `F7` | – |  |
+| 스냅 모드 | `F9` | – |  |
+| 동적 입력 | `F12` | – |  |
+| 특성 팔레트 | `Ctrl+1` | – |  |
+| 빠른 계산기 | `Ctrl+8` | – |  |
+| 명령행 | `Ctrl+9` | – |  |
+| 전체 도면 | `Ctrl+0` | – |  |
+
+## Figma
+
+대조한 기준: Windows Figma Design · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 화면 맞춤 | `Shift+1` | – |  |
+| 선택 영역 확대 | `Shift+2` | – |  |
+| 픽셀 격자 | `Ctrl+'` | – |  |
+| 픽셀에 스냅 | `Ctrl+Shift+'` | – |  |
+| 복제 | `Ctrl+D` | – |  |
+| 자동 레이아웃 | `Shift+A` | – |  |
+| 레이아웃 가이드 | `Ctrl+Shift+4` | – |  |
+| 빠른 작업 | `Ctrl+/` | – |  |
+| PNG로 복사 | `Ctrl+Shift+C` | – |  |
+
+## Notion
+
+대조한 기준: Windows Notion · Windows
+
+| 동작 | Windows | macOS |  |
+|---|---|---|---|
+| 페이지 검색 | `Ctrl+P` | – |  |
+| 이전 페이지 | `Ctrl+[` | – |  |
+| 다음 페이지 | `Ctrl+]` | – |  |
+| 새 탭 | `Ctrl+T` | – |  |
+| 닫은 탭 열기 | `Ctrl+Shift+T` | – |  |
+| 새 페이지 | `Ctrl+N` | – |  |
+| 페이지 링크 복사 | `Ctrl+L` | – |  |
+| 댓글 달기 | `Ctrl+Shift+M` | – |  |
+| 제목 1 | `Ctrl+Shift+1` | – |  |
+| 토글 목록 | `Ctrl+Shift+7` | – |  |

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "winword",
+  "version": "1.0.0",
+  "name": {"ko": "Word", "en": "Word"},
+  "match": {"windows": ["winword.exe"], "macos": []},
+  "support": "keys",
+  "palette": "blue",
+  "checked": {"windows": "Microsoft Word · Windows", "macos": null},
+  "groups": {
+    "type": {"ko": "글자", "en": "Text", "tone": 1},
+    "style": {"ko": "서식", "en": "Format", "tone": 2},
+    "review": {"ko": "검토", "en": "Review", "tone": 3}
+  },
+  "actions": {
+    "bold": {"label": {"ko": "굵게", "en": "Bold"}, "icon": "text", "group": "type", "win": "Ctrl+B"},
+    "italic": {"label": {"ko": "기울임", "en": "Italic"}, "icon": "pen", "group": "type", "win": "Ctrl+I"},
+    "smaller": {"label": {"ko": "글자 작게", "en": "Smaller type"}, "icon": "zoom-out", "group": "type", "win": "Ctrl+LBracket", "repeat": true},
+    "larger": {"label": {"ko": "글자 크게", "en": "Larger type"}, "icon": "zoom-in", "group": "type", "win": "Ctrl+RBracket", "repeat": true},
+    "normal": {"label": {"ko": "표준 스타일", "en": "Normal style"}, "icon": "format", "group": "style", "win": "Ctrl+Shift+N"},
+    "heading": {"label": {"ko": "제목 1", "en": "Heading 1"}, "icon": "list", "group": "style", "win": "Ctrl+Alt+1"},
+    "subheading": {"label": {"ko": "제목 2", "en": "Heading 2"}, "icon": "layer-down", "group": "style", "win": "Ctrl+Alt+2"},
+    "comment": {"label": {"ko": "메모 추가", "en": "Add comment"}, "icon": "comment", "group": "review", "win": "Ctrl+Alt+M"}
+  },
+  "modes": [
+    { "id": "type", "label": {"ko": "글자", "en": "Text"}, "pages": [
+      {"lead": 12, "cells": ["bold", "italic", "smaller", "larger", "normal", "heading", "subheading", "comment", "common.undo", "common.redo", "common.find", "common.save"]}
+    ] }
+  ]
+}

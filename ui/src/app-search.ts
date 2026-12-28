@@ -1,16 +1,42 @@
+import type { Text } from '../../contract/deck-ui.ts';
+
+// 체험 목록은 Windows용이다. 배열을 함께 쓰는 앱도 실제 이름으로 검색할 수 있게 한다.
+const previews: Record<string, Text> = {
+  chrome: { ko: 'Chrome · Edge · 웨일', en: 'Chrome · Edge · Whale' },
+  files: { ko: '파일 탐색기', en: 'File Explorer' },
+};
+export const previewName = (p: { id: string; name: Text }) => previews[p.id] ?? p.name;
+
 // 앱 이름만 검색한다. 별칭은 실행 경로나 앱 ID를 바꾸지 않는다.
 const aliases: [RegExp, string][] = [
   [/\bblender\b/, '블렌더 블랜더'],
   [/\bdavinci\s*resolve\b/, '다빈치리졸브 다빈치리졸브스튜디오'],
   [/\bobs(?:\s*studio)?\b/, '옵스 오비에스 오비에스스튜디오'],
-  [/\bvisual\s*studio\s*code\b/, 'vscode 브이에스코드 비주얼스튜디오코드'],
+  [/\b(?:visual\s*studio|vs)\s*code\b/, 'vscode visualstudiocode 브이에스코드 비주얼스튜디오코드'],
   [/\bspotify\b/, '스포티파이'],
   [/\b(?:google\s*)?chrome\b/, '구글크롬'],
-  [/\bmicrosoft\s*edge\b/, '마이크로소프트엣지'],
+  [/\b(?:microsoft\s*)?edge\b/, '마이크로소프트엣지'],
+  [/\b(?:naver\s*)?whale\b/, '네이버웨일'],
   [/\baffinity\b/, '어피니티 어피니티디자이너'],
   [/\bpowerpoint\b/, '파워포인트 ppt'],
   [/\bexcel\b/, '엑셀'],
   [/\bword\b/, '워드'],
+  [/\bphotoshop\b/, '포토샵 포토숍'],
+  [/\billustrator\b/, '일러스트레이터 일러'],
+  [/\bindesign\b/, '인디자인'],
+  [/\blightroom\b/, '라이트룸'],
+  [/\bpremiere\b/, '프리미어프로'],
+  [/\bafter\s*effects\b/, '애프터이펙트 에프터이펙트 에펙'],
+  [/\baudition\b/, '오디션'],
+  [/\bfigma\b/, '피그마'],
+  [/\bautocad\b/, '오토캐드'],
+  [/\bzoom\b/, '줌'],
+  [/\bteams\b/, '팀즈'],
+  [/\bdiscord\b/, '디스코드 디코'],
+  [/\bslack\b/, '슬랙'],
+  [/\bnotion\b/, '노션'],
+  [/\bfirefox\b/, '파이어폭스 파폭'],
+  [/\bvlc\b/, '브이엘씨'],
 ];
 
 const lower = (s: string) => s.normalize('NFC').trim().toLowerCase();

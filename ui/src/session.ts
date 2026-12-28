@@ -1,10 +1,11 @@
 import type { DeckIntent, DeckState, HostView, StatePatch } from '../../contract/deck-ui.ts';
 import type { Simulator } from './sim/deck.ts';
 
-export type Sheet = 'agents' | 'library' | 'monitor' | 'history' | 'settings' | 'about' | 'edit' | 'versions' | 'output' | 'setup' | 'tools' | 'recording' | 'incoming' | '';
+export type Sheet = 'agents' | 'library' | 'catalog' | 'monitor' | 'history' | 'settings' | 'about' | 'edit' | 'versions' | 'output' | 'setup' | 'tools' | 'recording' | 'incoming' | '';
 export interface Session {
   state: DeckState;
   demo?: Simulator;
+  tryApp: (app: string) => void;
   send: (intent: DeckIntent) => void;
   host: (id: string | null) => HostView | undefined;
   age: (section: keyof StatePatch) => number;

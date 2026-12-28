@@ -1214,6 +1214,28 @@ class EngineTest {
         w.desk.change { open(app("blender")) }; w.run(400); assertEquals("empty", w.screen.deck.slots[2].state); assertNull(w.screen.deck.slots[3].hold); assertEquals(chrome, w.screen.deck.slots[4].hold?.action)
     }
 
+    @Test fun `새 전용 팩이 생긴 앱은 직접 고친 배열이 있을 때만 예전 배열을 지킨다`() {
+        val w = ready()
+        w.desk.change { installed = installed + Seen("windows:drawing", "Drawing", null, false) }
+        for (ref in listOf("windows:notes", "windows:drawing")) {
+            w.run(250); w.ui("app.add", "hostId" to "host-desk", "ref" to ref); w.run(300)
+        }
+        w.desk.change { open(app("notes")) }; w.run(400)
+        fun key(cell: Int) {
+            w.ui("edit.begin"); w.ui("edit.assign", "cell" to cell, "actionId" to "common.save"); w.ui("edit.commit"); w.run(300)
+        }
+        key(2)
+        w.desk.change {
+            installed = installed.map { if (it.ref in listOf("windows:notes", "windows:drawing")) Seen(it.ref, it.name, "photoshop", it.running) else it }
+            open(SimPc.Window("windows:notes", "Notes", "photoshop"))
+        }
+        w.run(400); assertEquals("common.save", w.screen.deck.slots[1].actionId); key(3)
+        w.relaunch(); assertNotNull(w.wait(5000) { w.screen.route.target == "host-desk" }); w.run(400)
+        for (i in 1..2) assertEquals("common.save", w.screen.deck.slots[i].actionId)
+        w.desk.change { open(app("drawing")) }; w.run(400)
+        assertEquals("photoshop.brush", w.screen.deck.slots[2].actionId)
+    }
+
     @Test fun `정해 둔 배열이 없는 앱을 고쳐도 어느 앱인지 잊지 않는다`() {
         val w = ready(); val ref = "windows:powerpnt"; val key = "host-desk|$ref"; val seen = Seen(ref, "PowerPoint", "powerpoint", false)
         fun pack() = w.store.load().saved.apps[key]?.pack
@@ -1259,14 +1281,14 @@ class EngineTest {
         val left = mapOf("object/0/2" to Cell(null), "object/0/3" to Cell("blender.scale"), "object/0/5" to Cell(own), "object/0/6" to Cell("open:windows:chrome"), "object/0/7" to Cell("agent:claude"))
         val s = w.store.load().saved
         fun old(cells: Map<String, Cell>) = Profile(cells, listOf(Profile.Version("v1", 5, Text("가"), cells), Profile.Version("v0", 4, Text("나"), emptyMap())))
-        val strange = SavedApp("모르는 앱", "photoshop", 3); val odd = mapOf("paint/0/1" to Cell("photoshop.brush"), "paint/0/2" to Cell("common.copy"))
+        val strange = SavedApp("모르는 앱", "unknownpaint", 3); val odd = mapOf("paint/0/1" to Cell("unknownpaint.brush"), "paint/0/2" to Cell("common.copy"))
         assertTrue(w.store.save(s.copy(
-            profiles = mapOf(blender to old(cells), "host-desk|*" to old(mapOf("home/0/9" to Cell("open:windows:blender"), "view/0/1" to Cell("common.copy"))), "host-desk|windows:photoshop" to old(odd), "host-desk|windows:nobody" to old(odd)),
-            apps = s.apps + (blender to SavedApp("Blender", "blender", 5)) + ("host-desk|windows:photoshop" to strange),
+            profiles = mapOf(blender to old(cells), "host-desk|*" to old(mapOf("home/0/9" to Cell("open:windows:blender"), "view/0/1" to Cell("common.copy"))), "host-desk|windows:unknownpaint" to old(odd), "host-desk|windows:nobody" to old(odd)),
+            apps = s.apps + (blender to SavedApp("Blender", "blender", 5)) + ("host-desk|windows:unknownpaint" to strange),
         )))
         val now = w.store.load().saved.profiles; assertEquals(old(left), now[blender]); assertEquals(old(mapOf("home/0/9" to Cell("open:windows:blender"))), now["host-desk|*"])
         // 이 판이 모르는 팩의 배열은 모드를 따지지 않고 그대로 둔다. 나중 판이 다시 알 수도 있다.
-        for (key in listOf("host-desk|windows:photoshop", "host-desk|windows:nobody")) assertEquals(old(mapOf("paint/0/1" to Cell(null), "paint/0/2" to Cell("common.copy"))), now[key])
+        for (key in listOf("host-desk|windows:unknownpaint", "host-desk|windows:nobody")) assertEquals(old(mapOf("paint/0/1" to Cell(null), "paint/0/2" to Cell("common.copy"))), now[key])
         w.relaunch(); assertNotNull(w.wait(5000) { w.screen.deck.app?.link == "linked" }); w.run(600)
         val d = w.screen.deck.slots; assertEquals(null to "empty", d[1].let { it.actionId to it.state }); assertNull(d[2].hold); assertNull(d[2].double); w.sent(w.press(3)); assertEquals("not_approved", d[4].reason?.code)
         assertTrue(d.none { it.label.ko == "?" && it.reason?.code != "not_approved" }); assertEquals(5, w.screen.library.apps.single { it.ref == "windows:blender" }.customKeys)
@@ -1403,6 +1425,15 @@ class EngineTest {
         w.ui("pair.open"); w.ui("pair.scan"); assertTrue(w.scanning); assertTrue(w.searching); assertTrue(w.linked)
         w.recover(); assertFalse(w.scanning); assertFalse(w.linked); assertEquals("restarted", w.screen.notice?.id?.let { "restarted" })
         assertNotNull(w.wait(5000) { w.screen.hosts.all { it.link == "up" } }); w.run(200); assertFalse(w.searching); assertTrue(w.linked)
+    }
+
+    @Test fun `측정 공유를 끄면 직전 기록도 버리지만 작업 알림만으로는 지우지 않는다`() {
+        val w = ready(); w.run(1600)
+        fun cpu() = w.screen.monitor.hosts["host-desk"]?.history?.cpu?.filterNotNull()
+        assertNotNull(cpu()); w.desk.host!!.observed(emptyList(), emptyList()); w.run(200); assertNotNull(cpu())
+        w.bend = { text, up -> if (!up && "\"metrics\"" in text) """{"t":"info"}""" else text }
+        w.run(1400); assertNull(cpu())
+        w.bend = null; assertNotNull(w.wait(2000) { cpu() != null }); assertEquals(1, cpu()?.size)
     }
 
     @Test fun `부하와 작업을 보여 주고 화면이 꺼지면 묻지 않는다`() {

@@ -586,6 +586,44 @@ public sealed class PartsTests
         finally { Directory.Delete(root, true); }
     }
 
+    [TestMethod(DisplayName = "재생 시간은 미디어의 시작 시각과 재생 속도를 따르고 일시 정지·길이 없음·지난 곡을 구분한다")]
+    public void TrackTime()
+    {
+        Assert.AreEqual((18, 120), Sound.PlaybackTime(2, 122, 8, 8, 1.5));
+        Assert.AreEqual((6, 120), Sound.PlaybackTime(2, 122, 8, 3000, 0));
+        Assert.AreEqual((0, 120), Sound.PlaybackTime(0, 120, 0, 0, 1));
+        Assert.IsNull(Sound.PlaybackTime(0, 0, 0, 0, 1).Elapsed);
+        Assert.IsNull(Sound.PlaybackTime(0, 120, 119, 12, 1).Elapsed);
+        Assert.IsNull(Sound.PlaybackTime(3, 120, 1, 0, 0).Elapsed);
+        Assert.IsNull(Sound.PlaybackTime(0, 120, 11, -10, 1).Duration);
+        Assert.IsNull(Sound.PlaybackTime(0, 120, 11, 1, double.NaN).Elapsed);
+    }
+
+    [TestMethod(DisplayName = "전용 배열이 추가되어도 기존 등록과 차단에 쓰는 앱 이름표를 유지한다")]
+    public void MoreProfiles()
+    {
+        const string photo = @"C:\Art\Adobe\Photoshop.exe", meeting = @"D:\Apps\Zoom\Zoom.exe", clip = @"C:\Art\Adobe\Adobe Premiere Pro.exe";
+        const string chat = "Vendor.Discord_0123456789abc!App";
+        static string Before(string id) => "windows:" + Proof.Encode(SHA256.HashData(Encoding.UTF8.GetBytes("시험\n" + id)))[..12];
+        var old = Before("exe:" + Programs.Plain(photo)); var previous = Before("app:" + chat.ToLowerInvariant());
+        IReadOnlyList<Pc.Process> now = [];
+        using var apps = new Programs("시험", () => { })
+        {
+            Listing = () => [("그림", "paint", photo, ""), ("영상", "video", clip, ""), ("회의", "zoom", meeting, ""), ("대화", chat, @"C:\Chat\PsfLauncher64.exe", "")],
+            Shown = _ => Volatile.Read(ref now), ReadIcon = (_, _) => [1],
+        };
+        apps.Remember([old, previous]); apps.Look(catalog: true);
+        Assert.IsTrue(SpinWait.SpinUntil(() => apps.List().Count(x => x.Icon) == 4, Ample));
+        var drawn = apps.Of(new Pc.Process(40, photo, null, false));
+        Assert.AreEqual((old, "photoshop"), (drawn.Ref, drawn.Pack));
+        var video = apps.Of(new Pc.Process(41, clip, null, false));
+        Assert.AreEqual(("windows:adobe premiere pro", "premiere"), (video.Ref, video.Pack));
+        Assert.IsTrue(apps.List().Any(x => x.Ref == "windows:zoom" && x.Pack == "zoom"));
+        Volatile.Write(ref now, [new Pc.Process(42, @"C:\Chat\Discord.exe", chat, false)]); apps.Look(catalog: false);
+        Assert.IsTrue(SpinWait.SpinUntil(() => apps.List().Any(x => x.Ref == previous && x.Running && x.Pack == "discord"), Ample));
+        Assert.HasCount(4, apps.List());
+    }
+
     [TestMethod(DisplayName = "시작 메뉴와 도는 프로그램으로 앱 목록을 만든다. 스토어에서 받은 앱도 제 전용 배열을 쓴다")]
     public void Lists()
     {

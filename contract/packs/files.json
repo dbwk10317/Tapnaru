@@ -33,7 +33,7 @@
       "id": "files",
       "label": { "ko": "파일", "en": "Files" },
       "pages": [
-        { "lead": 6, "cells": ["back", "forward", "up", "newFolder", "common.copy", "common.paste", "path", "rename", "common.undo", "newTab", "preview", "info"] }
+        { "shape": "navigation", "lead": 6, "cells": ["back", "forward", "up", "newFolder", "common.copy", "common.paste", "path", "rename", "common.undo", "newTab", "preview", "info"] }
       ]
     }
   ]

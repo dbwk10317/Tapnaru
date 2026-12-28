@@ -75,6 +75,10 @@ test('앱 그림의 초록색, 무채색, 투명 여백에서 나온 팔레트',
 test('홈을 펼치면 복귀할 앱 이름을 남기고 보관함 초대 키를 편집 목록에서 뺀다', () => {
   const s = initial();
   const ctx = { host: s.hosts[0]!, library: s.library, pinned: null, home: true, editing: false, scene: '', mode: '', page: 0, layouts: {}, revision: 2 };
+  const full = layout(ctx, 'asked');
+  assert.equal(full.slots.filter(k => k.actionId?.startsWith('open:')).length, 8);
+  assert.ok(full.slots.every(k => k.actionId !== 'deck.add'));
+  ctx.library = { ...s.library, apps: s.library.apps.filter(a => a.running) };
   const home = layout(ctx, 'asked');
   assert.equal(home.home?.back, s.library.apps.find(a => a.ref === s.library.foreground)?.name);
   assert.ok(home.slots.some(k => k.actionId === 'deck.add' && k.state === 'ready'));

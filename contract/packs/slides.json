@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "slides",
+  "version": "1.0.0",
+  "name": {"ko": "PowerPoint", "en": "PowerPoint"},
+  "match": {"windows": ["powerpnt.exe"], "macos": []},
+  "support": "keys",
+  "palette": "coral",
+  "checked": {"windows": "Microsoft PowerPoint · Windows", "macos": null},
+  "groups": {
+    "edit": {"ko": "편집", "en": "Edit", "tone": 1},
+    "screen": {"ko": "슬라이드 쇼", "en": "Slide show", "tone": 2},
+    "object": {"ko": "개체", "en": "Objects", "tone": 3},
+    "pointer": {"ko": "포인터", "en": "Pointer", "tone": 1},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "newSlide": {"label": {"ko": "새 슬라이드", "en": "New slide"}, "icon": "add", "group": "edit", "win": "Ctrl+M"},
+    "copySlide": {"label": {"ko": "슬라이드 복제", "en": "Duplicate slide"}, "icon": "duplicate", "group": "edit", "win": "Ctrl+Shift+D"},
+    "start": {"label": {"ko": "처음부터 발표", "en": "From beginning"}, "icon": "play-stop", "group": "screen", "win": "F5"},
+    "here": {"label": {"ko": "여기서 발표", "en": "From here"}, "icon": "media-play", "group": "screen", "win": "Shift+F5"},
+    "group": {"label": {"ko": "그룹 만들기", "en": "Group"}, "icon": "group", "group": "object", "win": "Ctrl+G"},
+    "ungroup": {"label": {"ko": "그룹 해제", "en": "Ungroup"}, "icon": "ungroup", "group": "object", "win": "Ctrl+Shift+G"},
+    "styleCopy": {"label": {"ko": "서식 복사", "en": "Copy format"}, "icon": "transform-copy", "group": "object", "win": "Ctrl+Shift+C"},
+    "stylePaste": {"label": {"ko": "서식 붙여넣기", "en": "Paste format"}, "icon": "transform-paste", "group": "object", "win": "Ctrl+Shift+V"},
+    "duplicate": {"label": {"ko": "개체 복제", "en": "Duplicate object"}, "icon": "layer-copy", "group": "object", "win": "Ctrl+D"},
+    "link": {"label": {"ko": "링크 삽입", "en": "Insert link"}, "icon": "connect", "group": "edit", "win": "Ctrl+K"},
+    "prev": {"label": {"ko": "이전", "en": "Previous"}, "icon": "back", "group": "screen", "win": "PageUp"},
+    "next": {"label": {"ko": "다음", "en": "Next"}, "icon": "forward", "group": "screen", "win": "PageDown"},
+    "laser": {"label": {"ko": "레이저", "en": "Laser"}, "icon": "cursor-3d", "group": "pointer", "win": "Ctrl+L"},
+    "pen": {"label": {"ko": "펜", "en": "Pen"}, "icon": "pen", "group": "pointer", "win": "Ctrl+P"},
+    "erase": {"label": {"ko": "지우개", "en": "Eraser"}, "icon": "eraser", "group": "pointer", "win": "Ctrl+E"},
+    "arrow": {"label": {"ko": "화살표", "en": "Arrow"}, "icon": "select", "group": "pointer", "win": "Ctrl+A"},
+    "black": {"label": {"ko": "검은 화면", "en": "Black screen"}, "icon": "hide", "group": "view", "win": "B"},
+    "white": {"label": {"ko": "흰 화면", "en": "White screen"}, "icon": "reveal", "group": "view", "win": "W"},
+    "hide": {"label": {"ko": "포인터 숨기기", "en": "Hide pointer"}, "icon": "isolate", "group": "pointer", "win": "Ctrl+H"},
+    "end": {"label": {"ko": "발표 종료", "en": "End show"}, "icon": "stop", "group": "screen", "win": "Esc", "gesture": "hold"}
+  },
+  "common": {"pastePlain": null},
+  "modes": [
+    { "id": "edit", "label": {"ko": "편집", "en": "Edit"}, "pages": [
+      {"lead": 12, "cells": ["newSlide", "copySlide", "start", "here", "group", "ungroup", "styleCopy", "stylePaste", "common.undo", "duplicate", "link", "common.save"]}
+    ] },
+    { "id": "screen", "label": {"ko": "슬라이드 쇼", "en": "Slide show"}, "pages": [
+      {"shape": "focus", "lead": 2, "cells": ["prev", "next", "laser", "pen", "arrow", "black", "white", "end", null, null, null, null]}
+    ] }
+  ]
+}

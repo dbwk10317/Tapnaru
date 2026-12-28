@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "indesign",
+  "version": "1.0.0",
+  "name": {"ko": "InDesign", "en": "InDesign"},
+  "match": {"windows": ["indesign.exe"], "macos": []},
+  "support": "keys",
+  "palette": "rose",
+  "checked": {"windows": "Adobe InDesign · Windows", "macos": null},
+  "groups": {
+    "tools": {"ko": "도구", "en": "Tools", "tone": 1},
+    "style": {"ko": "서식", "en": "Format", "tone": 2},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "select": {"label": {"ko": "선택", "en": "Selection"}, "icon": "select", "group": "tools", "win": "V"},
+    "direct": {"label": {"ko": "직접 선택", "en": "Direct selection"}, "icon": "path-node", "group": "tools", "win": "A"},
+    "frame": {"label": {"ko": "사각형 프레임", "en": "Rectangle frame"}, "icon": "frame", "group": "tools", "win": "F"},
+    "type": {"label": {"ko": "문자", "en": "Type"}, "icon": "text", "group": "tools", "win": "T"},
+    "pen": {"label": {"ko": "펜", "en": "Pen"}, "icon": "pen", "group": "tools", "win": "P"},
+    "eyedropper": {"label": {"ko": "스포이드", "en": "Eyedropper"}, "icon": "eyedropper", "group": "tools", "win": "I"},
+    "styles": {"label": {"ko": "단락 스타일", "en": "Paragraph styles"}, "icon": "format", "group": "style", "win": "F11"},
+    "panel": {"label": {"ko": "컨트롤 패널", "en": "Control panel"}, "icon": "inspector", "group": "style", "win": "Ctrl+6"},
+    "fit": {"label": {"ko": "선택 영역 맞춤", "en": "Fit selection"}, "icon": "fit-screen", "group": "view", "win": "Ctrl+Alt+Equal"},
+    "zoom": {"label": {"ko": "이전 배율", "en": "Previous zoom"}, "icon": "zoom-reset", "group": "view", "win": "Ctrl+Alt+2"},
+    "preview": {"label": {"ko": "미리보기", "en": "Preview"}, "icon": "preview", "group": "view", "win": "W"}
+  },
+  "common": {"redo": {"win": "Ctrl+Shift+Z"}, "pastePlain": null},
+  "modes": [
+    { "id": "layout", "label": {"ko": "배치", "en": "Layout"}, "pages": [
+      {"lead": 12, "cells": ["select", "direct", "frame", "type", "pen", "eyedropper", "styles", "panel", "common.undo", "fit", "zoom", "preview"]}
+    ] }
+  ]
+}

@@ -112,7 +112,10 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
                 is FromHost.LeaseConfirm, is FromHost.CalReport, is FromHost.Activity -> Unit // 구버전 호스트
                 is FromHost.ActionResult -> commands.result(id, m, m.code?.let { c -> reason(c, id).let { r -> if (m.key == null) r else r.copy(params = r.params.orEmpty() + ("key" to Keys.label(m.key, state.os))) } })
                 is FromHost.Info -> {
-                    m.metrics?.let { load.put(it, now); mark(Part.MONITOR) }
+                    // 수치 공유를 끈 PC는 빈 info를 보낸다. 작업·장비·에이전트만 바뀐 알림은 기록을 유지한다.
+                    if (m.metrics != null || m.jobs == null && m.nodes == null && m.agents == null) {
+                        load.put(m.metrics, now); mark(Part.MONITOR)
+                    }
                     m.jobs?.let { jobs.put(id, it, now); mark(Part.JOBS) }
                     m.nodes?.let { nodes = it; nodesAt = now; mark(Part.MONITOR) }
                     m.agents?.let { usage(it, now) }
@@ -726,6 +729,12 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
 
     // ── 배열 ──
 
+    // 전용 팩이 새로 생겨도 사용자가 이미 편집한 그 앱의 공통 배열은 유지한다.
+    private fun appLayout(key: String, pack: String?): Pack {
+        val old = saved.apps[key]
+        if (old != null && !saved.profiles[key]?.cells.isNullOrEmpty() && Packs.layout(old.pack) === Packs.common) return Packs.common
+        return Packs.layout(pack)
+    }
     private fun layout(s: Shown) = layout(s.pack, s.host, s.key)
     private fun layout(pack: Pack, host: String, key: String) = Layout(pack, saved.profiles[key]?.cells ?: emptyMap(), fill(pack, host))
     private fun fill(pack: Pack, host: String) = hosts[host].let { h ->
@@ -806,7 +815,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val app = if (over) focus.app else appFor(h)
         // 전용 배열은 쓰기로 한 앱에만 있다. 나머지와 앞에 앱이 없을 때는 그 컴퓨터의 기본 덱을 쓴다.
         val own = app?.state == "active" && !over
-        val pack = if (own) Packs.layout(app.pack) else Packs.common
+        val pack = if (own) appLayout("${h.id}|${app.ref}", app.pack) else Packs.common
         val front = app?.ref == focus.app?.ref
         // 떨어져서 조종하는 앱의 배열은 앱이 뒤에 있어도 그 모드를 그대로 쓴다. 앞에서 어떤 창이 오가든 상관없다.
         val live = h.state.live(pack.id); val behind = !front && live != null && live.link != "none"
@@ -843,7 +852,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             unregistered = if (app?.state == "available" && !over) Unregistered(app.ref, app.name) else null,
             blocked = app?.state == "blocked",
             modes = s.tabs, modeId = if (linked && actual == null && spread == null) null else mode.id,
-            page = page, pages = pages, slots = compose(h, s).slots(),
+            page = page, pages = pages, slots = compose(h, s).slots(), shape = mode.pages.getOrNull(page)?.shape,
         )
     }
 
@@ -857,6 +866,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
             revision = 0, cause = "", hostId = null, app = s.card.copy(link = "keys", icon = h.iconOf(s.card.ref)),
             pending = false, pinned = pin != null && s.home == null, away = null, home = s.home, unregistered = null, blocked = false,
             modes = s.tabs.map { it.copy(open = true) }, modeId = s.mode, page = page, pages = pages,
+            shape = layout(s).mode(s.mode).pages.getOrNull(page)?.shape,
             slots = compose(h, s, named(route.reason) ?: reason(if (route.target == null) "route_lost" else "observing")).slots(),
         )
     }
@@ -898,7 +908,8 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val d = draft ?: return
         if (d.dirty) {
             val old = saved.profiles[d.key] ?: Profile()
-            if (!commit(d.key, d.cells, d.summary(), if (d.app == COMMON) null else SavedApp(d.name.ko, packOf(d).takeIf { it != Packs.common.id } ?: saved.apps[d.key]?.pack, device.wall()))) return
+            val pack = packOf(d).takeIf { it != Packs.common.id && Packs.layout(it) === d.pack } ?: saved.apps[d.key]?.pack
+            if (!commit(d.key, d.cells, d.summary(), if (d.app == COMMON) null else SavedApp(d.name.ko, pack, device.wall()))) return
             notice(Text("배열을 저장했습니다", "Layout saved"), Text("되돌리기", "Undo")) { commit(d.key, old.cells, Text("저장한 배열을 되돌림", "Undid the last save"), null) }
         }
         endEdit()
@@ -1159,6 +1170,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val p = saved.prefs; val v = value as? JsonPrimitive
         return when (key) {
             "lang" -> v?.contentOrNull?.takeIf { it in Prefs.LANGS }?.let { p.copy(lang = it) }
+            "keyLayout" -> v?.contentOrNull?.takeIf { it in Prefs.KEY_LAYOUTS }?.let { p.copy(keyLayout = it) }
             "railView" -> v?.contentOrNull?.takeIf { it in Prefs.RAILS }?.let { p.copy(railView = it) }
             "skin" -> v?.contentOrNull?.takeIf { it in Prefs.SKINS }?.let { p.copy(skin = it) }
             "theme" -> v?.contentOrNull?.takeIf { it in Prefs.THEMES }?.let { p.copy(theme = it) }
@@ -1287,7 +1299,7 @@ class Engine(private val me: Identity, private val dialer: Dialer, private val s
         val h = (libraryHost ?: shown?.host)?.let(hosts::get) ?: hosts.values.firstOrNull() ?: return Library(null, null, emptyList())
         fun view(ref: String, name: String, pack: String?, state: String, running: Boolean, link: String?): LibraryApp {
             val p = pack?.let(Packs.all::get); val key = "${h.id}|$ref"
-            return LibraryApp(ref, name, h.iconOf(ref), state, running, p?.support ?: "template", link.takeIf { p?.support == "linked" }, saved.profiles[key]?.customKeys ?: 0, Packs.layout(pack).modes.size, saved.apps[key]?.at)
+            return LibraryApp(ref, name, h.iconOf(ref), state, running, p?.support ?: "template", link.takeIf { p?.support == "linked" }, saved.profiles[key]?.customKeys ?: 0, appLayout(key, pack).modes.size, saved.apps[key]?.at)
         }
         val here = h.state.apps.map { view(it.ref, it.name, it.pack, it.state, it.running, it.link) }
         // 컴퓨터에서 지웠거나 아직 목록을 받지 못한 앱의 배열도 찾을 수 있어야 한다.

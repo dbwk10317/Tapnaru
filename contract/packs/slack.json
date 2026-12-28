@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "slack",
+  "version": "1.0.0",
+  "name": {"ko": "Slack", "en": "Slack"},
+  "match": {"windows": ["slack.exe"], "macos": []},
+  "support": "keys",
+  "palette": "rose",
+  "checked": {"windows": "Slack · Windows", "macos": null},
+  "groups": {
+    "jump": {"ko": "이동", "en": "Navigate", "tone": 1},
+    "talk": {"ko": "대화", "en": "Chat", "tone": 2},
+    "read": {"ko": "읽기", "en": "Read", "tone": 3}
+  },
+  "actions": {
+    "go": {"label": {"ko": "대화로 이동", "en": "Jump to conversation"}, "icon": "find", "group": "jump", "win": "Ctrl+K"},
+    "inChat": {"label": {"ko": "대화에서 찾기", "en": "Search conversation"}, "icon": "search-all", "group": "jump", "win": "Ctrl+F"},
+    "activity": {"label": {"ko": "내 활동", "en": "Activity"}, "icon": "usage", "group": "talk", "win": "Ctrl+Shift+M"},
+    "threads": {"label": {"ko": "스레드", "en": "Threads"}, "icon": "chat", "group": "talk", "win": "Ctrl+Shift+T"},
+    "prevUnread": {"label": {"ko": "이전 미확인 대화", "en": "Previous unread"}, "icon": "prev-tab", "group": "read", "win": "Alt+Shift+Up"},
+    "nextUnread": {"label": {"ko": "다음 미확인 대화", "en": "Next unread"}, "icon": "next-tab", "group": "read", "win": "Alt+Shift+Down"},
+    "prev": {"label": {"ko": "이전 대화", "en": "Previous channel"}, "icon": "back", "group": "jump", "win": "Alt+Up"},
+    "next": {"label": {"ko": "다음 대화", "en": "Next channel"}, "icon": "forward", "group": "jump", "win": "Alt+Down"},
+    "allUnread": {"label": {"ko": "안 읽은 항목", "en": "All unread"}, "icon": "list", "group": "read", "win": "Ctrl+Shift+A"},
+    "recent": {"label": {"ko": "최근 안 읽은 글", "en": "Latest unread"}, "icon": "bookmark", "group": "read", "win": "Ctrl+J"},
+    "channels": {"label": {"ko": "채널 탐색", "en": "Browse channels"}, "icon": "grid", "group": "talk", "win": "Ctrl+Shift+L"},
+    "compose": {"label": {"ko": "새 메시지", "en": "New message"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+N"}
+  },
+  "common": {"new": null, "save": null, "open": null, "pastePlain": null, "redo": null},
+  "modes": [
+    { "id": "talk", "label": {"ko": "대화", "en": "Chat"}, "pages": [
+      {"shape": "list", "lead": 1, "cells": ["go", "inChat", "activity", "threads", "prevUnread", "nextUnread", "prev", "next", "allUnread", "recent", "channels", "compose"]}
+    ] }
+  ]
+}

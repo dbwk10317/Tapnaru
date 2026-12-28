@@ -1,6 +1,6 @@
 # Tapnaru · 덱의 배열과 근거
 
-배열 한 장은 4열 3행이다. 표는 [앱 팩](../contract/packs)에서 생성한다. 단축키는 [동작과 단축키](Keys.md)에서 찾을 수 있다. macOS 표는 호환 작업을 위해 보관한다.
+표는 편집 화면의 4열 3행 순서로 읽는다. 넓은 화면에서는 앱에 맞춰 키의 크기와 행별 개수가 바뀐다. 표는 [앱 팩](../contract/packs)에서 생성한다. 단축키는 [동작과 단축키](Keys.md)에서 찾을 수 있다. macOS 표는 호환 작업을 위해 보관한다.
 
 <!-- 앱 -->
 
@@ -17,6 +17,25 @@
 | Final Cut Pro | 3 · 7 | 76 | 단축키 | Apple Final Cut Pro 사용 설명서 13.0 |
 | Safari | 1 · 2 | 22 | 단축키 | Apple 사용 설명서(다운로드만 메뉴에서 확인 필요) |
 | 파일 | 1 · 1 | 9 | 단축키 | Windows 11 |
+| Zoom Workplace | 1 · 1 | 12 | 단축키 | Zoom · Windows |
+| Microsoft Teams | 1 · 1 | 12 | 단축키 | Microsoft Teams · 데스크톱 |
+| Discord | 1 · 1 | 12 | 단축키 | Discord · Windows |
+| Slack | 1 · 1 | 12 | 단축키 | Slack · Windows |
+| Firefox | 1 · 2 | 18 | 단축키 | Mozilla · Firefox |
+| VLC media player | 1 · 1 | 12 | 단축키 | VideoLAN · VLC Desktop |
+| Word | 1 · 1 | 8 | 단축키 | Microsoft Word · Windows |
+| Excel | 1 · 1 | 9 | 단축키 | Microsoft Excel · Windows |
+| PowerPoint | 2 · 2 | 20 | 단축키 | Microsoft PowerPoint · Windows |
+| Photoshop | 1 · 1 | 11 | 단축키 | Adobe Photoshop · Windows |
+| Illustrator | 1 · 1 | 11 | 단축키 | Adobe Illustrator · Windows |
+| InDesign | 1 · 1 | 11 | 단축키 | Adobe InDesign · Windows |
+| Lightroom Classic | 1 · 1 | 8 | 단축키 | Adobe Lightroom Classic · Windows |
+| Premiere Pro | 1 · 1 | 11 | 단축키 | Adobe Premiere · Windows |
+| After Effects | 1 · 1 | 11 | 단축키 | Adobe After Effects · Windows |
+| Audition | 1 · 1 | 11 | 단축키 | Adobe Audition · Windows |
+| AutoCAD | 1 · 1 | 11 | 단축키 | Autodesk AutoCAD · Windows |
+| Figma | 1 · 1 | 9 | 단축키 | Figma Design · Windows |
+| Notion | 1 · 1 | 10 | 단축키 | Notion · Windows |
 
 <!-- /앱 -->
 
@@ -26,11 +45,21 @@
 - **Blender** 모드가 확인될 때 해당 배열을 쓴다. 애드온 없이도 기본 키맵의 조합을 사용할 수 있다.
 - **DaVinci Resolve** 편집, 색보정 등 페이지에 맞춰 배열한다. 키보드 프리셋이 다르면 직접 바인딩을 확인한다.
 - **Affinity** 기본 키맵을 기준으로 한다. X와 Shift+X의 효과가 작업 중인 도구에 맞는지 확인한다.
-- **Chrome 계열** 탭 검색과 복구를 첫 화면에 둔다. 새로고침 키를 길게 누르면 캐시를 무시한다.
-- **Spotify** 이 표는 앱에 전달하는 키다. 오른쪽의 재생·이전·다음은 Windows 미디어 세션을 사용한다. Ctrl+S는 셔플이다.
+- **Chrome 계열** Chrome·Edge·웨일은 한 배열을 공유한다. 탭 검색과 복구를 첫 화면에 둔다. [Edge](https://support.microsoft.com/en-us/edge/keyboard-shortcuts-in-microsoft-edge)와 웨일은 일부 조합과 명칭이 Chrome과 다를 수 있다.
+- **Spotify** 이 표는 앱에 전달하는 키다. 재생·이전·다음은 Windows 미디어 세션을 사용한다. Ctrl+S는 셔플이다.
 - **VS Code** 코드 탐색, 편집, 실행처럼 반복하는 동작을 묶는다.
 - **OBS Studio** 장면과 송출 상태는 OBS WebSocket 연결이 필요하다.
 - **파일 탐색기** 탐색과 선택을 묶는다.
+
+## Windows 프리셋의 출처와 한계
+
+[Photoshop](https://marketplace.elgato.com/product/adobe-photoshop-cf0d8fd2-a7e9-4801-bcf7-59625b963863?pubDate=20260109), [Premiere Pro](https://marketplace.elgato.com/product/premiere-pro-profiles-1a4b4a45-b834-40c6-ac7a-7fd8a09dde69), [회의](https://marketplace.elgato.com/product/meeting-controller-pro-c471a432-5761-4582-87f3-fa522a316199), [Discord](https://marketplace.elgato.com/product/discord-e3559f36-d31d-4529-ab1f-739955e2ac7a), [PowerPoint](https://marketplace.elgato.com/product/powerpoint-45739cd3-f34e-4612-a565-2372e0a688ef), [Figma](https://marketplace.elgato.com/product/profile-for-figma-07922ac7-a544-4640-888a-10f0b114bf69)의 공개 등록 사례에서 자주 묶는 작업을 조사했다. 각 배열은 아래 제작사의 기본 단축키를 기준으로 구성했다. 새 프리셋 19종은 키를 보내는 방식이다. 앱 내부의 상태 확인과 외부 플러그인은 포함하지 않는다. 사용자 키맵·키보드 언어·버전에 따라 키를 다시 지정해야 할 수 있다.
+
+- 회의·대화는 [Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067050), [Teams](https://support.microsoft.com/en-us/office/keyboard-shortcuts-for-microsoft-teams-2e8e2a70-e8d8-4a19-949b-4c36dd5292d2), [Discord](https://support.discord.com/hc/en-us/articles/225977308--Windows-Discord-Hotkeys), [Slack](https://slack.com/help/articles/201374536-Slack-keyboard-shortcuts-and-commands)의 데스크톱 앱이 대상이다. 카메라는 길게 눌러야 한다.
+- 탐색과 재생은 [Firefox](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly), [VLC](https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/hotkeys.html)를 기준으로 했다.
+- 문서와 발표는 [Word](https://support.microsoft.com/en-us/accessibility/word/keyboard-shortcuts-in-word), [Excel](https://support.microsoft.com/en-us/accessibility/excel/keyboard-shortcuts-in-excel), [PowerPoint 편집](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-create-powerpoint-presentations)과 [슬라이드 쇼](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-deliver-powerpoint-presentations)를 구분한다. 발표할 때는 발표 탭을 직접 고른다.
+- 사진과 출판은 [Photoshop](https://helpx.adobe.com/content/dam/help/en/photoshop/using/default-keyboard-shortcuts/photoshop-keyboard-shortcuts.pdf), [Illustrator](https://helpx.adobe.com/illustrator/desktop/get-started/preferences-and-settings/default-keyboard-shortcuts-for-illustrator.html), [InDesign](https://helpx.adobe.com/indesign/desktop/get-started/settings-and-preferences/keyboard-shortcuts.html), [Lightroom Classic](https://helpx.adobe.com/lightroom-classic/desktop/introduction-to-lightroom-classic/keyboard-shortcuts.html), 영상과 소리는 [Premiere Pro](https://helpx.adobe.com/premiere/desktop/get-started/keyboard-shortcuts/default-keyboard-shortcuts.html), [After Effects](https://helpx.adobe.com/after-effects/desktop/get-started/keyboard-shortcuts/keyboard-shortcuts-reference.html), [Audition](https://helpx.adobe.com/audition/desktop/keyboard-shortcuts/default-keyboard-shortcuts.html)을 참고했다.
+- 설계·협업은 [AutoCAD](https://www.autodesk.com/shortcuts/autocad), Figma의 [배율](https://help.figma.com/hc/en-us/articles/360041065034-Adjust-your-zoom-and-view-options)·[배치](https://help.figma.com/hc/en-us/articles/31351261703063-FD4B-Auto-layout-fundamentals)·[복사](https://help.figma.com/hc/en-us/articles/4409078832791-Copy-and-paste-objects), [Notion](https://www.notion.com/help/keyboard-shortcuts)을 참고했다. 웹 탭은 브라우저 배열을 따른다.
 
 <!-- 배열 -->
 
@@ -356,6 +385,170 @@
 | 5 복사 | **6 붙여넣기** | 7 경로 복사 | 8 이름 바꾸기 |
 | 9 되돌리기 | 10 새 탭 | 11 미리보기 | 12 정보 |
 
+## Zoom Workplace
+
+| **회의** |  |  |  |
+|---|---|---|---|
+| **1 회의 음소거 전환** | 2 카메라 전환 (길게) | 3 손 들기·내리기 | 4 회의 채팅 |
+| 5 참가자 | 6 발표자 보기 | 7 갤러리 보기 | 8 전체 화면 |
+| 9 – | 10 – | 11 – | 12 – |
+
+## Microsoft Teams
+
+| **회의** |  |  |  |
+|---|---|---|---|
+| **1 회의 음소거 전환** | 2 카메라 전환 (길게) | 3 손 들기·내리기 | 4 공유 도구 모음 |
+| 5 회의 채팅 목록 | 6 새 채팅 | 7 대화로 이동 | 8 검색 |
+| 9 필터 | 10 단축키 | 11 전체 화면 | 12 설정 |
+
+## Discord
+
+| **회의** |  |  |  |
+|---|---|---|---|
+| **1 Discord 음소거 전환** | 2 듣기 차단 전환 | 3 음성 채널로 | 4 이전 채널 |
+| 5 다음 채널 | 6 빠른 전환 | 7 멘션 | 8 고정 메시지 |
+| 9 멤버 목록 | 10 첫 안 읽은 글 | 11 이전 미확인 채널 | 12 다음 미확인 채널 |
+
+## Slack
+
+| **대화** |  |  |  |
+|---|---|---|---|
+| **1 대화로 이동** | 2 대화에서 찾기 | 3 내 활동 | 4 스레드 |
+| 5 이전 미확인 대화 | 6 다음 미확인 대화 | 7 이전 대화 | 8 다음 대화 |
+| 9 안 읽은 항목 | 10 최근 안 읽은 글 | 11 채널 탐색 | 12 새 메시지 |
+
+## Firefox
+
+| **탐색** 1쪽 |  |  |  |
+|---|---|---|---|
+| 1 뒤로 | 2 앞으로 | 3 찾기 | 4 새 탭 |
+| 5 탭 닫기 | 6 새로고침 | 7 이전 탭 | **8 다음 탭** |
+| 9 되돌리기 | 10 닫은 탭 열기 | 11 북마크 | 12 주소 표시줄 |
+
+| **탐색** 2쪽 |  |  |  |
+|---|---|---|---|
+| 1 다운로드 | **2 북마크 사이드바** | 3 찾기 | 4 사생활 보호 창 |
+| 5 마지막 탭 | 6 전체 화면 | 7 이전 탭 | 8 다음 탭 |
+| 9 되돌리기 | 10 축소 | 11 원래 크기 | 12 캐시 없이 새로고침 |
+
+## VLC media player
+
+| **재생** |  |  |  |
+|---|---|---|---|
+| 1 이전 항목 | 2 뒤로 건너뛰기 ↻ | 3 앞으로 건너뛰기 ↻ | 4 다음 항목 |
+| 5 VLC 음량 줄이기 ↻ | 6 VLC 음량 높이기 ↻ | 7 VLC 음소거 전환 | 8 기본 속도 |
+| 9 전체 화면 | 10 전체 화면 해제 | 11 정지 | **12 재생·일시정지** |
+
+## Word
+
+| **글자** |  |  |  |
+|---|---|---|---|
+| 1 굵게 | 2 기울임 | 3 글자 작게 ↻ | 4 글자 크게 ↻ |
+| 5 표준 스타일 | 6 제목 1 | 7 제목 2 | 8 메모 추가 |
+| 9 되돌리기 | 10 다시 실행 | 11 찾기 | **12 저장** |
+
+## Excel
+
+| **데이터** |  |  |  |
+|---|---|---|---|
+| 1 이전 시트 | 2 다음 시트 | 3 필터 전환 | 4 표 만들기 |
+| 5 차트 삽입 | **6 자동 합계** | 7 셀 서식 | 8 오늘 날짜 |
+| 9 되돌리기 | 10 다시 실행 | 11 수식 입력줄 확대 | 12 저장 |
+
+## PowerPoint
+
+| **편집** |  |  |  |
+|---|---|---|---|
+| 1 새 슬라이드 | 2 슬라이드 복제 | 3 처음부터 발표 | 4 여기서 발표 |
+| 5 그룹 만들기 | 6 그룹 해제 | 7 서식 복사 | 8 서식 붙여넣기 |
+| 9 되돌리기 | 10 개체 복제 | 11 링크 삽입 | **12 저장** |
+
+| **슬라이드 쇼** |  |  |  |
+|---|---|---|---|
+| 1 이전 | **2 다음** | 3 레이저 | 4 펜 |
+| 5 화살표 | 6 검은 화면 | 7 흰 화면 | 8 발표 종료 (길게) |
+| 9 – | 10 – | 11 – | 12 – |
+
+## Photoshop
+
+| **도구** |  |  |  |
+|---|---|---|---|
+| 1 이동 | 2 올가미 | **3 브러시** | 4 지우개 |
+| 5 자르기 | 6 스포이드 | 7 브러시 축소 ↻ | 8 브러시 확대 ↻ |
+| 9 되돌리기 | 10 복사 레이어 | 11 자유 변형 | 12 선택 해제 |
+
+## Illustrator
+
+| **그리기** |  |  |  |
+|---|---|---|---|
+| 1 선택 | 2 직접 선택 | **3 펜** | 4 사각형 |
+| 5 도형 구성 | 6 스포이드 | 7 그룹 만들기 | 8 그룹 해제 |
+| 9 되돌리기 | 10 고급 안내선 | 11 윤곽선 보기 | 12 모든 아트보드 |
+
+## InDesign
+
+| **배치** |  |  |  |
+|---|---|---|---|
+| 1 선택 | 2 직접 선택 | 3 사각형 프레임 | 4 문자 |
+| 5 펜 | 6 스포이드 | 7 단락 스타일 | 8 컨트롤 패널 |
+| 9 되돌리기 | 10 선택 영역 맞춤 | 11 이전 배율 | **12 미리보기** |
+
+## Lightroom Classic
+
+| **사진** |  |  |  |
+|---|---|---|---|
+| 1 이전 사진 | **2 다음 사진** | 3 선택 플래그 | 4 플래그 해제 |
+| 5 별 다섯 개 | 6 격자 보기 | 7 확대·축소 | 8 사진 비교 |
+| 9 – | 10 – | 11 – | 12 – |
+
+## Premiere Pro
+
+| **타임라인** |  |  |  |
+|---|---|---|---|
+| 1 이전 마커 | 2 한 프레임 뒤로 ↻ | 3 한 프레임 앞으로 ↻ | 4 다음 마커 |
+| 5 시작점 | 6 마커 추가 | 7 종료점 | 8 편집점 추가 |
+| 9 되돌리기 | 10 축소 ↻ | 11 확대 ↻ | **12 재생·정지** |
+
+## After Effects
+
+| **애니메이션** |  |  |  |
+|---|---|---|---|
+| **1 위치** | 2 비율 | 3 회전 | 4 불투명도 |
+| 5 이전 프레임 ↻ | 6 다음 프레임 ↻ | 7 작업 영역 시작 | 8 작업 영역 끝 |
+| 9 되돌리기 | 10 레이어 복제 | 11 사전 구성 | 12 효과 컨트롤 |
+
+## Audition
+
+| **소리** |  |  |  |
+|---|---|---|---|
+| 1 처음으로 | 2 이전 경계 | 3 다음 경계 | 4 끝으로 |
+| 5 이전 마커 | 6 마커 추가 | 7 다음 마커 | 8 편집기 전환 |
+| 9 되돌리기 | 10 가로 축소 ↻ | 11 가로 확대 ↻ | **12 재생·정지** |
+
+## AutoCAD
+
+| **그리기** |  |  |  |
+|---|---|---|---|
+| **1 객체 스냅** | 2 직교 모드 | 3 극좌표 추적 | 4 스냅 추적 |
+| 5 격자 | 6 스냅 모드 | 7 동적 입력 | 8 특성 팔레트 |
+| 9 되돌리기 | 10 빠른 계산기 | 11 명령행 | 12 전체 도면 |
+
+## Figma
+
+| **디자인** |  |  |  |
+|---|---|---|---|
+| 1 화면 맞춤 | 2 선택 영역 확대 | 3 픽셀 격자 | 4 픽셀에 스냅 |
+| 5 복제 | **6 자동 레이아웃** | 7 레이아웃 가이드 | 8 빠른 작업 |
+| 9 되돌리기 | 10 복사 | 11 붙여넣기 | 12 PNG로 복사 |
+
+## Notion
+
+| **탐색** |  |  |  |
+|---|---|---|---|
+| **1 페이지 검색** | 2 찾기 | 3 이전 페이지 | 4 다음 페이지 |
+| 5 새 탭 | 6 닫은 탭 열기 | 7 새 페이지 | 8 페이지 링크 복사 |
+| 9 되돌리기 | 10 댓글 달기 | 11 제목 1 | 12 토글 목록 |
+
 <!-- /배열 -->
 
 ## 앱마다 다른 공통 조합
@@ -372,13 +565,30 @@
 | OBS Studio | 다시 실행 `Ctrl+Shift+Z` (Windows) | 저장, 찾기, 새로 만들기, 열기, 잘라내기, 글자만 붙여넣기 |
 | Final Cut Pro | – | 저장, 글자만 붙여넣기 |
 | 파일 | – | 저장, 글자만 붙여넣기 |
+| Zoom Workplace | – | 새로 만들기, 저장, 열기, 글자만 붙여넣기, 다시 실행 |
+| Microsoft Teams | – | 새로 만들기, 저장, 열기, 글자만 붙여넣기, 다시 실행 |
+| Discord | – | 새로 만들기, 저장, 열기, 글자만 붙여넣기, 다시 실행 |
+| Slack | – | 새로 만들기, 저장, 열기, 글자만 붙여넣기, 다시 실행 |
+| VLC media player | – | 저장, 다시 실행, 글자만 붙여넣기 |
+| Excel | – | 글자만 붙여넣기 |
+| PowerPoint | – | 글자만 붙여넣기 |
+| Photoshop | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| Illustrator | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| InDesign | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| Lightroom Classic | – | 저장, 다시 실행, 글자만 붙여넣기 |
+| Premiere Pro | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| After Effects | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| Audition | 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
+| AutoCAD | – | 글자만 붙여넣기 |
+| Figma | – | 글자만 붙여넣기, 다시 실행, 저장 |
+| Notion | – | 저장, 다시 실행, 열기 |
 | 한글 | 새로 만들기 `Alt+N`, 열기 `Alt+O`, 다시 실행 `Ctrl+Shift+Z` | 글자만 붙여넣기 |
 | Outlook | 찾기 `F3` | 다시 실행, 글자만 붙여넣기 |
 | Outlook(새 버전) | 찾기 `Ctrl+E` | 다시 실행, 열기, 글자만 붙여넣기 |
 | Outlook (macOS) | 찾기 `⌥⌘F`, 다시 실행 `⌘Y` | – |
 | Word | 다시 실행 `⌘Y`, 글자만 붙여넣기 `⇧⌘V` | – |
 | Excel | 다시 실행 `⌘Y` | 글자만 붙여넣기 |
-| PowerPoint | 다시 실행 `⌘Y` (macOS) | 글자만 붙여넣기 |
+| PowerPoint | 다시 실행 `⌘Y` | 글자만 붙여넣기 |
 | Krita | 다시 실행 `Ctrl+Shift+Z` (Windows) | 찾기, 글자만 붙여넣기 |
 | 한셀 | – | 새로 만들기, 다시 실행, 글자만 붙여넣기 |
 | 터미널 | 복사 `Ctrl+Insert` (Windows), 붙여넣기 `Shift+Insert` (Windows), 모두 선택 `Ctrl+Shift+A` (Windows), 찾기 `Ctrl+Shift+F` (Windows), 새로 만들기 `Ctrl+Shift+T` · `⌘T` | 잘라내기, 되돌리기, 다시 실행, 열기, 저장, 글자만 붙여넣기 |

@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "autocad",
+  "version": "1.0.0",
+  "name": {"ko": "AutoCAD", "en": "AutoCAD"},
+  "match": {"windows": ["acad.exe"], "macos": []},
+  "support": "keys",
+  "palette": "coral",
+  "checked": {"windows": "Autodesk AutoCAD · Windows", "macos": null},
+  "groups": {
+    "draw": {"ko": "그리기", "en": "Draw", "tone": 1},
+    "view": {"ko": "보기", "en": "View", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "objectSnap": {"label": {"ko": "객체 스냅", "en": "Object snap"}, "icon": "snap", "group": "draw", "win": "F3"},
+    "ortho": {"label": {"ko": "직교 모드", "en": "Ortho"}, "icon": "view-front", "group": "draw", "win": "F8"},
+    "polar": {"label": {"ko": "극좌표 추적", "en": "Polar tracking"}, "icon": "rotate", "group": "draw", "win": "F10"},
+    "track": {"label": {"ko": "스냅 추적", "en": "Snap tracking"}, "icon": "cursor-3d", "group": "draw", "win": "F11"},
+    "grid": {"label": {"ko": "격자", "en": "Grid"}, "icon": "grid", "group": "view", "win": "F7"},
+    "snap": {"label": {"ko": "스냅 모드", "en": "Snap mode"}, "icon": "vertex", "group": "draw", "win": "F9"},
+    "input": {"label": {"ko": "동적 입력", "en": "Dynamic input"}, "icon": "text", "group": "draw", "win": "F12"},
+    "props": {"label": {"ko": "특성 팔레트", "en": "Properties"}, "icon": "inspector", "group": "tools", "win": "Ctrl+1"},
+    "calc": {"label": {"ko": "빠른 계산기", "en": "QuickCalc"}, "icon": "list", "group": "tools", "win": "Ctrl+8"},
+    "cmd": {"label": {"ko": "명령행", "en": "Command line"}, "icon": "terminal", "group": "tools", "win": "Ctrl+9"},
+    "clean": {"label": {"ko": "전체 도면", "en": "Clean screen"}, "icon": "fullscreen", "group": "view", "win": "Ctrl+0"}
+  },
+  "common": {"pastePlain": null},
+  "modes": [
+    { "id": "draw", "label": {"ko": "그리기", "en": "Draw"}, "pages": [
+      {"lead": 1, "cells": ["objectSnap", "ortho", "polar", "track", "grid", "snap", "input", "props", "common.undo", "calc", "cmd", "clean"]}
+    ] }
+  ]
+}

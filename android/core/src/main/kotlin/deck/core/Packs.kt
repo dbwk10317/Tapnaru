@@ -33,7 +33,7 @@ import kotlinx.serialization.Serializable
 /** 켜져 있을 때의 이름과 기호. gesture는 그때만 길게 눌러야 하는 동작에 있다. */
 @Serializable data class PackLit(val label: Text, val icon: String? = null, val gesture: String? = null)
 @Serializable data class PackMode(val id: String, val label: Text, val link: List<String> = emptyList(), val open: Boolean = false, val pages: List<PackPage>)
-@Serializable data class PackPage(val lead: Int?, val cells: List<String?>)
+@Serializable data class PackPage(val lead: Int?, val cells: List<String?>, val shape: String? = null)
 
 object Packs {
     /** 기본 덱에 놓이는 차례이기도 하다. 두 운영체제에 다 있는 앱이 앞이라 컴퓨터가 바뀌어도 자리가 잘 어긋나지 않는다. */

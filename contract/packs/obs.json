@@ -58,7 +58,7 @@
       "id": "live",
       "label": { "ko": "진행", "en": "Live" },
       "pages": [
-        { "lead": null, "cells": ["scene:1|studio", "scene:2|transition", "scene:3|virtualCamera", "scene:4|stream", "scene:5|replay", "scene:6|muteMic", "pause", "record", "chapter", "muteSound", "hideCamera", "replaySave"] },
+        { "shape": "scenes", "lead": null, "cells": ["scene:1|studio", "scene:2|transition", "scene:3|virtualCamera", "scene:4|stream", "scene:5|replay", "scene:6|muteMic", "pause", "record", "chapter", "muteSound", "hideCamera", "replaySave"] },
         { "lead": null, "cells": ["studio", "transition", "virtualCamera", "stream", "replay", "muteMic", "pause", "record", "chapter", "muteSound", "hideCamera", "replaySave"] },
         { "lead": null, "cells": ["scene:7", "scene:8", "scene:9", "scene:10", "scene:11", "scene:12", "scene:13", "scene:14", "scene:15", "scene:16", "scene:17", "scene:18"] }
       ]

@@ -330,6 +330,7 @@ nav a b { font-weight:400; margin-left:auto; color:var(--quiet) }
   #home .s-home { margin:5.2mm 0 }
   #home dl { gap:.8em 1.35em; margin:5mm 0 }
   .example { gap:1.6em; margin:7mm 0; grid-template-columns:minmax(0,1fr) 42% }
+  #layouts .s-catalog { width:82%; margin:0 auto }
   #apps dl { gap:.5em 1.4em; margin:5mm 0 }
   #apps .example { margin:5.6mm 0; grid-template-columns:minmax(0,1fr) 43% }
   #apps h3 { font-size:12.4pt; margin-top:0 }
@@ -353,7 +354,7 @@ nav a b { font-weight:400; margin-left:auto; color:var(--quiet) }
   #safety li { padding-left:1.5em }
   #safety li+li { margin-top:1.3em }
   #layouts h2 { margin-bottom:3mm }
-  .pack-index { grid-template-columns:repeat(2,1fr); margin:5mm 0 0; padding-bottom:10mm; gap:0 9mm; font-size:10.5pt }
+  .pack-index { grid-template-columns:repeat(2,1fr); margin:5mm 0 0; padding-bottom:7mm; gap:0 9mm; font-size:10.5pt }
   .pack-index a { color:var(--ink); padding:.34em 0; border-bottom:.25mm solid var(--hair); font-weight:400 }
   .pack-index a span { display:block; text-align:right; margin-left:auto }
   .pack .app-title { font-size:18.5pt; margin-bottom:5mm }

@@ -109,10 +109,17 @@ internal sealed unsafe partial class Sound : IMMNotificationClient, IAudioEndpoi
         if (enumerator is null) { enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator(); enumerator.RegisterEndpointNotificationCallback(this); }
         while (moved.TryDequeue(out var id)) if (known.TryGetValue(id, out var k)) known[id] = k with { Gen = k.Gen + 1 };
         enumerator.EnumAudioEndpoints(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE, out var list);
-        list.GetCount(out var count);
         var found = new List<(string Id, string Kind, string Short, string Full)>();
-        for (var i = 0u; i < count; i++) { list.Item(i, out var d); found.Add(Describe(d)); Release(d); }
-        Release(list);
+        try
+        {
+            list.GetCount(out var count);
+            for (var i = 0u; i < count; i++)
+            {
+                list.Item(i, out var d);
+                try { found.Add(Describe(d)); } finally { Release(d); }
+            }
+        }
+        finally { Release(list); }
         // 이름이 겹치면 하는 일까지 적는다(같은 사운드 카드의 스피커와 헤드폰).
         string Name((string Id, string Kind, string Short, string Full) d) => found.Count(x => x.Short == d.Short) > 1 ? d.Full : d.Short;
         outputs = [.. found.Select(d => (d.Id, new AudioReport.Choice(Known(d.Id, "o").Ref, Name(d), d.Kind)))];
@@ -141,7 +148,11 @@ internal sealed unsafe partial class Sound : IMMNotificationClient, IAudioEndpoi
             IAudioEndpointVolume? level = null;
             // 음량이 없는 출력도 있다. 그때는 읽지도 바꾸지도 못한다고 알린다.
             try { d.Activate(Volume, CLSCTX.CLSCTX_ALL, null, out var o); level = (IAudioEndpointVolume)o; level.RegisterControlChangeNotify(this); }
-            catch (Exception e) when (e is COMException or InvalidCastException) { level = null; }
+            catch (Exception e) when (e is COMException or InvalidCastException)
+            {
+                if (level is not null) Release(level);
+                level = null;
+            }
             slot = new Active(x.Id, name, x.Kind, k.Ref, k.Gen, level);
         }
         finally { Release(d); }
@@ -167,9 +178,10 @@ internal sealed unsafe partial class Sound : IMMNotificationClient, IAudioEndpoi
     private static (string Id, string Kind, string Short, string Full) Describe(IMMDevice d)
     {
         PWSTR p; d.GetId(&p); var id = p.ToString(); Marshal.FreeCoTaskMem((nint)p.Value);
-        d.OpenPropertyStore(STGM.STGM_READ, out var store); var props = (IProps)store;
+        d.OpenPropertyStore(STGM.STGM_READ, out var store);
         try
         {
+            var props = (IProps)store;
             var kind = props.Number(Props.Form) switch { 1 => "speaker", 3 or 5 or 6 => "headphones", 9 => "display", _ => "other" };
             var full = props.Text(Props.Full) ?? "";
             return (id, kind, HostWire.Tidy((kind == "display" ? props.Text(Props.Role) : props.Text(Props.Device)) ?? full, 40), HostWire.Tidy(full, 40));
@@ -189,7 +201,9 @@ internal sealed unsafe partial class Sound : IMMNotificationClient, IAudioEndpoi
         try { enumerator.UnregisterEndpointNotificationCallback(this); } catch (COMException) { }
         Release(enumerator); enumerator = null;
     }
-    private static void Release(object o) => Marshal.FinalReleaseComObject(o);
+    // 여러 스레드가 같은 소리 장치의 COM 래퍼를 공유할 수 있다. Windows에서 받은 참조 하나만 돌려준다.
+    // 다른 조회가 사용 중인 참조까지 해제하면 기본 장치를 읽는 도중 프로세스가 종료된다.
+    private static void Release(object o) => Marshal.ReleaseComObject(o);
 
     // ── 알림. 소리 서비스의 스레드에서 온다. 적어 두고 곧바로 돌아간다. ──
 

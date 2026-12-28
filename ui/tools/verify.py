@@ -86,7 +86,7 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                  "terminal", "console", "chromium", "hwp", "hancell", "affinity", "krita", "outlook",
                  "sequence-run", "sequence-done", "sequence-stopped", "sequence-elsewhere", "sequence-elsewhere-done",
                  "sequence-elsewhere-stopped", "sequence-long", "sequence-locked", "sequence-edit", "sequence-new",
-                 "import", "import-same", "import-none")
+                 "import", "import-same", "import-none", "catalog", "zoom", "vscode", "teams", "lightroom", "premiere")
         scenes.extend(name for name in extra if name not in scenes)
     for scene, theme, lang in itertools.product(scenes, THEMES, LANGS):
         width, height = ((460, 420) if scene in OVERLAYS else (720, 560)) if host else (1280, 800)
@@ -112,10 +112,15 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
         for theme, lang, (width,height) in itertools.product(THEMES, LANGS, [(1280,800),(1024,640),(390,844)]):
             queue.put_nowait(('obs-studio', theme, lang, width, height, 1.5, None))
         for scene in ('obs-one','obs-paused','obs-retry','obs-many','obs-behind','obs-closed','obs-off','obs-studio'):
-            for width, height in [(320,568),(1024,640)]:
+            for width, height in [(320,568),(960,580),(1024,640)]:
                 if width == 1024 and scene == 'obs-studio':
                     continue
                 queue.put_nowait((scene, 'dark', 'en', width, height, 1.5, None))
+        for scene, lang in itertools.product(('chrome', 'spotify', 'vscode', 'obs', 'zoom', 'teams', 'waiting', 'catalog'), LANGS):
+            queue.put_nowait((scene, 'light', lang, 960, 600, 1.15, None))
+            queue.put_nowait((scene, 'light', lang, 960, 580, 1.5, None))
+            if scene != 'chrome':
+                queue.put_nowait((scene, 'dark', lang, 1280, 800, 1.3, None))
         for width, height in SIZES:
             for scene in ["controlling", "states", "long", "waiting", "mesh"]:
                 queue.put_nowait((scene, "dark", "en", width, height, 1, {800: 'portrait',390:'phone'}.get(width) if scene == 'controlling' else None))
@@ -207,9 +212,18 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                     mic1:'.mic',mic2:'.other-mic',capture:'.capture'};
                   for(const [name,selector] of Object.entries(rail))same(document.querySelector(selector),grid.rail[name]);
                 }""", GRID)
-            if scale >= 1.3 and not host and scene not in setup and w >= 1024 and w > h:
-                assert await page.locator(".keys").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 4
-            if w == 390 and scene == 'waiting' and not host:
+            if scale >= 1.3 and not host and scene not in setup and scene not in ('waiting', 'lock', 'catalog') and w >= 960 and w > h >= 580:
+                shape = await page.locator(".key-area").get_attribute("data-shape")
+                expected = {'chrome':'navigation', 'files':'navigation', 'long':'timeline', 'spotify':'player',
+                            'vscode':'list', 'zoom':'focus', 'teams':'focus'}.get(scene)
+                if scene.startswith('obs') and scene != 'obs-off':
+                    expected = 'scenes'
+                assert shape == expected, (desc, shape, expected)
+                if not shape:
+                    assert await page.locator(".keys").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 4, desc
+            if not host and scene in ('waiting', 'lock'):
+                assert await page.locator('.dashboard').is_visible() and not await page.locator('.keys').is_visible(), desc
+            if w == 390 and scene == 'controlling' and not host:
                 assert await page.locator(".keys").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 2
             if host and scene in NEW_HOST:
                 label, color, size = NEW_HOST[scene]
@@ -241,7 +255,7 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                     await page.locator('.cap[data-phase=settling]').first.wait_for(state='detached', timeout=3000)
                 if scene != 'scan':
                     await page.locator('html.glass').wait_for(state='attached', timeout=5000)
-                await page.evaluate("() => {document.getAnimations().forEach(a=>a.timeline===document.timeline&&a.finish());return new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))) }")
+                await page.evaluate("() => {document.getAnimations().forEach(a=>a.timeline===document.timeline&&isFinite(a.effect?.getComputedTiming().endTime)&&a.finish());return new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))) }")
                 if proofs and shot:
                     await page.screenshot(path=proofs / (shot + ".png"), animations="disabled")
                 info = await page.evaluate(LOCATE)
@@ -519,7 +533,7 @@ async def interaction(browser, base, mock):
           patch({prefs:{...mock.s.prefs,lang,textScale:scale,legends:true}});
           for(const deck of mock.pages) {
             patch({deck,route:{...mock.s.route,target:deck.hostId}});
-            document.getAnimations().forEach(a=>a.finish());
+            document.getAnimations().forEach(a=>{if(isFinite(a.effect?.getComputedTiming().endTime))a.finish()});
             for(const msg of audit())issues.push([deck.app.ref+' '+deck.modeId+' '+deck.page+' '+lang+' '+scale,msg]);
           }
         }

@@ -878,8 +878,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
           return ports(mics) && q('.mic')===mic && document.activeElement===mic;
         }""")
         assert await p.evaluate("""()=>{
-          patch({route:{...s.route,phase:'waiting',target:null,expected:twins[0].id,reason:{code:'host_locked'}}});
-          return ports(mics) && ports('.ports button.host');
+          const wait={...s.route,phase:'waiting',target:null,expected:twins[0].id};
+          patch({route:{...wait,reason:{code:'host_asleep'}}});
+          const asleep=ports(mics) && ports('.ports button.host');
+          patch({route:{...wait,reason:{code:'host_locked'}}});
+          return asleep && !qa(mics).some(b=>b.getClientRects().length) && ports('.ports button.host')
+            && q('.host.viewing .mark.m1') && !q('.dashboard').hidden;
         }""")
         await p.locator('.ports button.host:has(.mark.m2)').tap()
         assert await p.evaluate("sent('route.pick').at(-1)?.hostId===twins[1].id")
@@ -3112,6 +3116,168 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await page.close()
         print('만료 회귀 · 확인·기록·기록함·비교 창 만료, 만료된 QR을 새 코드로 교체, 명시적 거절 뒤 닫기 통과')
 
+    async def try_layouts():
+        p = await fresh()
+        await p.evaluate("""()=>{
+          const prefs={...s.prefs,theme:'dark',motion:'reduced'};
+          patch({prefs,library:{...s.library,apps:[]}});s.prefs=prefs;
+        }""")
+        await p.locator('[data-opens=library]').tap()
+        search = p.locator('.sheet input[type=search]')
+        await search.fill('포토샵')
+        await p.locator('.catalog-open').tap()
+        assert await p.evaluate("q('.sheet').ariaModal==='true' && q('.viewport').inert && q('.top').inert")
+        assert not await p.locator('.rail .mic').is_visible()
+        assert await search.input_value() == '포토샵'
+        assert await p.locator('[data-preview]').count() == 1
+        assert await p.locator('[data-preview=photoshop]').is_visible()
+        await search.fill('')
+        assert await p.evaluate("""()=>{
+          const refs=qa('[data-preview]').map(b=>b.dataset.preview), decks=mock.pages.filter(d=>d.hostId==='win'&&d.shape);
+          return refs.length>=26 && refs.length===new Set(refs).size && decks.every(d=>refs.includes(d.app.ref));
+        }""")
+        for typed, app in [('엣지', 'chrome'), ('웨일', 'chrome'), ('Whale', 'chrome'), ('탐색기', 'files'), ('브이에스 코드', 'vscode')]:
+            await search.fill(typed)
+            assert await p.locator('[data-preview]').count() == 1
+            assert await p.locator(f'[data-preview={app}]').is_visible()
+        await search.fill('줌')
+        await p.locator('[data-preview=zoom]').tap()
+        await p.locator('.eight .cap').first.wait_for()
+        await p.wait_for_timeout(400)
+        assert await p.locator('.exit-demo').is_visible()
+        assert 'PC 마이크' in await p.locator('.rail .mic').inner_text()
+        assert await p.evaluate("document.documentElement.dataset.motion==='reduced'")
+        await p.locator('.keys .cap').first.tap()
+        await p.evaluate("patch({deck:s.deck,route:s.route})")
+        await p.wait_for_timeout(300)
+        assert await p.locator('.eight').is_visible()
+        assert await p.evaluate("!sent('app.open').length && !sent('app.add').length && !sent('press').length")
+        await p.locator('.exit-demo').tap()
+        assert await p.evaluate("sent('ready').length===2 && q('main').inert")
+        await p.evaluate("patch(s)")
+        await p.wait_for_timeout(400)
+        assert not await p.locator('.exit-demo').count()
+        await p.locator('.keys .cap[data-state=ready]').first.tap()
+        assert await p.evaluate("sent('press').length===1")
+        await p.close()
+        print('배열 체험 회귀 · 미설치 앱, 한글 검색, 실제 PC 전송 차단, 체험 종료 뒤 새 상태와 입력 복귀 통과')
+
+    async def deck_shapes():
+        p = await fresh()
+        await p.evaluate("""()=>{
+          window.choose=(name,shape,more={})=>{
+            const d=mock.pages.find(d=>d.hostId==='win'&&d.app?.ref===name&&d.shape===shape);
+            if(!d)throw Error(name+' '+shape);
+            s.deck={...d,cause:'followed',revision:s.deck.revision+1,app:{...d.app,ref:'windows:'+name}};
+            patch({deck:s.deck,jobs:[],prefs:{...s.prefs,motion:'reduced',...more}});
+          };
+          window.countRows=()=>{
+            const rows=new Map();
+            for(const k of qa('.keys .cap'))if(k.offsetWidth){
+              const b=k.getBoundingClientRect();
+              if(Math.min(b.width,b.height)<48||!k.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)))return [-1];
+              rows.set(b.top,1+(rows.get(b.top)||0));
+            }
+            return [...rows.values()];
+          }
+        }""")
+        for ref, shape, rows in [('chrome','navigation',[3,5,4]),('zoom','focus',[2,3,3]),('teams','focus',[2,5,5]),
+                                 ('vscode','list',[2]*6),('obs','scenes',[3,3,6]),('resolve','timeline',[4,4,4]),
+                                 ('spotify','player',[6,6])]:
+            await p.evaluate("([n,k])=>choose(n,k)",[ref,shape])
+            await p.wait_for_timeout(360)
+            actual = await p.evaluate('countRows()')
+            assert actual == rows,(ref,shape,rows,actual)
+            # 1~12번 칸의 손가락 좌표, 이름표와 토큰은 모양이 달라져도 같은 동작이다.
+            idx = await p.evaluate("""()=>s.deck.slots.findLastIndex(k=>k.state==='ready'&&k.gesture==='tap'&&!k.double)""")
+            assert idx>=0,ref
+            before = await p.evaluate("sent('press').length")
+            await p.locator(f'.keys .cap[data-cell="{idx+1}"][data-phase=ready]').tap()
+            await soon(p, f"sent('press').length==={before+1}", ref)
+            assert await p.evaluate("i=>sent('press').at(-1).cell===i+1&&sent('press').at(-1).token===s.deck.slots[i].token",idx),ref
+        # 같은 보조 동작을 다른 손짓에 할당해도 이전에 저장된 표시와 뒤섞이지 않는다.
+        await p.evaluate("choose('vscode','list')")
+        for gesture, expected in [('hold', '길게'), ('double', '두 번'), ('hold', '길게')]:
+            prefix = await p.evaluate("""kind=>{
+              const slots=s.deck.slots.slice(), extra={label:{ko:'찾기',en:'Find'},action:slots[1].actionId};
+              slots[0]={...slots[0],gesture:'tap',hold:kind==='hold'?{...extra,kind:'secondary'}:null,
+                  double:kind==='double'?extra:null,token:kind};
+              patch({deck:s.deck={...s.deck,revision:s.deck.revision+1,slots}});
+              const face=qa('.keys [data-cell="1"] .key-face').find(el=>el.style.opacity!=='0');
+              return getComputedStyle(face.querySelector('.detail'),'::before').content;
+            }""", gesture)
+            assert expected in prefix, (gesture, prefix)
+        await p.evaluate("choose('zoom','focus')")
+        await p.wait_for_timeout(350)
+        await p.evaluate("""()=>{
+          const slots=s.deck.slots.slice();slots[11]={...slots[2],cell:12,token:'custom12'};
+          patch({deck:s.deck={...s.deck,revision:s.deck.revision+1,slots}});
+        }""")
+        await p.wait_for_timeout(350)
+        assert await p.evaluate("countRows()") == [2,5,5]
+        await p.locator('.keys .cap[data-cell="12"][data-phase=ready]').tap()
+        assert await p.evaluate("sent('press').at(-1).token==='custom12'")
+        await p.evaluate("choose('chrome','navigation',{keyLayout:'grid'})")
+        assert await p.evaluate("!q('.key-area').dataset.shape")
+        for scale in (1.3,1.5):
+            for ref,shape,rows in [('spotify','player',[6,6]),('zoom','focus',[2,3,3]),('chrome','navigation',[3,5,4])]:
+                await p.evaluate("([r,s,t])=>choose(r,s,{textScale:t})",[ref,shape,scale])
+                await p.wait_for_function("s=>q('.key-area').dataset.shape===s",arg=shape)
+                assert await p.evaluate("countRows()") == rows,(ref,scale)
+        await p.set_viewport_size(dict(width=880,height=640))
+        await p.wait_for_function("!q('.key-area').dataset.shape")
+        await p.set_viewport_size(dict(width=1280,height=800))
+        await p.wait_for_function("q('.key-area').dataset.shape==='navigation'")
+        await p.close()
+        print('앱별 배열 회귀 · 행별 밀도, 터치와 토큰, 빈칸 편집, 격자·큰 글씨·작은 창 전환 통과')
+
+    async def lock_dashboard():
+        p = await fresh()
+        await p.locator('[data-opens=history]').tap()
+        await p.locator('.sheet[data-page=history]').wait_for()
+        await p.evaluate("""()=>{
+          window.locked={...s.route,target:null,phase:'waiting',reason:{code:'host_locked'},expected:'win'};
+          window.sample=structuredClone(s.monitor);
+          Object.assign(sample.hosts.win,{cpu:0,gpu:95,temp:59,ramUsed:0,ramTotal:64,vramUsed:4,vramTotal:8,diskUsed:0,
+            history:{cpu:[20,30,null,90,0],gpu:[95,95,95,95,95]}});
+          patch({route:locked,monitor:sample});
+        }""")
+        assert await p.evaluate("""()=>{
+          const text=q('.dashboard').innerText;
+          return q('.keys').inert && q('.app-header').inert && !q('.gate').getClientRects().length &&
+            !q('.rail').getClientRects().length && !q('.dashboard button') && !q('.app-header').getClientRects().length &&
+            q('.dashboard .cpu .reading').textContent==='0%' && q('.gpu .reading').textContent==='95%' &&
+            q('.gpu .heat').textContent.includes('59') && q('.ram .dial').textContent==='0%' &&
+            q('.vram .dial').textContent==='50%' && q('.disk .dial').textContent==='0%' &&
+            q('.cpu .graph path:last-child').getAttribute('d').split('M').length===3 &&
+            !text.includes('Blender') && q('.lock-status').innerText.includes('잠금');
+        }""")
+        assert await p.evaluate("q('.sheet').hidden && !q('.departure') && !q('[data-opens=history]')")
+        await p.evaluate("patch({route:s.route})")
+        await p.locator('[data-opens=library]').tap()
+        await p.locator('.sheet[data-page=library]').wait_for()
+        await p.evaluate("patch({route:locked})")
+        assert await p.evaluate("q('.sheet').hidden && !q('.departure') && !q('[data-opens=library]')")
+        # 대시보드 수치는 눌러도 입력이 아니다. 신호 지연과 시스템 설정 변경을 따로 확인한다.
+        await p.locator('.cpu .graph').tap()
+        await p.evaluate("sample.hosts.win.ageMs=2950;patch({monitor:sample})")
+        await p.locator('.dashboard.stale').wait_for(timeout=2000)
+        assert await p.evaluate("sent('press').length===0 && sent('capture').length===0 && q('.reading-age').innerText.includes('지연')")
+        await p.evaluate("patch({monitor:{hosts:{},nodes:[]}})")
+        assert await p.locator('.no-readings').is_visible() and not await p.locator('.trends').is_visible()
+        await p.evaluate("patch({prefs:{...s.prefs,lang:'en'},route:{...locked,expected:'mac'},monitor:s.monitor})")
+        assert await p.locator('.cpu').is_visible() and not await p.locator('.gpu').is_visible()
+        assert await p.locator('.lock-status').inner_text() == 'Screen locked'
+        await p.evaluate("patch({route:{...locked,reason:{code:'host_paused'}}})")
+        assert await p.locator('.gate h2').is_visible() and not await p.locator('.dashboard').is_visible()
+        await p.evaluate("patch({route:s.route})")
+        assert await p.locator('.rail').is_visible() and await p.locator('.app-header').is_visible()
+        await p.wait_for_timeout(300)
+        await p.locator('.keys .cap[data-state=ready]').first.tap()
+        assert await p.evaluate("sent('press').length===1")
+        await p.close()
+        print('잠금 회귀 · 두 부하의 분리, 0과 미지원·지연·중단, 기기 선택, 잠금 해제 후 키 복귀 통과')
+
     async def app_audio():
         p = await fresh()
         await p.evaluate("""() => {
@@ -3128,6 +3294,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.wait_for_timeout(350)
         play = p.locator('.transport button').nth(1)
         assert await play.is_visible() and 'Example' in await p.locator('.now-playing').inner_text()
+        assert not await p.locator('.cover.timed').count()
+        await p.evaluate("patch({audio:{...s.audio,spotify:{...s.audio.spotify,elapsedSec:72,durationSec:288}}})")
+        assert '01:12 / 04:48' in await p.locator('.now-playing .service').inner_text()
+        assert await p.locator('.cover.timed').evaluate("e=>e.style.getPropertyValue('--played')==='0.25turn'")
+        assert await p.locator('.record').evaluate("e=>getComputedStyle(e).animationPlayState==='running'")
+        await p.emulate_media(reduced_motion="reduce")
+        assert await p.locator('.record').evaluate("e=>getComputedStyle(e).animationName==='none'")
+        await p.emulate_media(reduced_motion="no-preference")
         await play.tap()
         assert await p.evaluate("sent('spotify').length===1 && sent('spotify').every(e=>e.gen===7 && e.token===s.audio.token && e.command==='play' && e.on===false)")
         # 재생 세션이 바뀌는 동안 누른 키를 새 플레이어에 보내지 않는다.
@@ -3135,9 +3309,16 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({audio:{...s.audio,spotify:{...s.audio.spotify,gen:8}}})")
         await p.mouse.up()
         assert await p.evaluate("sent('spotify').length===1")
+        await p.evaluate("patch({audio:{...s.audio,spotify:{...s.audio.spotify,playing:false,elapsedSec:30,durationSec:2}}})")
+        assert not await p.locator('.cover.timed').count()
+        assert await p.locator('.record').evaluate("e=>getComputedStyle(e).animationPlayState==='paused'")
         await p.evaluate("focusApp('spotify',null)")
         assert await play.is_disabled() and 'Example' not in await p.locator('.now-playing').inner_text()
         await p.evaluate("focusApp('spotify',undefined,'performance')")
+        # 오른쪽을 성능 화면으로 지정해도 음악 전용 배치의 본문에는 재생기가 남는다.
+        assert await p.locator('.key-area .transport').is_visible() and await p.locator('.metrics').is_visible()
+        assert await p.locator('.transport').count() == 1
+        await p.evaluate("patch({prefs:{...s.prefs,railView:'performance',keyLayout:'grid'}})")
         assert not await play.is_visible() and await p.locator('.metrics').is_visible()
         await p.evaluate("focusApp('chrome',null)")
         await p.wait_for_timeout(350)
@@ -4799,7 +4980,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
     async def contract():
         await contract_updates(fresh, audit, proofs)
 
-    await run(results, edit, input_focus, rail, app_audio, desktop, home_deck, agent_limits)
+    await run(results, edit, input_focus, rail, try_layouts, deck_shapes, lock_dashboard, app_audio, desktop, home_deck, agent_limits)
     await run(host_actions, first_pairing, web_form, export_preview, app_search, shortcuts, scanning, early_scan, theme_choices)
     await run(enrollment, switches, keyboard_height, explored, long_labels)
     await run(match_feedback, sheet_controls, volume_input, slide_positions, follows, host_follows)

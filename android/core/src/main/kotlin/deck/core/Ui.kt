@@ -30,11 +30,13 @@ import kotlinx.serialization.json.JsonElement
     val dimAfterMin: Int = 0,
     val skin: String = "glass",
     val railView: String = "auto",
+    val keyLayout: String = "auto",
 ) {
     /** 모르는 값은 기본값으로 바꾼다. 다른 판이나 바깥에서 온 설정에 쓴다. */
     fun sane(): Prefs {
         val d = Prefs()
         return copy(
+            keyLayout = keyLayout.takeIf { it in KEY_LAYOUTS } ?: d.keyLayout,
             railView = railView.takeIf { it in RAILS } ?: d.railView,
             skin = skin.takeIf { it in SKINS } ?: d.skin,
             lang = lang.takeIf { it in LANGS } ?: d.lang, theme = theme.takeIf { it in THEMES } ?: d.theme,
@@ -46,7 +48,7 @@ import kotlinx.serialization.json.JsonElement
     /** from에서 to로 바꾼 것을 되돌린다. 그 뒤에 따로 바꾼 값은 그대로 둔다. */
     fun back(from: Prefs, to: Prefs): Prefs {
         fun <T> of(get: (Prefs) -> T) = get(if (get(this) == get(to)) from else this)
-        return Prefs(lang, of { it.theme }, of { it.legends }, of { it.textScale }, of { it.motion }, of { it.haptics }, of { it.clickSound }, of { it.dimAfterMin }, of { it.skin }, of { it.railView })
+        return Prefs(lang, of { it.theme }, of { it.legends }, of { it.textScale }, of { it.motion }, of { it.haptics }, of { it.clickSound }, of { it.dimAfterMin }, of { it.skin }, of { it.railView }, of { it.keyLayout })
     }
     companion object {
         val LANGS = setOf("ko", "en")
@@ -54,6 +56,7 @@ import kotlinx.serialization.json.JsonElement
         val THEMES = setOf("auto", "light", "dark")
         val SCALES = setOf(1.0, 1.15, 1.3, 1.5)
         val MOTIONS = setOf("system", "reduced")
+        val KEY_LAYOUTS = setOf("auto", "grid")
         val RAILS = setOf("auto", "performance", "tools")
         val DIMS = setOf(0, 5, 15, 30)
     }
@@ -76,6 +79,7 @@ import kotlinx.serialization.json.JsonElement
     val revision: Int, val cause: String, val hostId: String?, val app: DeckApp?, val pending: Boolean, val pinned: Boolean,
     val away: Away?, val home: Home?, val unregistered: Unregistered?, val blocked: Boolean, val modes: List<ModeTab>, val modeId: String?,
     val page: Int, val pages: Int, val slots: List<Slot>,
+    @EncodeDefault(NEVER) val shape: String? = null,
 )
 @Serializable data class DeckApp(val ref: String, val name: Text, val link: String, val icon: String?, val palette: String?)
 @Serializable data class Away(val name: String, val canReturn: Boolean)
@@ -114,9 +118,10 @@ import kotlinx.serialization.json.JsonElement
 }
 
 @Serializable data class Monitor(val hosts: Map<String, HostMetrics>, val nodes: List<RemoteNode>)
+@Serializable data class LoadHistory(val cpu: List<Int?>, val gpu: List<Int?>)
 @Serializable data class HostMetrics(
     val ageMs: Long?, val lead: String, val cpu: Int?, val gpu: Int?, val ramUsed: Double?, val ramTotal: Double?, val vramUsed: Double?, val vramTotal: Double?,
-    val temp: Int?, val diskUsed: Int?, val history: List<Int?>,
+    val temp: Int?, val diskUsed: Int?, val history: LoadHistory,
 )
 @Serializable data class RemoteNode(val id: String, val name: String, val state: String, val storageUsed: Int?, val detail: Text?, val ageMs: Long?)
 @Serializable data class AgentUsage(val id: String, val name: String, val ageMs: Long?, val limits: List<Agent.Limit>)
@@ -156,11 +161,12 @@ import kotlinx.serialization.json.JsonElement
         @EncodeDefault(NEVER) val theme: String? = null, @EncodeDefault(NEVER) val legends: Boolean? = null, @EncodeDefault(NEVER) val textScale: Double? = null, @EncodeDefault(NEVER) val motion: String? = null,
         @EncodeDefault(NEVER) val haptics: Boolean? = null, @EncodeDefault(NEVER) val clickSound: Boolean? = null, @EncodeDefault(NEVER) val dimAfterMin: Int? = null,
         @EncodeDefault(NEVER) val skin: String? = null, @EncodeDefault(NEVER) val railView: String? = null,
+        @EncodeDefault(NEVER) val keyLayout: String? = null,
     ) {
         companion object {
             fun of(now: Prefs, next: Prefs): Look {
                 fun <T> new(get: (Prefs) -> T) = get(next).takeIf { it != get(now) }
-                return Look(new { it.theme }, new { it.legends }, new { it.textScale }, new { it.motion }, new { it.haptics }, new { it.clickSound }, new { it.dimAfterMin }, new { it.skin }, new { it.railView })
+                return Look(new { it.theme }, new { it.legends }, new { it.textScale }, new { it.motion }, new { it.haptics }, new { it.clickSound }, new { it.dimAfterMin }, new { it.skin }, new { it.railView }, new { it.keyLayout })
             }
         }
     }

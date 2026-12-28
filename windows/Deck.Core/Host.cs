@@ -560,7 +560,7 @@ public sealed class Host
         var name = current?.Name ?? Saved.Names.GetValueOrDefault(app);
         // 지운 전용 앱을 다음 검색이나 재설치 때 되살리지 않는다. 이름과 단축키는 남기지 않는다.
         var rememberChoice = !LegacyDevices && (current is not null || Saved.Apps.ContainsKey(app)) &&
-            (KnownProgram(app) is not null || Packs.Of(current?.Pack)?.Always == true);
+            (KnownProgram(app) is not null || Packs.Of(current?.Pack) is { Always: true } or { Match.Windows.Length: > 0 });
         // 지우기로 한 앱은 기록한 단축키까지 지운다.
         Store(state == "available"
             ? Saved with { Apps = rememberChoice ? Saved.Apps.With(app, "available") : Saved.Apps.Without(app), Names = Saved.Names.Without(app), User = Saved.User.Filter(k => k.Value.Ref != app), Proposals = Saved.Proposals.Filter(k => k.Value.Ref != app) }

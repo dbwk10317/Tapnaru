@@ -142,7 +142,9 @@ class MessagesTest {
                     ?: must(none(o["volume"]) || o.num("volume") in 0..100) { "음량 $o" }
                     ?: must(a.list("mics").all { m -> m.text("controllable") != "true" || m.text("hostId") == a.text("hostId") }) { "다른 컴퓨터의 마이크" }
             }
-            "monitor" -> v.jsonObject.let { m -> must(m.obj("hosts")!!.values.all { it.jsonObject.getValue("history").jsonArray.size <= 60 }) { "지난 값이 너무 많다" } }
+            "monitor" -> v.jsonObject.let { m -> must(m.obj("hosts")!!.values.all { it.jsonObject.getValue("history").jsonObject.let { h ->
+                h.keys == setOf("cpu", "gpu") && h.values.all { samples -> samples.jsonArray.size == 60 }
+            } }) { "지난 값이 너무 많다" } }
             "log" -> must(v.jsonArray.size <= 50 && v.jsonArray.map { it.jsonObject.text("id") }.toSet().size == v.jsonArray.size) { "기록 ${v.jsonArray.size}" }
             "edit" -> v.jsonObject.let { e ->
                 must(e.list("versions").size <= 10 && e.list("versions").count { it.text("current") == "true" } <= 1) { "지난 배열 ${e["versions"]}" }

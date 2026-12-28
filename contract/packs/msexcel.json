@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "msexcel",
+  "version": "1.0.0",
+  "name": {"ko": "Excel", "en": "Excel"},
+  "match": {"windows": ["excel.exe"], "macos": []},
+  "support": "keys",
+  "palette": "green",
+  "checked": {"windows": "Microsoft Excel · Windows", "macos": null},
+  "groups": {
+    "sheet": {"ko": "시트", "en": "Sheet", "tone": 1},
+    "data": {"ko": "데이터", "en": "Data", "tone": 2},
+    "style": {"ko": "서식", "en": "Format", "tone": 3}
+  },
+  "actions": {
+    "prevSheet": {"label": {"ko": "이전 시트", "en": "Previous sheet"}, "icon": "prev-tab", "group": "sheet", "win": "Ctrl+PageUp"},
+    "nextSheet": {"label": {"ko": "다음 시트", "en": "Next sheet"}, "icon": "next-tab", "group": "sheet", "win": "Ctrl+PageDown"},
+    "filter": {"label": {"ko": "필터 전환", "en": "Toggle filter"}, "icon": "list", "group": "data", "win": "Ctrl+Shift+L"},
+    "table": {"label": {"ko": "표 만들기", "en": "Create table"}, "icon": "grid", "group": "data", "win": "Ctrl+T"},
+    "chart": {"label": {"ko": "차트 삽입", "en": "Insert chart"}, "icon": "scopes", "group": "data", "win": "Alt+F1"},
+    "sum": {"label": {"ko": "자동 합계", "en": "AutoSum"}, "icon": "bolt", "group": "data", "win": "Alt+Equal"},
+    "format": {"label": {"ko": "셀 서식", "en": "Format cells"}, "icon": "format", "group": "style", "win": "Ctrl+1"},
+    "date": {"label": {"ko": "오늘 날짜", "en": "Insert date"}, "icon": "clock", "group": "data", "win": "Ctrl+Semicolon"},
+    "formulaBar": {"label": {"ko": "수식 입력줄 확대", "en": "Formula bar"}, "icon": "inspector", "group": "sheet", "win": "Ctrl+Shift+U"}
+  },
+  "common": {"pastePlain": null},
+  "modes": [
+    { "id": "data", "label": {"ko": "데이터", "en": "Data"}, "pages": [
+      {"shape": "navigation", "lead": 6, "cells": ["prevSheet", "nextSheet", "filter", "table", "chart", "sum", "format", "date", "common.undo", "common.redo", "formulaBar", "common.save"]}
+    ] }
+  ]
+}

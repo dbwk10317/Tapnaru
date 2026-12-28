@@ -156,7 +156,7 @@
 .summary>div{min-width:0;display:grid;gap:5px}
 .summary span{white-space:nowrap;font-size:min(var(--sub),7.45cqi);font-variant-numeric:tabular-nums}
 .rail .summary .icon,.mix-card .icon{width:18px;height:18px;color:var(--ink-2)}
-.rail .mix-item .row{justify-content:space-between;flex-wrap:nowrap}
+.rail .mix-item .row{justify-content:space-between;flex-wrap:nowrap;gap:8px;font-size:clamp(15px,9cqi,var(--sub))}
 .mix-item .row>span:last-child{flex:none;font-variant-numeric:tabular-nums}
 .mix-line{margin-top:6px;height:6px;background:var(--fill);border-radius:6px;overflow:hidden}
 .mix-line span{display:block;width:var(--level);height:100%;border-radius:inherit;background:var(--hue-ink)}

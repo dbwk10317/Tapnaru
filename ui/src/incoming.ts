@@ -5,10 +5,11 @@ import { draw, icon, symbol } from './icons.ts';
 import type { Session } from './session.ts';
 import { tr, tx, why } from './strings.ts';
 
-const preferenceKeys = ['theme', 'skin', 'textScale', 'legends', 'motion', 'haptics', 'clickSound', 'dimAfterMin', 'railView'] as const;
+const preferenceKeys = ['theme', 'skin', 'textScale', 'legends', 'motion', 'haptics', 'clickSound', 'dimAfterMin', 'railView', 'keyLayout'] as const;
 type Setting = typeof preferenceKeys[number];
 
 function value(key: Setting, raw: Prefs[Setting]) {
+  if (key === 'keyLayout') return tr(raw === 'grid' ? 'grid' : 'byApp');
   if (key === 'railView' && raw === 'tools') return tr('mixerPanel');
   if (key === 'theme' || key === 'skin' || key === 'railView') return tr(String(raw));
   if (key === 'textScale') return Math.round(Number(raw) * 100) + '%';

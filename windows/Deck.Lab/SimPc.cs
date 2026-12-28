@@ -67,7 +67,7 @@ internal sealed class SimPc(string id, string os, string name) : Pc.IDesk
     public void Shot(string pack, string item, Action<string?> done) { if (Obs is null) done(null); else Obs.Shoot(item, jpg => runner.OnThread(() => done(jpg))); }
     public void Ask(Ask? what) { }
 
-    public void Begin(Pc.Runner to)
+    public void Begin(Pc.Runner to, IEnumerable<string> savedRefs)
     {
         runner = to;
         Obs?.Begin(new Pc.Ears(runner.OnThread, runner.Changed, () => runner.Post(h => h.Observed([.. Obs.Jobs], [])), () => { }, () => { }, Teach)); Obs?.Watch(true, null);

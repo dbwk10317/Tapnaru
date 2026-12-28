@@ -32,7 +32,7 @@
   },
   "modes": [
     { "id": "music", "label": { "ko": "음악", "en": "Music" }, "pages": [
-      { "lead": 12, "cells": ["home", "search", "library", "liked", "playlists", "albums", "artists", "podcasts", "back", "forward", "playing", "queue"] }
+      { "shape": "player", "lead": 12, "cells": ["home", "search", "library", "liked", "playlists", "albums", "artists", "podcasts", "back", "forward", "playing", "queue"] }
     ] }
   ]
 }

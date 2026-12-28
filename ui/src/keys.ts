@@ -22,7 +22,7 @@ function signal() {
   return { frame, text };
 }
 
-// 열두 개의 접촉 영역은 고정한다. 누름과 쪽 넘김도 안쪽 내용만 움직인다.
+// 열두 칸의 순서는 고정한다. 쪽별로 칸 크기가 달라도 누를 때는 내용만 움직인다.
 function keycap(cell: number) {
   const result = span('key-result'), light = signal();
   const cap = glass(el('button', 'cap', result, light.frame, span('key-lock', icon('lock'))), 'key');
@@ -79,12 +79,12 @@ function wide(text: string) {
   return text.length > 20 || text.length + text.replace(/[\x00-\x7f]/g, '').length > 24;
 }
 
-function content(k: ReturnType<typeof keycap>, slot: Slot, label: string, detail: string, chord: string, compact: boolean, scene: boolean, owner: string) {
+function content(k: ReturnType<typeof keycap>, slot: Slot, label: string, detail: string, alternate: string, chord: string, compact: boolean, scene: boolean, owner: string) {
   const id = slot.state === 'empty' ? 'plus' : slot.icon;
   const picture = id !== 'plus' && validIcon(slot.picture) ? slot.picture : '';
   const program = id === 'app' && !!slot.actionId?.startsWith('open:');
   k.extended = wide(label) || chord.length > 14;
-  const hash = JSON.stringify([id, label, detail, chord, picture, program, compact, scene, owner]);
+  const hash = JSON.stringify([id, label, detail, alternate, chord, picture, program, compact, scene, owner]);
   let face = k.faces.get(hash);
   if (face && face === k.face) return;
   if (k.face) k.face.style.opacity = '0';
@@ -95,7 +95,10 @@ function content(k: ReturnType<typeof keycap>, slot: Slot, label: string, detail
     const fallback = () => art.replaceChildren(program ? badge(label, null) : glyph.node);
     if (picture) art.replaceChildren(appPicture('picture', picture, fallback));
     else if (program) fallback();
-    const words = [span('label', label), span('detail', detail)];
+    // 길게·두 번 표시는 이름과 함께 저장한다. 키 전체의 상속 스타일을 바꾸면 숨겨 둔 아이콘도 다시 계산된다.
+    const hint = span('detail', detail);
+    if (alternate) hint.dataset.alternate = alternate;
+    const words = [span('label', label), hint];
     face = span('key-face' + (compact ? ' long-reason' : ''), art,
       ...(scene ? [span('caption', ...words)] : words), span('chord', chord));
     if (k.extended) face.classList.add('extended');
@@ -164,6 +167,8 @@ function paintKey(ctx: Session, k: ReturnType<typeof keycap>, slot: Slot, host: 
   const problem = slot.steps?.findIndex(a => a.reason) ?? -1;
   const reason = locked && !edit ? problem >= 0 ? stepName(problem) + ' · ' + why(slot.reason) : why(slot.reason) : '';
   const detail = empty || shared ? '' : locked && !edit ? reason || tr(slot.state) : hint;
+  const extra = !locked && !edit && slot.gesture !== 'hold' && (secondary || slot.double);
+  const alternate = extra ? tr(secondary ? 'hold' : 'double') : '';
   const compact = reason.length > 24 && /[a-z]/i.test(reason) || reason.length > 14 && /[가-힣]/.test(reason);
   const chord = empty ? '' : slot.steps ? countSteps(slot.steps.length) : legend(slot.legend);
   const scene = slot.icon === 'scene' || !!slot.view;
@@ -185,7 +190,7 @@ function paintKey(ctx: Session, k: ReturnType<typeof keycap>, slot: Slot, host: 
   const printed = (slot.legend.kind === 'keys' || slot.legend.kind === 'linked') && chord.includes('+') ?
     slot.legend.keys?.join(' ') ?? '' : chord;
   // meaning은 같은 장면에서도 켜짐에 따라 달라질 수 있다. 사진과 이름을 한 번에 넘긴다.
-  content(k, slot, label, detail, printed, compact, scene, scene ? ctx.state.deck.hostId + '\0' + slot.actionId : '');
+  content(k, slot, label, detail, alternate, printed, compact, scene, scene ? ctx.state.deck.hostId + '\0' + slot.actionId : '');
   if (view) {
     k.hasPhotos = true;
     snapshot(k.face!, view);

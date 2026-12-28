@@ -5,27 +5,34 @@ import kotlin.math.roundToLong
 
 /** 컴퓨터 한 대의 부하 기록. 끊긴 동안은 빈 값으로 남겨 선을 잇지 않는다. */
 class Load {
+    private data class Sample(val at: Long, val cpu: Int?, val gpu: Int?)
+    private val history = ArrayDeque<Sample>()
     private var last: Metrics? = null
-    private var at: Long? = null
-    private val history = ArrayDeque<Pair<Long, Int?>>()
 
     fun put(m: Metrics?, now: Long) {
-        last = m; at = if (m == null) null else now
-        if (m != null) { history.addLast(now to lead(m)); while (history.size > 90) history.removeFirst() }
+        last = m
+        if (m == null) { history.clear(); return }
+        history.addLast(Sample(now, m.cpu, m.gpu))
+        while (history.size > 90) history.removeFirst()
     }
-
-    private fun lead(m: Metrics) = m.gpu ?: m.cpu
 
     fun view(now: Long): HostMetrics? {
         val m = last ?: return null
-        val seconds = arrayOfNulls<Int>(SPAN)
-        for ((t, v) in history) { val i = SPAN - 1 - ((now - t) / 1000).toInt(); if (i in 0 until SPAN) seconds[i] = v }
-        // 보고 간격이 1초에서 조금 어긋나 생긴 한 칸짜리 구멍은 앞의 값으로 메운다. 두 칸부터는 끊긴 것이다.
-        for (i in 1 until SPAN - 1) if (seconds[i] == null && seconds[i - 1] != null && seconds[i + 1] != null) seconds[i] = seconds[i - 1]
+        val at = history.last().at
+        val age = (now - at).coerceAtLeast(0)
+        val cpu = arrayOfNulls<Int>(SPAN)
+        val gpu = arrayOfNulls<Int>(SPAN)
+        // 마지막 수신에 맞춰 초를 반올림한다. 1초 근처의 시차는 흡수하고 누락·미지원은 메우지 않는다.
+        for (s in history) {
+            val ago = (at - s.at + 500) / 1000 + age / 1000
+            if (ago !in 0L until SPAN.toLong()) continue
+            val i = SPAN - 1 - ago.toInt()
+            cpu[i] = s.cpu; gpu[i] = s.gpu
+        }
         return HostMetrics(
-            ageMs = now - at!!, lead = if (m.gpu != null) "gpu" else "cpu", cpu = m.cpu, gpu = m.gpu,
+            ageMs = age, lead = if (m.gpu != null) "gpu" else "cpu", cpu = m.cpu, gpu = m.gpu,
             ramUsed = m.ram?.getOrNull(0), ramTotal = m.ram?.getOrNull(1), vramUsed = m.vram?.getOrNull(0), vramTotal = m.vram?.getOrNull(1),
-            temp = m.temp, diskUsed = m.disk, history = seconds.toList(),
+            temp = m.temp, diskUsed = m.disk, history = LoadHistory(cpu.toList(), gpu.toList()),
         )
     }
     private companion object { const val SPAN = 60 }

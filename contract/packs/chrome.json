@@ -41,8 +41,8 @@
       "id": "browse",
       "label": { "ko": "탐색", "en": "Browse" },
       "pages": [
-        { "lead": 8, "cells": ["back", "forward", "find", "newTab", "closeTab", "reload", "prevTab", "nextTab", "common.undo", "reopenTab", "tabSearch", "address"] },
-        { "lead": 2, "cells": ["downloads", "bar", "bookmark", "private", "history", "full", "prevTab", "nextTab", "common.undo", "zoomOut", "zoomIn", "zoomReset"] }
+        { "shape": "navigation", "lead": 8, "cells": ["back", "forward", "find", "newTab", "closeTab", "reload", "prevTab", "nextTab", "common.undo", "reopenTab", "tabSearch", "address"] },
+        { "shape": "list", "lead": 2, "cells": ["downloads", "bar", "bookmark", "private", "history", "full", "prevTab", "nextTab", "common.undo", "zoomOut", "zoomIn", "zoomReset"] }
       ]
     }
   ]

@@ -40,4 +40,8 @@ try { node --test tests/decks.test.ts } finally { Remove-Item Env:DECKS }
 
 [기본 색과 크기](../ui/src/tokens.css), [버튼과 패널의 표면](../ui/src/surface.css), [화면 폭별 배치](../ui/src/fit.css)를 분리한다. 화면 모드는 시스템·밝게·어둡게, 재질은 유리·실버·단색을 제공한다. [기호](../ui/design/SYMBOLS.md)와 [유리 효과](../ui/design/GLASS.md)는 공통으로 사용한다. 새 테마는 기존의 한글·영문 레이아웃, 확대 글자와 유리 효과를 쓸 수 없는 경우까지 확인한다.
 
+페이지의 선택 필드 `shape`에 [배치](../ui/src/shapes.css)를 지정한다. `navigation`은 3·5·4칸, `list`는 두 열, `focus`는 큰 두 키와 세부 키, `timeline`은 넓은 마지막 키, `scenes`는 위쪽 여섯 장면, `player`는 재생 패널과 두 줄의 키다. 비우면 고정 격자를 쓴다. 작은 창·큰 글씨·편집 모드에서도 키 번호와 동작은 같다. 전용 팩 추가 시 예전 이름표와 차단 기록을 유지하고, 이미 고친 공통 배열은 보존한다.
+
+[잠금 화면](../ui/src/dashboard.ts)은 PC가 보낸 값과 [최근 부하](../android/core/src/main/kotlin/deck/core/Watch.kt)만 그린다. 빈 `info` 메시지는 공유 중단을 뜻한다. 작업이나 에이전트만 달라진 알림은 부하 이력을 건드리지 않는다.
+
 [오른쪽 패널](../ui/src/rail.ts)은 같은 영역에서 기능을 바꾼다. 공통 조작을 새 앱 팩마다 복제하지 않는다. 화면의 동작은 [모의 PC](../android/host)와 실제 Windows 양쪽에서 확인한다. 모의 PC와 과거 플랫폼 코드는 현재 Windows 기능을 보증하지 않는다.

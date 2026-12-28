@@ -90,7 +90,7 @@ public sealed record AudioReport(AudioReport.Endpoint? Output, string Speaker, I
     IReadOnlyList<AudioReport.Channel>? Mixer = null, AudioReport.Player? Spotify = null)
 {
     public sealed record Channel(string Ref, string Name, int Volume, bool Muted);
-    public sealed record Player(long Gen, string Title, string Artist, bool Playing, bool Previous, bool Toggle, bool Next);
+    public sealed record Player(long Gen, string Title, string Artist, bool Playing, bool Previous, bool Toggle, bool Next, int? ElapsedSec = null, int? DurationSec = null);
     public sealed record Endpoint(string Ref, long Gen, string Name, string Kind, bool Shared, int? Volume, bool? Muted, bool CanVolume, bool CanMute);
     public sealed record Choice(string Ref, string Name, string Kind);
     public sealed record Microphone(string Ref, long Gen, string Name, bool? Live, bool CanMute);

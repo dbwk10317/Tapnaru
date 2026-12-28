@@ -64,22 +64,22 @@
       "id": "code",
       "label": { "ko": "코드", "en": "Code" },
       "pages": [
-        { "lead": 1, "cells": ["palette", "quickOpen", "find", "findAll", "terminal", "quickFix", "comment", "format", "undo", "back", "definition", "save"] },
-        { "lead": 3, "cells": ["references", "rename", "nextMatch", "sidebar", "closeEditor", "nextProblem", "prevEditor", "nextEditor", "undo", "redo", "reopenTab", "save"] }
+        { "shape": "list", "lead": 1, "cells": ["palette", "quickOpen", "find", "findAll", "terminal", "quickFix", "comment", "format", "undo", "back", "definition", "save"] },
+        { "shape": "list", "lead": 3, "cells": ["references", "rename", "nextMatch", "sidebar", "closeEditor", "nextProblem", "prevEditor", "nextEditor", "undo", "redo", "reopenTab", "save"] }
       ]
     },
     {
       "id": "debug",
       "label": { "ko": "디버그", "en": "Debug" },
       "pages": [
-        { "lead": 2, "cells": ["debug", "stepOver", "stepInto", "stepOut", "terminal", "breakpoint", "restart", "stop", "undo", "back", "definition", "save"] }
+        { "shape": "list", "lead": 2, "cells": ["debug", "stepOver", "stepInto", "stepOut", "terminal", "breakpoint", "restart", "stop", "undo", "back", "definition", "save"] }
       ]
     },
     {
       "id": "review",
       "label": { "ko": "검토", "en": "Review" },
       "pages": [
-        { "lead": 3, "cells": ["scm", "prevChange", "nextChange", "chat", "terminal", "inlineChat", "prevEditor", "nextEditor", "undo", "back", "definition", "save"] }
+        { "shape": "list", "lead": 3, "cells": ["scm", "prevChange", "nextChange", "chat", "terminal", "inlineChat", "prevEditor", "nextEditor", "undo", "back", "definition", "save"] }
       ]
     }
   ]

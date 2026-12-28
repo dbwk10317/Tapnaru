@@ -76,6 +76,7 @@ export interface Meta {
 export interface Prefs {
   lang: Lang;
   theme: ThemeId;
+  keyLayout: 'auto' | 'grid'; // 팩의 쪽별 배치 또는 고정 격자
   railView?: 'auto' | 'performance' | 'tools';
   skin: 'glass' | 'frost' | 'solid';
   legends: boolean;           // 키에 단축키를 함께 적는다. 꺼도 키 편집과 화면 읽기에서는 알 수 있다.
@@ -156,8 +157,11 @@ export interface Deck {
   modeId: string | null;
   page: number;               // 0부터
   pages: number;              // 1~3
+  shape?: KeyShape;           // 팩에 정의한 쪽 배치. 키 번호와 편집·저장 순서는 같다.
   slots: Slot[];              // 항상 12개. cell 1~12 순서
 }
+
+export type KeyShape = 'player' | 'scenes' | 'navigation' | 'list' | 'timeline' | 'focus';
 
 export interface DeckApp {
   ref: AppRef;
@@ -294,7 +298,7 @@ export interface Audio {
     reason: Reason | null;
     name: string | null;
     kind: 'speaker' | 'headphones' | 'display' | 'other';
-    shared: boolean;                  // KVM을 따라 옮겨 다니는 공유 스피커
+    shared: boolean;                  // 이전 버전의 공유 스피커 표시
     volume: number | null;            // 0~100. 읽기 전에는 null. null이면 이전 숫자를 남기지 않는다.
     muted: boolean | null;
     canVolume: boolean;
@@ -335,7 +339,7 @@ export interface HostMetrics {
   vramTotal: number | null;
   temp: number | null;                // °C
   diskUsed: number | null;            // 0~100
-  history: (number | null)[];         // lead의 최근 60초, 초당 1개. null 구간은 선을 잇지 않는다.
+  history: Record<'cpu' | 'gpu', (number | null)[]>; // 각각 60초. null 구간은 선을 잇지 않는다.
 }
 
 /** 사용자가 등록한 원격 장비(서버, NAS). 읽기 전용이다. */

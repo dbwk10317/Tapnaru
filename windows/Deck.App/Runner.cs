@@ -7,7 +7,7 @@ namespace Deck.Pc;
 internal interface IDesk : IMachine, IDisposable
 {
     /// <summary>한 번 부른다. 이때부터 무엇이든 달라지면 <see cref="Runner.Changed"/>를 부른다.</summary>
-    void Begin(Runner runner);
+    void Begin(Runner runner, IEnumerable<string> savedRefs);
     /// <summary>한 차례의 일이 끝났다. 무엇을 더 살펴야 하는지 host에 묻고 정한다.</summary>
     void Rest(Host host);
     /// <summary>새로 만든 Host는 아무것도 모른다. 달라질 때만 알리던 것(앱의 키 설정, 하고 있는 작업, 지켜보는 장비)을 다시 알린다.</summary>
@@ -54,7 +54,7 @@ internal sealed class Runner : IDisposable
     {
         this.desk = desk; this.spki = spki; this.vault = vault;
         loop = new Loop("판단", ApartmentState.MTA, ThreadPriority.Highest) { Idle = Rest, Failed = Fall };
-        loop.Start(); loop.Post(() => { desk.Begin(this); begun = true; Build(); });
+        loop.Start(); loop.Post(() => { var saved = Load(); desk.Begin(this, saved.Apps.Keys); begun = true; Build(saved); });
     }
     /// <summary>이어진 태블릿에 까닭을 알리고 끝낸다.</summary>
     public void Dispose()
@@ -64,9 +64,10 @@ internal sealed class Runner : IDisposable
         done.Wait(2000); loop.Dispose();
     }
 
-    private void Build()
+    private HostSaved Load() => vault.Load("host", HostSaved.Read) ?? new HostSaved();
+    private void Build(HostSaved saved)
     {
-        host = new Host(desk, spki, vault.Load("host", HostSaved.Read) ?? new HostSaved(), s => vault.Save("host", s.Write()));
+        host = new Host(desk, spki, saved, s => vault.Save("host", s.Write()));
         screen = new HostScreen(host, desk, includeAvailable: true); changed = listed = 1; readAt = shownAt = long.MinValue / 2;
         desk.Teach();
     }
@@ -131,7 +132,7 @@ internal sealed class Runner : IDisposable
         while (falls.Peek() < now - 60_000) falls.Dequeue();
         // 시작하지도 못했으면 알림이 오지 않는 채로 도는 셈이라 다시 켜지 않는다.
         var over = falls.Count > Falls || !begun;
-        try { desk.Ask(null); if (!over) { Build(); Show?.Invoke(screen!.Whole()); } }
+        try { desk.Ask(null); if (!over) { Build(Load()); Show?.Invoke(screen!.Whole()); } }
         catch (Exception again) { host = null; screen = null; e = new AggregateException(e, again); over = true; }
         if (fell is null) unheard = (e, over); else fell(e, over);
     }

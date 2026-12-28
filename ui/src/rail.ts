@@ -4,43 +4,13 @@ import { look } from './palm.ts';
 import { DRIFT, seize, SLOP, stopping, whenPulled } from './flow.ts';
 import { Slide } from './slide.ts';
 import { DragValue } from './drag.ts';
-import { bold, btn, div, el, glass, mark, named, portPrefix, put, row, span, svg } from './dom.ts';
+import { bold, btn, div, el, glass, mark, named, portPrefix, put, row, span } from './dom.ts';
 import { keyed, seen } from './fresh.ts';
 import { draw, icon } from './icons.ts';
 import { ago, duration, tr, why } from './strings.ts';
 import { canOpenOutput, hasControl, type Session } from './session.ts';
 
-export const amount = (n: number | null | undefined, unit = '%') => n == null ? '—' : n + unit;
-export const memory = (used: number | null, total: number | null) => used == null ? '—' : used + (total === null ? '' : ' / ' + total) + ' GB';
-
-export function chart(m?: HostMetrics) {
-  const graph = svg('svg');
-  graph.classList.add('graph'); graph.setAttribute('viewBox', '0 0 260 66'); graph.setAttribute('preserveAspectRatio', 'none');
-  graph.setAttribute('role', 'img'); named(graph, tr('charts'));
-  const path = svg('path'), base = svg('path');
-  graph.append(base, path);
-  if (m) plot(graph, m);
-  return graph;
-}
-function plot(graph: SVGSVGElement, m: HostMetrics) {
-  const path = graph.lastElementChild!, base = graph.firstElementChild!;
-  let d = '', area = '', origin = '', x = 0;
-  for (let i = 0; i <= m.history.length; i++) {
-    const v = m.history[i];
-    if (v == null) {
-      if (origin) area += 'L' + x + ' 66H' + origin + 'Z';
-      origin = ''; continue;
-    }
-    x = +(258 * (i + 60 - m.history.length) / 59 + 1).toFixed(1);
-    const point = (origin ? 'L' : 'M') + x + ' ' + (64 - v * .62).toFixed(1);
-    d += point; area += point;
-    if (!origin) origin = String(x);
-  }
-  if (path.getAttribute('d') !== d) {
-    path.setAttribute('d', d);
-    base.setAttribute('d', area);
-  }
-}
+import { amount, chart, memory, plot } from './metrics.ts';
 
 function identity() {
   const number = mark(), name = bold('');
@@ -305,7 +275,7 @@ function createMetrics(ctx: Session) {
         c.host.update(host);
         put(c.value, reading && reading.ageMs != null ? reading.lead.toUpperCase() + ' ' + amount(reading[reading.lead]) : '—');
         c.graph.toggleAttribute('hidden', reading?.ageMs == null);
-        if (reading) plot(c.graph, reading);
+        if (reading) plot(c.graph, reading.history[reading.lead]);
       });
     }
     tick();
@@ -318,7 +288,7 @@ function createMetrics(ctx: Session) {
     put(other, secondary.toUpperCase() + ' ' + amount(m[secondary]));
     put(memoryText, m.vramUsed === null ? 'RAM ' + memory(m.ramUsed, m.ramTotal) : 'VRAM ' + memory(m.vramUsed, m.vramTotal));
     named(graph, tr('charts'));
-    plot(graph, m);
+    plot(graph, m.history[m.lead]);
   }
   return { button, update, tick };
 }
@@ -331,26 +301,27 @@ function micLine(node: HTMLElement) {
   if (!(node instanceof HTMLButtonElement)) node.setAttribute('role', 'img');
   node.append(symbol, div('mic-name', title, text));
   let previous = '';
-  function update(h: HostView | undefined, m: Mic | undefined, allowed: boolean, hosts: HostView[]) {
+  function update(h: HostView | undefined, m: Mic | undefined, allowed: boolean, hosts: HostView[], separate = false) {
+    const label = tr(separate ? 'systemMic' : 'mic');
     const status = micStatus(m);
     const spoken = h ? portPrefix(h, hosts) + h.name : '';
-    const sig = [hosts.length, h?.mark, spoken, status, allowed, document.documentElement.lang, m?.reason?.code].join('/');
+    const sig = [hosts.length, h?.mark, spoken, status, allowed, label, document.documentElement.lang, m?.reason?.code].join('/');
     if (sig === previous) return;
     previous = sig;
     node.dataset.status = status;
     draw(symbol, status === 'unreadable' ? 'micUnknown' : status === 'live' ? 'railMic' : 'micOff');
     host.update(h);
     title.hidden = hosts.length < 2;
-    text.replaceChildren(span('mic-word', tr('mic') + ' '), tr(status));
+    text.replaceChildren(span('mic-word', label + ' '), tr(status));
     node.title = spoken;
-    named(node, [spoken, tr('mic'), tr(status), why(m?.reason)].filter(Boolean).join(' '));
+    named(node, [spoken, label, tr(status), why(m?.reason)].filter(Boolean).join(' '));
     if (node instanceof HTMLButtonElement) node.disabled = !allowed || status === 'unreadable';
   }
   return { node, update };
 }
 
 // 음악·믹서와 성능 중 위쪽에 보여 줄 것만 바꾼다. 진행 중인 작업과 공통 조작의 위치는 그대로 둔다.
-function contextPanel(ctx: Session) {
+function contextPanel(ctx: Session, area: HTMLElement) {
   const title = bold(''), artist = span('artist'), badge = span('service', 'Spotify');
   function transport(command: 'previous' | 'play' | 'next', glyph: string) {
     return glass(btn('', () => {
@@ -360,7 +331,10 @@ function contextPanel(ctx: Session) {
     }, glyph), 'chip');
   }
   const prev = transport('previous', 'track-prev'), next = transport('next', 'track-next'), play = transport('play', 'media-play');
-  const music = div('now-playing', badge, title, artist, div('transport', prev, play, next));
+  const disc = div('record', span('record-label'));
+  const cover = div('cover', disc);
+  cover.ariaHidden = 'true';
+  const music = div('now-playing', cover, badge, title, artist, div('transport', prev, play, next));
   const mix = glass(btn('', () => ctx.show('output'), '', 'mix-card'), 'key');
   const label = bold(''), rows = [0, 1].map(() => {
     const name = span(), level = span(), bar = div('mix-line', span());
@@ -368,6 +342,17 @@ function contextPanel(ctx: Session) {
   });
   mix.append(row(label, span('spacer'), icon('chevron')), ...rows.map(r => r.node));
   const panel = div('context-panel', music, mix);
+  // 재생 단추를 복제하지 않는다. 위치를 옮겨도 한 세션과 같은 입력 토큰만 쓴다.
+  let main = false;
+  function placePlayer(on: boolean) {
+    if (on === main) return;
+    main = on;
+    for (const b of [prev, play, next]) {
+      if (on) delete b.dataset.glass;
+      else glass(b, 'chip');
+    }
+    (main ? area : panel).prepend(music);
+  }
   const summary = glass(btn('', () => ctx.show('monitor'), '', 'summary'), 'key');
   const head = bold(''), readings = span();
   summary.append(div('', head, readings), icon('chevron'));
@@ -378,23 +363,32 @@ function contextPanel(ctx: Session) {
     const channels = can ? a.mixer ?? [] : [];
     const studio = /^(windows:|macos:)?(blender|resolve|obs64|obs|affinity)$/.test(ref ?? '');
     const focused = ref === 'windows:spotify' || ref === 'spotify';
-    const player = can && (focused || !!p && (view === 'tools' || p.playing && !studio));
+    const player = !main && can && (focused || !!p && (view === 'tools' || p.playing && !studio));
     const show = can && view !== 'performance' && (view === 'tools' || !studio) && (player || channels.length > 0);
     panel.hidden = !show;
     summary.hidden = !show || s.jobs.some(j => ctx.host(j.hostId));
-    music.hidden = !show || !player;
+    music.hidden = !main && (!show || !player);
+    music.classList.toggle('playing', !!p?.playing && !music.hidden);
     mix.hidden = !show || player;
-    put(badge, focused && p ? tr(p.playing ? 'trackPlaying' : 'paused') : 'Spotify');
-    put(title, player && p ? p.title || 'Spotify' : '');
+    badge.hidden = main && !p;
+    const elapsed = p?.elapsedSec, length = p?.durationSec;
+    const timed = main && elapsed != null && length != null && length > 0 && elapsed >= 0 && elapsed <= length;
+    const status = focused && p ? tr(p.playing ? 'trackPlaying' : 'paused') : 'Spotify';
+    put(badge, timed ? status + '　' + duration(elapsed * 1000) + ' / ' + duration(length * 1000) : status);
+    cover.classList.toggle('timed', timed);
+    if (timed) cover.style.setProperty('--played', (elapsed / length) + 'turn');
+    else cover.style.removeProperty('--played');
+    put(title, (player || main) && p ? p.title || 'Spotify' : main ? 'Spotify' : '');
     title.title = p?.title || '';
-    put(artist, player && p ? p.artist : tr('chooseTrack'));
-    if (!show) return false;
-    if (player) {
+    put(artist, (player || main) && p ? p.artist : tr('chooseTrack'));
+    if (main || player && show) {
       named(prev, tr('trackPrevious')); named(next, tr('trackNext')); named(play, tr(p?.playing ? 'trackPause' : 'trackPlay'));
       draw(play.querySelector('svg.icon')!, p?.playing ? 'pause' : 'media-play');
       prev.disabled = !p?.previous; next.disabled = !p?.next; play.disabled = !p?.toggle;
       for (const b of [prev, play, next]) keyed(b, a.token, String(p?.gen), b.ariaLabel!);
-    } else {
+    }
+    if (!show) return false;
+    if (!player) {
       put(label, tr('appVolumes') + ' · ' + channels.length);
       rows.forEach((r, i) => {
         const c = channels[i];
@@ -409,10 +403,10 @@ function contextPanel(ctx: Session) {
     put(readings, m?.ageMs == null || m.ageMs + ctx.age('monitor') >= 3000 ? '' : 'CPU\u00A0' + amount(m.cpu) + '  ·  GPU\u00A0' + amount(m.gpu));
     return true;
   }
-  return { panel, summary, update };
+  return { panel, summary, placePlayer, update };
 }
 
-export function createRail(ctx: Session) {
+export function createRail(ctx: Session, area: HTMLElement) {
   const { send, show } = ctx, vol = volume(ctx), metrics = createMetrics(ctx);
   const job = btn('', () => show('monitor'), '', 'job-button'), progress = createJob(ctx);
   const idle = row(icon('clock'), span());
@@ -434,7 +428,7 @@ export function createRail(ctx: Session) {
   const pair = div('observed-mics', ...observers.map(m => m.node));
   const controls = div('audio-buttons', mic.node, extra.node, pair);
   const audio = div('audio', div('sound', div('sound-row', mute, output), reason, vol.slider), controls, capture);
-  const context = contextPanel(ctx);
+  const context = contextPanel(ctx, area);
   const rail = div('rail', metrics.button, context.panel, job, context.summary, audio);
   function paintContext() {
     const show = context.update();
@@ -507,7 +501,8 @@ export function createRail(ctx: Session) {
       return;
     }
     const m = a.mics.find(v => v.hostId === id), other = s.hosts.find(h => h.id !== id);
-    mic.update(ctx.host(id), m, !!m?.controllable && hasControl(s) && id === s.route.target, s.hosts);
+    const separate = s.deck.slots.some(k => k.icon === 'mic' || k.icon === 'mic-off');
+    mic.update(ctx.host(id), m, !!m?.controllable && hasControl(s) && id === s.route.target, s.hosts, separate);
     keyed(mic.node, id, m?.token ?? '', String(m?.live));
     setHidden(extra.node, !other);
     if (other) extra.update(other, a.mics.find(v => v.hostId === other.id), false, s.hosts);
@@ -517,5 +512,5 @@ export function createRail(ctx: Session) {
     // 남은 시간을 모르면 지난 시간을 보인다. 그 숫자는 스스로 흐른다.
     if (ctx.state.jobs.some(j => underway(j) && (j.total === null || j.etaMs === null))) paintJob();
   }
-  return { rail, paintContext, paintMetrics: metrics.update, paintJob, paintSound, tick, cancel: vol.cancel };
+  return { rail, placePlayer: context.placePlayer, paintContext, paintMetrics: metrics.update, paintJob, paintSound, paintMics, tick, cancel: vol.cancel };
 }

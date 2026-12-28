@@ -84,7 +84,10 @@ async def deck_reasons(page, proofs):
       if(b!==document.activeElement || !b.isConnected)throw Error('대기 중 초점 유지');
     }""")
     assert not await page.locator('.gate .confirmation').count()
-    assert await page.locator('.gate h2').is_visible()
+    assert await page.locator('.lock-status').is_visible()
+    assert await page.locator('.dashboard .cpu').is_visible()
+    assert not await page.locator('.dashboard .gpu').is_visible()
+    assert not await page.locator('.gate').is_visible()
     await page.close()
 
 

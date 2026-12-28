@@ -1,0 +1,92 @@
+/* 잠금 상태의 컴퓨터는 조작할 수 없다. 설정과 컴퓨터 선택은 머리띠에 남겨 둔다. */
+.dashboard-mode .app-header,.deck.dashboard-mode .stage{display:none}
+.dashboard-mode .host.viewing{box-shadow:inset 0 0 0 1.5px currentColor}
+.lock-status{display:flex;align-items:center;gap:9px;min-width:0;padding-inline:10px;font-size:var(--body);font-weight:600}
+.lock-status .icon{width:20px;height:20px}
+.reading-age{margin-left:auto;font-size:var(--small);color:var(--warn);font-variant-numeric:tabular-nums}
+.dashboard{
+  --sky:#1664ca;--sea:#00786a;--iris:#7742c8;
+  --pad:clamp(18px,32 * var(--u),48px);
+  --minor:clamp(14px,16 * var(--u),23px);
+  --soft:#545562;--surface:rgb(255 255 255 / .85);--text:#151722;
+  display:flex;flex-direction:column;gap:var(--gap);height:100%;color:var(--text);font-variant-numeric:tabular-nums;
+}
+[data-theme=dark] .dashboard{
+  --sky:#72baff;--sea:#4edcc2;--iris:#bc9bff;
+  --soft:#c1c7d7;--surface:rgb(17 20 31 / .81);--text:#f5f7ff
+}
+.dashboard.stale{--sky:var(--soft);--sea:var(--soft);--iris:var(--soft)}
+.trends,.capacities{display:flex;gap:var(--gap);min-height:0}
+.trends{flex:2.12}
+.capacities{flex:1}
+.instrument{
+  --tint:var(--sky);
+  min-width:0;flex:1;border-radius:clamp(22px,35 * var(--u),50px);padding:var(--pad);
+  background:linear-gradient(125deg,color-mix(in srgb,var(--tint) 8%,transparent),transparent 65%),var(--surface);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--soft) 19%,transparent),0 3px 10px #15213d0c;
+}
+.instrument:is(.gpu,.vram){--tint:var(--sea)}
+.instrument.disk{--tint:var(--iris)}
+.instrument h2{margin:0;font-size:clamp(20px,26 * var(--u),36px);font-weight:650;letter-spacing:-.025em}
+.trend{display:flex;flex-direction:column;gap:clamp(6px,10 * var(--u),15px)}
+.trend-head,.trend-data,.time-axis,.capacity{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trend-head h2{display:flex;align-items:center;gap:.42em}
+.trend-head h2::before{content:"";width:.45em;height:.45em;border-radius:50%;background:var(--tint)}
+.heat,.trend-stats,.time-axis,.axis,.capacity-detail{font-size:var(--minor);color:var(--soft);font-weight:500;line-height:1.38}
+.heat{color:var(--text);font-weight:600;font-size:calc(var(--minor) * 1.2)}
+.trend-stats{display:grid;text-align:end;gap:4px}
+.reading{display:flex;align-items:baseline;line-height:1;gap:.07em;font-size:clamp(48px,88 * var(--u),135px)}
+.reading strong{font-weight:600;letter-spacing:-.055em}
+.percent{font-size:.47em;color:var(--tint);font-weight:600}
+.trace{flex:1;display:grid;grid-template:minmax(0,1fr) auto/auto minmax(0,1fr);gap:calc(var(--minor) * .75);margin-top:calc(var(--minor) * .86)}
+.axis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;margin-block:calc(var(--minor) * -.5)}
+.time-axis{grid-column:2}
+.trace-plot{
+  position:relative;--guide:color-mix(in srgb,var(--soft) 21%,transparent);
+  background:linear-gradient(to top,var(--guide) 1px,transparent 1px) left top/100% 25%,linear-gradient(to right,var(--guide) 1px,transparent 1px) left top/16.6667% 100%;
+  box-shadow:inset 0 1px var(--guide),inset -1px 0 var(--guide)
+}
+.dashboard .trace-plot .graph{
+  position:absolute;inset:-3.226% -.388%;height:106.452%;width:100.776%;overflow:visible
+}
+.dashboard .trace-plot .graph path{color:var(--tint)}
+.dashboard .trace-plot .graph path:first-child{fill-opacity:.24;mask-image:linear-gradient(#000 10%,#0009 77%,#0000 97%)}
+.trace-plot .graph path+path{stroke-width:clamp(2px,3.2 * var(--u),5px)}
+.endpoint{
+  position:absolute;left:100%;translate:-50% -50%;width:clamp(8px,11 * var(--u),16px);aspect-ratio:1;border-radius:100%;
+  background:var(--tint);box-shadow:0 0 0 5px color-mix(in srgb,var(--tint) 24%,transparent)
+}
+.capacity-data{display:grid;gap:clamp(6px,12 * var(--u),18px)}
+.capacity-detail{font-size:clamp(15px,19 * var(--u),26px)}
+.dial{position:relative;flex:none;width:clamp(88px,125 * var(--u),184px);aspect-ratio:1;display:grid;place-items:center}
+.dial::before{content:"";position:absolute;inset:0;border-radius:100%;
+  background:conic-gradient(var(--tint) var(--used),color-mix(in srgb,var(--soft) 19%,transparent) 0);
+  mask:radial-gradient(circle closest-side,transparent 82%,#000 83%)
+}
+.dial strong{font-size:clamp(21px,28 * var(--u),42px);font-weight:620;letter-spacing:-.035em}
+.no-readings{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.no-readings .icon{width:54px;height:54px;color:var(--tint)}
+.no-readings strong{font-size:clamp(20px,24 * var(--u),36px)}
+.no-readings span{font-size:var(--body);color:var(--soft)}
+@media (orientation:portrait),(max-width:959px){
+  .top .lock-status{grid-area:2/1/3/-1;padding-inline:4px}
+  .dashboard{height:auto;min-height:100%;--pad:18px}
+  .trends,.capacities{flex:auto}
+  .trend{min-height:305px}
+  .capacity{min-height:142px}
+}
+@media (max-width:880px),(orientation:portrait){
+  .trends,.capacities{flex-direction:column}
+  .trends{flex:2}
+  .capacities{flex:0}
+  .capacity{min-height:102px;padding-block:12px}
+  .capacity-data{display:flex;align-items:center;gap:18px;flex:1;justify-content:space-between}
+  .dial{width:78px}
+  .dial strong{font-size:19px}
+}
+@media (max-width:670px){
+  .top .lock-status{grid-area:3/1;padding-block:3px}
+  .capacity-data{display:grid;gap:4px}
+  .lock-status{font-size:16px}
+  .reading-age{font-size:14px}
+}

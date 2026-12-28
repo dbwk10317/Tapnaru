@@ -3,6 +3,8 @@ import './deck.css';
 import './surface.css';
 import './agents.css';
 import './fit.css';
+import './dashboard.css';
+import './shapes.css';
 import './sequence.css';
 import './incoming.css';
 import { startGlass } from './glass/index.ts';
@@ -11,7 +13,7 @@ import './setup.css';
 import type { DeckBridge, DeckState, EngineMessage, StatePatch } from '../../contract/deck-ui.ts';
 import { connectDeck } from './bridge.ts';
 import { Simulator } from './sim/deck.ts';
-import { controls } from './sim/controls.ts';
+import { catalog, controls } from './sim/controls.ts';
 import { btn, div, el, field, glass, named, put, span, tool } from './dom.ts';
 import { feedback, fitMessage, messageLines, silent } from './feedback.ts';
 import { setPalette } from './palette.ts';
@@ -20,7 +22,8 @@ import { cycleFocus, focusFirst, keepFieldVisible, reachable, refreshBody } from
 import { localize, tr, tx, why } from './strings.ts';
 import { agentsView } from './agents.ts';
 import { createKeys } from './keys.ts';
-import { routeIndicator, gateView, spoken } from './route.ts';
+import { createDashboard } from './dashboard.ts';
+import { routeIndicator, gateView, lockedHost, spoken } from './route.ts';
 import { createRail } from './rail.ts';
 import { createRun } from './run.ts';
 import { scanView, setupView } from './setup.ts';
@@ -38,7 +41,7 @@ const native = connectDeck(() => demo = new Simulator());
 let bridge: DeckBridge = native;
 const received: Record<string, number> = {};
 const state = {} as DeckState;
-const ctx: Session = { state, demo, send: i => bridge.post(i), host: id => state.hosts.find(h => h.id === id), age: k => performance.now() - (received[k] ?? performance.now()), show, hint };
+const ctx: Session = { state, demo, tryApp, send: i => bridge.post(i), host: id => state.hosts.find(h => h.id === id), age: k => performance.now() - (received[k] ?? performance.now()), show, hint };
 const { send } = ctx;
 const root = el('main', 'deck'), target = div('target-holder'), tools = div('tools');
 installGrid(root);
@@ -46,10 +49,30 @@ const top = el('header', 'top', target, tools);
 watchContacts();
 watchClicks();
 flowByHand();
-const keys = createKeys(ctx), rail = createRail(ctx);
+const keys = createKeys(ctx), rail = createRail(ctx, keys.area);
+// 화면 너비와 높이를 기준으로 배치한다. 큰 글씨를 쓰는 태블릿도 앱별 배열을 유지한다.
+const wideKeys = matchMedia('(orientation: landscape) and (min-width: 960px) and (min-height: 580px)');
+function arrange() {
+  const { deck: d, prefs: p } = state;
+  const shape = wideKeys.matches && p.keyLayout !== 'grid' && !state.edit.active &&
+    !d.home && !d.blocked && !d.away && !d.slots.some(s => s.actionId?.startsWith('agent:')) &&
+    (d.shape !== 'player' || hasControl(state) && d.hostId === state.route.target) ? d.shape : undefined;
+  // 발표·선별에서는 빈 네 칸을 빼고 넓힌다. 편집한 키는 하나라도 있으면 모두 복귀한다.
+  keys.area.classList.toggle('eight', shape === 'focus' && d.slots.slice(8).every(k => k.state === 'empty'));
+  if (keys.area.dataset.shape === shape) return;
+  if (shape) keys.area.dataset.shape = shape;
+  else delete keys.area.dataset.shape;
+  rail.placePlayer(shape === 'player');
+}
+wideKeys.addEventListener('change', () => {
+  if (!initialized) return;
+  arrange(); rail.paintContext(); keys.measure();
+});
+const dashboard = createDashboard(ctx);
 top.insertBefore(keys.header, tools);
+top.insertBefore(dashboard.header, tools);
 const stage = div('stage', keys.area, rail.rail);
-const main = div('viewport', stage);
+const main = div('viewport', stage, dashboard.panel);
 // 작은 창에서 머리띠의 줄 수가 달라지면 칸의 크기는 그대로인 채 키 자리가 통째로 오르내린다.
 new ResizeObserver(keys.measure).observe(main);
 const live = div('sr'), alerts = feedback();
@@ -78,7 +101,12 @@ let updateSetup: ReturnType<typeof setupView> | undefined;
 let bridgeStart = 0, activeRef = 0, resultText = '', initialized = false;
 let priorRoute = '', heading: string | null = null, priorEdit = false, priorFooter = '', priorTools = '';
 function hint(text: string) { alerts.hint(text); }
-function trial(on: boolean) {
+function tryApp(app: string) {
+  if (page !== 'catalog' || state.edit.active || state.incoming) return;
+  if (ctx.demo) { show(''); ctx.demo.tryApp(app); }
+  else trial(true, app);
+}
+function trial(on: boolean, app?: string) {
   // 체험 중 실제 엔진의 패치를 축적하거나 재생하지 않는다. 복귀할 때 전체 상태부터 읽는다.
   show('');
   keys.enable(true);
@@ -88,7 +116,7 @@ function trial(on: boolean) {
   alerts.reset(); keys.reset(); bridgeStart = keys.lastRef(); resultText = '';
   if (on) native.onmessage = () => { };
   else ctx.demo?.dispose();
-  ctx.demo = on ? new Simulator() : undefined;
+  ctx.demo = on ? new Simulator(app ? { app, prefs: state.prefs } : undefined) : undefined;
   bridge = ctx.demo ?? native;
   initialized = false;
   bridge.onmessage = receive;
@@ -105,12 +133,12 @@ function agentPanel() {
 const findApp = field('', '', 128);
 findApp.type = 'search';
 findApp.oninput = () => {
-  if (page !== 'library') return;
+  if (page !== 'library' && page !== 'catalog') return;
   sheetBody.scrollTop = 0;
-  refreshBody(sheetBody, libraryView(ctx, findApp.value), false);
+  refreshBody(sheetBody, sheets[page](ctx), false);
 };
 const sheets: Record<Exclude<Sheet, '' | 'setup'>, (ctx: Session) => HTMLElement> = {
-  agents: agentPanel, library: ctx => libraryView(ctx, findApp.value), settings: settingsView, about: aboutView, incoming: preview.view,
+  agents: agentPanel, catalog: ctx => catalog(ctx, findApp.value), library: ctx => libraryView(ctx, findApp.value), settings: settingsView, about: aboutView, incoming: preview.view,
   history: historyView, monitor: monitorView, output: outputView,
   edit: ctx => (editor = editView(ctx, cell)).body, versions: versionsView, recording: recordingView, tools: controls,
 };
@@ -142,7 +170,7 @@ function reduced() {
 const spring = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim() || 'ease-out';
 let sheetOrigin = '50% 0%';
 let opening: Animation | undefined, contents: Animation | undefined, returning: Animation | undefined;
-const modalSheet = (name: Sheet) => name === 'setup' || name === 'recording' || name === 'edit' || name === 'incoming';
+const modalSheet = (name: Sheet) => name === 'setup' || name === 'catalog' || name === 'recording' || name === 'edit' || name === 'incoming';
 function show(next: Sheet, which?: number) {
   const left = page;
   if (left === 'incoming' && state.incoming && next !== left) {
@@ -156,7 +184,7 @@ function turn(next: Sheet, which?: number) {
   // 판을 넘길 때 유리와 닫기 단추는 남긴다. 돌아갈 초점은 마지막에 누른 도구다.
   const moved = page !== next;
   const turning = moved && page && next && !modalSheet(page) && !modalSheet(next);
-  const departingNow = moved && !next && page !== 'setup' && !reduced();
+  const departingNow = moved && !next && page !== 'setup' && !lockedHost(state) && !reduced();
   // 열리자마자 닫아도 첫 프레임에 글자가 갑자기 진해지지 않는다.
   const opacity = departingNow && opening?.playState === 'running' ? Number(getComputedStyle(sheet).opacity)
     : departingNow && contents?.playState === 'running' ? Number(getComputedStyle(sheetBody).opacity) : 1;
@@ -189,10 +217,11 @@ function turn(next: Sheet, which?: number) {
     if (page !== 'edit') returning = keys.area.animate([{ opacity: 0 }, { opacity: 1 }],
       { delay: fade, duration: 120, fill: 'backwards', easing: 'ease-out' });
   }
+  const keepSearch = page === 'library' && next === 'catalog';
   page = next;
   if (moved) {
     findApp.remove();
-    findApp.value = '';
+    if (!keepSearch) findApp.value = '';
     editor = undefined;
     if (page !== 'incoming') preview.reset();
     root.classList.toggle('setting-up', page === 'setup');
@@ -260,7 +289,7 @@ function turn(next: Sheet, which?: number) {
     if (page === 'edit') sheetHead.append(editor!.apply);
     if (page !== 'recording') sheetHead.append(tool('close', tr('close'), () => show('')));
   }
-  if (page === 'library') {
+  if (page === 'library' || page === 'catalog') {
     named(findApp, findApp.placeholder = tr('findApp'));
     if (!findApp.isConnected) sheetHead.insertBefore(findApp, sheetHead.lastElementChild);
   }
@@ -347,13 +376,21 @@ function header() {
     target.classList.toggle('aliases', hosts.some(h => h.name.length > 8 || /[^\x00-\x7f]/.test(h.name) && h.name.length > 5));
     if (!updateSetup) put(live, spoken(indicator) || '');
   }
-  const toolState = [p.lang, !!hosts.length, native !== bridge, meta.mode, edit.active].join('/');
+  const locked = !!lockedHost(state);
+  const toolState = [p.lang, !!hosts.length, native !== bridge, meta.mode, edit.active, locked, locked && !!state.agents?.length].join('/');
   if (priorTools === toolState) return;
   priorTools = toolState;
   tools.replaceChildren();
   if (!hosts.length) return;
   if (meta.mode === 'demo') tools.append(opener('', 'tools', 'demo'));
   if (ctx.demo && native !== bridge) tools.append(tool('close', tr('finishDemo'), () => trial(false), 'exit-demo'));
+  if (locked) {
+    tools.append(tool('reload', tr('refresh'), () => send({ t: 'route.refresh' })), opener('scopes', 'monitor'));
+    if (state.agents?.length) tools.append(opener('usage', 'agents'));
+    tools.append(opener('settings', 'settings'));
+    paintTools();
+    return;
+  }
   const history = opener('clock', 'history');
   history.append(span('sr result'));
   tools.append(opener('library', 'library'), history,
@@ -403,7 +440,8 @@ function prefs() {
 }
 function render(p: StatePatch) {
   const { route: r, edit: e, setup: u } = state;
-  const routeId = [r.epoch, r.target, r.phase].join('/');
+  const locked = lockedHost(state);
+  const routeId = [r.epoch, r.target, r.phase, locked].join('/');
   const changed = priorRoute !== routeId, editChanged = priorEdit !== e.active;
   // 다른 컴퓨터로 옮겨 가는 중이거나 옮겨 갔다. 같은 컴퓨터와의 연결이 깜빡인 것과 구별한다.
   const seat = r.expected ?? r.target ?? heading, away = changed && (r.phase === 'switching' || heading !== null && seat !== heading);
@@ -413,7 +451,7 @@ function render(p: StatePatch) {
   // 등록하고 확인하는 동안에는 방의 빛을 한 색으로 둔다. 끝나면 앞에 있는 앱의 색이 들어온다.
   const setup = r.phase === 'unpaired' || u.pairing.step !== 'idle';
   if (all || p.deck || p.route) dropStalePresses();
-  if (all || p.deck || p.setup || p.route) setPalette(setup || state.prefs.skin === 'frost' ? null : state.deck.app);
+  if (all || p.deck || p.setup || p.route) setPalette(setup || locked || state.prefs.skin === 'frost' ? null : state.deck.app);
   if (p.meta && native === bridge) keys.setExplored(!!p.meta.explore);
   if (!initialized) fresh(root);
   initialized = true;
@@ -441,6 +479,9 @@ function render(p: StatePatch) {
     root.inert = root.hidden = false;
   }
   if (changed || editChanged || all) {
+    root.classList.toggle('dashboard-mode', !!locked);
+    if (changed && (locked || dashboard.panel.hidden === false)) main.scrollTop = 0;
+    if (changed && locked) { root.querySelector('.departure')?.remove(); alerts.reset(); }
     root.dataset.route = r.phase; root.classList.toggle('editing', e.active);
     root.classList.toggle('skeleton', r.phase === 'observing' || r.phase === 'unpaired');
     root.classList.toggle('dimmed', !hasControl(state));
@@ -449,8 +490,10 @@ function render(p: StatePatch) {
     if (editChanged && !e.active) fresh(keys.grid);         // 고칠 칸을 고르려던 손이 되살아난 키를 누르지 않게 한다
   }
   priorEdit = e.active; priorRoute = routeId; heading = seat;
-  if (all || p.hosts || p.route || editChanged) header();
+  if (all || p.hosts || p.route || editChanged || locked && p.agents) header();
+  if (all || p.hosts || p.route || editChanged || locked && p.monitor) dashboard.paint();
   if (all || p.hosts || p.route || p.deck || editChanged) {
+    arrange();
     keys.enable(!!page);
     if (all || p.hosts || p.deck || editChanged) keys.layout();
     else keys.appHead();
@@ -465,6 +508,7 @@ function render(p: StatePatch) {
   if (all || p.hosts || p.jobs) rail.paintJob();
   if (all || p.prefs || p.route || p.hosts || p.jobs || p.audio || p.deck || p.monitor) rail.paintContext();
   if (all || p.hosts || p.audio || p.route) rail.paintSound();
+  else if (p.deck) rail.paintMics();
   if (p.log && (!p.log[0] || !silent(p.log[0]))) resultText = '';
   const foot = [state.deck.pinned, !!state.deck.app, state.deck.blocked, !!state.deck.away].join('/');
   if (all || p.hosts || p.route || p.log || p.edit || p.notice !== undefined || foot !== priorFooter) bottom();
@@ -477,6 +521,8 @@ function render(p: StatePatch) {
   else if (page === 'incoming' || page === 'setup' || page === 'recording' || (page === 'edit' || page === 'versions') && !e.active) show('');
   // 다른 컴퓨터로 가면 그 컴퓨터의 덱이 보여야 한다. 배열을 고치던 판에는 적던 것이 있고, 사용량은 어느 컴퓨터의 것도 아니다.
   else if (away && page && page !== 'agents' && !e.active) show('');
+  // 같은 컴퓨터가 잠겨도 직전 앱이나 실행 기록이 대시보드 위에 남지 않는다.
+  else if (locked && (page === 'library' || page === 'history' || page === 'output')) show('');
   else if (page === 'edit' && (p.deck || p.edit || p.prefs)) editor?.update();
   else if (page === 'output' && (p.audio || p.route) && !canOpenOutput(state)) show('');
   // 키 편집에는 아직 적용하지 않은 글이 있다. 적용하거나 닫을 때까지 다시 그리지 않는다.
@@ -511,13 +557,14 @@ send({ t: 'ready' });
 if (demo) {
   const scene = new URLSearchParams(location.search).get('scene');
   if (scene === 'agents') show('agents');
-  if (scene === 'settings' || scene === 'library' || scene === 'monitor' || scene === 'history' || scene === 'versions' || scene === 'output') show(scene);
+  if (scene === 'settings' || scene === 'catalog' || scene === 'library' || scene === 'monitor' || scene === 'history' || scene === 'versions' || scene === 'output') show(scene);
   if (scene === 'key-options') show('edit', 6);
   if (scene === 'volume' || scene === 'volume-explore') document.querySelector<HTMLInputElement>('.fader input')?.focus();
 }
 window.setInterval(() => {
   if (!initialized || scan) return;
-  rail.tick();
+  if (lockedHost(state)) dashboard.tick();
+  else rail.tick();
   keys.tickAgents();
   if (page === 'agents' && ctx.age('agents') >= nextReading) {
     const body = agentPanel();

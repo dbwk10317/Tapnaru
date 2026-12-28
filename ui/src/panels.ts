@@ -5,7 +5,8 @@ import { icon } from './icons.ts';
 import { silent } from './feedback.ts';
 import { keyed } from './fresh.ts';
 import { ago, date, savedDate, tr, tx, why } from './strings.ts';
-import { amount, chart, jobInfo, memory } from './rail.ts';
+import { jobInfo } from './rail.ts';
+import { amount, chart, memory } from './metrics.ts';
 import { canOpenOutput, hasControl, type Session } from './session.ts';
 
 /** 앱 연동의 상태를 부르는 말 */
@@ -80,7 +81,9 @@ export function libraryView(ctx: Session, search = '') {
   }
   const query = search.trim().toLowerCase();
   const apps = query ? lib.apps.filter(a => matchesApp(a.name, query)) : lib.apps;
-  if (query && !apps.length) { root.append(note(tr('noAppMatches'))); return root; }
+  const browse = btn(tr('browseDecks'), () => ctx.show('catalog'), 'grid', 'catalog-open');
+  if (query && !apps.length) { root.append(note(tr('noAppMatches')), browse); return root; }
+  root.append(browse);
   const fg = apps.find(a => a.ref === lib.foreground);
   if (fg) root.append(heading(tr('foreground')), entry(fg));
   // 전용 배열은 몇몇 앱에만 있다. 깔린 앱 수십 개 사이에 흩어지지 않게 따로 먼저 보인다.
@@ -210,6 +213,7 @@ export function settingsView(ctx: Session) {
     options('lang', [['ko', tr('korean')], ['en', tr('english')]]),
     options('theme', [['auto', tr('auto')], ['light', tr('light')], ['dark', tr('dark')]]),
     options('skin', (['glass', 'frost', 'solid'] as const).map(id => [id, tr(id)])),
+    options('keyLayout', [['auto', tr('byApp')], ['grid', tr('grid')]]),
     options('railView', [['auto', tr('auto')], ['performance', tr('performance')], ['tools', tr('mixerPanel')]]),
     options('textScale', [1, 1.15, 1.3, 1.5].map(n => [n, Math.round(n * 100) + '%'])),
     options('dimAfterMin', [0, 5, 15, 30].map(n => [n, n ? n + ' ' + tr('min') : tr('neverDim')])),

@@ -29,6 +29,13 @@ async function bundle(entry, target, development) {
     entryPoints: [src(entry)], bundle: true, write: false, outdir: out('.'), format: 'esm', target,
     minify: !development, legalComments: 'none', charset: 'utf8', define: { __DEV__: String(development) },
     external: ['*.otf', '*.woff2', '*.webp'], logLevel: 'warning', loader: { '.svg': 'text' },
+    // 체험 화면에 쓰지 않는 팩의 검수·버전 정보는 원본과 설명서에만 둔다.
+    plugins: [{ name: 'preview', setup(es) {
+      es.onLoad({ filter: /[/\\]contract[/\\]packs[/\\][^/\\]+\.json$/ }, async ({ path }) => {
+        const { format, version, checked, ...preview } = JSON.parse(await readFile(path, 'utf8'));
+        return { contents: JSON.stringify(preview), loader: 'json' };
+      });
+    } }],
   });
   const pick = (ext) => result.outputFiles.find((f) => f.path.endsWith(ext))?.text ?? '';
   return { js: pick('.js'), css: pick('.css') };

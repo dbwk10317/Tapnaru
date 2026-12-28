@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "vlc",
+  "version": "1.0.0",
+  "name": {"ko": "VLC media player", "en": "VLC media player"},
+  "match": {"windows": ["vlc.exe"], "macos": []},
+  "support": "keys",
+  "palette": "amber",
+  "checked": {"windows": "VideoLAN · VLC Desktop", "macos": null},
+  "groups": {
+    "play": {"ko": "재생", "en": "Playback", "tone": 1},
+    "sound": {"ko": "소리", "en": "Audio", "tone": 2},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "prev": {"label": {"ko": "이전 항목", "en": "Previous"}, "icon": "track-prev", "group": "play", "win": "P"},
+    "back": {"label": {"ko": "뒤로 건너뛰기", "en": "Jump back"}, "icon": "play-reverse", "group": "play", "win": "Shift+Left", "repeat": true},
+    "forward": {"label": {"ko": "앞으로 건너뛰기", "en": "Jump forward"}, "icon": "play-forward", "group": "play", "win": "Shift+Right", "repeat": true},
+    "next": {"label": {"ko": "다음 항목", "en": "Next"}, "icon": "track-next", "group": "play", "win": "N"},
+    "lower": {"label": {"ko": "VLC 음량 줄이기", "en": "Volume down"}, "icon": "volume-down", "group": "sound", "win": "Ctrl+Down", "repeat": true},
+    "raise": {"label": {"ko": "VLC 음량 높이기", "en": "Volume up"}, "icon": "volume-up", "group": "sound", "win": "Ctrl+Up", "repeat": true},
+    "mute": {"label": {"ko": "VLC 음소거 전환", "en": "Toggle mute"}, "icon": "sound-off", "group": "sound", "win": "M"},
+    "rate": {"label": {"ko": "기본 속도", "en": "Normal speed"}, "icon": "timer", "group": "play", "win": "Equal"},
+    "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "view", "win": "F"},
+    "exitFull": {"label": {"ko": "전체 화면 해제", "en": "Exit full screen"}, "icon": "maximize", "group": "view", "win": "Esc"},
+    "stop": {"label": {"ko": "정지", "en": "Stop"}, "icon": "stop", "group": "play", "win": "S"},
+    "toggle": {"label": {"ko": "재생·일시정지", "en": "Play or pause"}, "icon": "play-pause", "group": "play", "win": "Space"}
+  },
+  "common": {"save": null, "redo": null, "pastePlain": null},
+  "modes": [
+    { "id": "play", "label": {"ko": "재생", "en": "Playback"}, "pages": [
+      {"shape": "timeline", "lead": 12, "cells": ["prev", "back", "forward", "next", "lower", "raise", "mute", "rate", "full", "exitFull", "stop", "toggle"]}
+    ] }
+  ]
+}

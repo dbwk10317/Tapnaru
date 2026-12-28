@@ -70,10 +70,15 @@ export function audioFor(hosts: HostView[], r: Route, volume: Record<string, num
   };
 }
 export function sample(t: number) { return Math.round(64 + Math.sin(t * .35) * 8 + Math.cos(t * 1.24) * 6 + Math.cos(t * 2.4) * 4 + Math.sin(t * .08) * 12); }
+export function processor(t: number) {
+  return Math.round(31 + 9 * Math.sin(.52 * t) + 6 * Math.cos(.87 * t) + 5 * Math.sin(1.77 * t) + 25 * Math.pow(Math.max(0, Math.cos(.28 * t)), 6));
+}
 function metrics(mac: boolean): HostMetrics {
+  const cpu = Array.from({ length: 60 }, (_, i) => processor(i - 32));
+  const gpu = Array.from({ length: 60 }, (_, i) => mac ? null : sample(i - 32));
   return {
-    ageMs: 0, lead: mac ? 'cpu' : 'gpu', cpu: mac ? 37 : 32, gpu: mac ? null : 76, ramUsed: mac ? 12 : 21, ramTotal: mac ? 24 : 64, vramUsed: mac ? null : 9.8,
-    vramTotal: mac ? null : 16, temp: mac ? null : 64, diskUsed: 53, history: Array.from({ length: 60 }, (_, i) => sample(i - 32) - (mac ? 27 : 0))
+    ageMs: 0, lead: mac ? 'cpu' : 'gpu', cpu: cpu[59]!, gpu: gpu[59]!, ramUsed: mac ? 12 : 21, ramTotal: mac ? 24 : 64, vramUsed: mac ? null : 9.8,
+    vramTotal: mac ? null : 16, temp: mac ? null : 64, diskUsed: 53, history: { cpu, gpu }
   };
 }
 const HOUR = 3_600_000, WEEK = 10_080;
@@ -100,7 +105,7 @@ export function initial(): DeckState {
   return {
     meta: { product: product.name, device: 'Galaxy Tab A11+', version: product.version, mode: 'demo', hasVibrator: true, insets: { top: 0, right: 0, bottom: 0, left: 0 },
       dark: typeof matchMedia !== 'function' || matchMedia('(prefers-color-scheme: dark)').matches },
-    prefs: { theme: 'auto', skin: 'glass', railView: 'auto', legends: false, lang: 'ko', textScale: 1, motion: 'system', haptics: true, clickSound: false, dimAfterMin: 0 },
+    prefs: { theme: 'auto', skin: 'glass', railView: 'auto', keyLayout: 'auto', legends: false, lang: 'ko', textScale: 1, motion: 'system', haptics: true, clickSound: false, dimAfterMin: 0 },
     hosts, route: r, deck: layout({ host, library: lib, pinned: null, home: false, editing: false, revision: 1, page: 0, mode: 'object', peek: null, scene: '', layouts: {}, live: obs('', 'ko') }, 'followed'),
     monitor: { hosts: { win: metrics(false), mac: metrics(true) }, nodes: [{ id: 'nas', name: 'NAS', state: 'ok', storageUsed: 62, detail: literal('4.9 / 8 TB'), ageMs: 0 }] },
     jobs: [{ hostId: 'mac', app: 'Blender', id: '1', state: 'running', kind: 'render', done: 108, total: 240, unit: 'frame', elapsedMs: 194400, etaMs: 237600, ageMs: 0 }],

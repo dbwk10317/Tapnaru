@@ -71,8 +71,9 @@ internal sealed class Desk : IDesk
         recorder = new Recorder(c => runner.Post(h => h.Captured(c)));
     }
 
-    public void Begin(Runner to)
+    public void Begin(Runner to, IEnumerable<string> savedRefs)
     {
+        programs.Remember(savedRefs);
         runner = to; current = this;
         pane = new Pane(Hear);
         PInvoke.WTSRegisterSessionNotification(pane.Handle, 0);

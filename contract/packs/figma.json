@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "figma",
+  "version": "1.0.0",
+  "name": {"ko": "Figma", "en": "Figma"},
+  "match": {"windows": ["figma.exe"], "macos": []},
+  "support": "keys",
+  "palette": "violet",
+  "checked": {"windows": "Figma Design · Windows", "macos": null},
+  "groups": {
+    "view": {"ko": "보기", "en": "View", "tone": 1},
+    "object": {"ko": "개체", "en": "Objects", "tone": 2},
+    "tools": {"ko": "도구", "en": "Tools", "tone": 3}
+  },
+  "actions": {
+    "fit": {"label": {"ko": "화면 맞춤", "en": "Zoom to fit"}, "icon": "fit-screen", "group": "view", "win": "Shift+1"},
+    "selection": {"label": {"ko": "선택 영역 확대", "en": "Zoom to selection"}, "icon": "frame", "group": "view", "win": "Shift+2"},
+    "grid": {"label": {"ko": "픽셀 격자", "en": "Pixel grid"}, "icon": "grid", "group": "view", "win": "Ctrl+Quote"},
+    "snap": {"label": {"ko": "픽셀에 스냅", "en": "Pixel snap"}, "icon": "snap", "group": "view", "win": "Ctrl+Shift+Quote"},
+    "duplicate": {"label": {"ko": "복제", "en": "Duplicate"}, "icon": "duplicate", "group": "object", "win": "Ctrl+D"},
+    "autoLayout": {"label": {"ko": "자동 레이아웃", "en": "Auto layout"}, "icon": "group", "group": "object", "win": "Shift+A"},
+    "guides": {"label": {"ko": "레이아웃 가이드", "en": "Layout guides"}, "icon": "layer-clip", "group": "view", "win": "Ctrl+Shift+4"},
+    "quick": {"label": {"ko": "빠른 작업", "en": "Quick actions"}, "icon": "command", "group": "tools", "win": "Ctrl+Slash"},
+    "png": {"label": {"ko": "PNG로 복사", "en": "Copy as PNG"}, "icon": "still", "group": "tools", "win": "Ctrl+Shift+C"}
+  },
+  "common": {"pastePlain": null, "redo": null, "save": null},
+  "modes": [
+    { "id": "design", "label": {"ko": "디자인", "en": "Design"}, "pages": [
+      {"lead": 6, "cells": ["fit", "selection", "grid", "snap", "duplicate", "autoLayout", "guides", "quick", "common.undo", "common.copy", "common.paste", "png"]}
+    ] }
+  ]
+}

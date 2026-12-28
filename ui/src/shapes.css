@@ -1,0 +1,116 @@
+/* 쪽의 순서와 키 번호를 바꾸지 않고 행마다 폭을 나눈다. 모양은 입력과 무관한 장식만 움직인다. */
+.key-area[data-shape]{--symbol:calc(62 * var(--u));--label:clamp(16px,19 * var(--u) * var(--scale),26px)}
+.deck [data-shape] .keys .cap .key-face:not([data-view]){
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,10 * var(--u),16px);
+  padding:8px 6%;overflow-wrap:anywhere
+}
+.deck [data-shape] .keys .cap .key-face:not([data-view]) .key-art{
+  --glyph:var(--symbol);margin:0;left:0
+}
+.deck [data-shape] .keys .cap .key-face:not([data-view]) .label{
+  font-size:var(--label);line-height:1.16;margin:0;text-wrap:balance
+}
+.deck [data-shape] .keys .cap .key-face:not([data-view]) .detail{
+  font-size:clamp(14px,15 * var(--u) * var(--scale),20px);margin:0;line-height:1.12
+}
+.deck [data-shape] .keys .cap .key-face:not([data-view]) .chord{
+  font-size:clamp(14px,15 * var(--u),20px);line-height:1.1;position:static;white-space:normal;text-wrap:balance
+}
+.deck [data-shape] .keys .cap:is(.output-on,.powered,.scene) .key-face:not([data-view]){padding-top:36px}
+/* 탐색·탭·도구 3/5/4, 회의·발표 2/5/5, 장면 3/3/6, 타임라인은 마지막 재생 키를 넓게 둔다. */
+[data-shape=navigation] .keys{grid-template-columns:repeat(60,minmax(0,1fr));grid-template-rows:1.12fr .9fr .98fr}
+[data-shape=navigation] .cap:nth-child(-n+3){grid-column:span 20;--symbol:calc(76 * var(--u))}
+[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){grid-column:span 12;--symbol:max(46px,calc(52 * var(--u)))}
+[data-shape=navigation] .cap:nth-child(n+9){grid-column:span 15}
+[data-shape=focus] .keys{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:1.48fr 1fr 1fr}
+[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 5;--symbol:calc(89 * var(--u));--label:clamp(20px,26 * var(--u),32px)}
+[data-shape=focus] .cap:nth-child(n+3){grid-column:span 2;--symbol:calc(54 * var(--u))}
+.eight[data-shape=focus] .keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.36fr 1fr 1fr}
+.eight[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 3}
+.eight[data-shape=focus] .cap:nth-child(n+3){--symbol:calc(61 * var(--u));--art-top:48}
+.eight[data-shape=focus] .cap:nth-child(n+9){display:none}
+[data-shape=scenes] .keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.18fr 1.18fr 1fr}
+[data-shape=scenes] .cap:nth-child(-n+6){grid-column:span 2}
+[data-shape=timeline] .keys{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1fr 1fr .85fr}
+[data-shape=timeline] .cap{grid-column:span 3}
+[data-shape=timeline] .cap:nth-child(n+9):nth-child(-n+11){grid-column:span 2}
+[data-shape=timeline] .cap:last-child{grid-column:span 6;--symbol:calc(70 * var(--u));--label:clamp(20px,24 * var(--u),32px)}
+.deck [data-shape=timeline] .keys .cap:last-child .key-face{flex-direction:row;gap:calc(18 * var(--u))}
+[data-shape=list] .keys{grid-template:repeat(6,minmax(0,1fr))/repeat(2,minmax(0,1fr));--round:calc(24 * var(--u))}
+.deck [data-shape=list] .keys .cap .key-face:not([data-view]){
+  flex-flow:row;justify-content:start;gap:calc(18 * var(--u));text-align:start;padding-inline:6%;--symbol:calc(43 * var(--u))
+}
+.deck [data-shape=list] .cap .detail[data-alternate]::before{content:attr(data-alternate) " · "}
+.deck [data-shape=list] .cap .detail:not(:empty){border-inline-start:1px solid currentColor;padding-inline-start:calc(12 * var(--u))}
+.deck [data-shape=list] .keys .cap .key-face .chord{margin-left:auto;text-align:end}
+.deck [data-shape=list] .keys .cap.unavailable .key-face{padding-left:12%}
+:is([data-shape=scenes] .cap:nth-child(n+7),[data-shape=timeline] .cap:nth-child(n+9):nth-child(-n+11),[data-shape=player] .cap){
+  --round:calc(26 * var(--u));--symbol:calc(48 * var(--u));--label:clamp(15px,17 * var(--u) * var(--scale),23px)
+}
+.legends :is([data-shape=scenes] .cap:nth-child(n+7),[data-shape=timeline] .cap:nth-child(n+9):nth-child(-n+11),[data-shape=player] .cap),
+.deck [data-shape] .keys .cap .key-face.long-reason{--symbol:calc(34 * var(--u))}
+.deck [data-shape] .keys .cap .key-face.extended:not([data-view]){--symbol:calc(36 * var(--u));--label:clamp(15px,16 * var(--u),21px);gap:5px}
+/* 음반은 세션의 재생 여부만 나타낸다. 음량·주파수·진행 시간을 흉내 내지 않는다. */
+.rail .cover{display:none}
+.key-area[data-shape=player]{display:grid;grid-template:minmax(0,1fr) minmax(0,1.04fr)/minmax(0,1fr);gap:var(--gap)}
+[data-shape=player] .keys{grid-row:2;grid-template:repeat(2,minmax(0,1fr))/repeat(6,minmax(0,1fr))}
+.key-area .now-playing{
+  display:grid;grid-template:1fr auto auto 1.35fr/auto minmax(0,1fr);gap:calc(9 * var(--u)) calc(40 * var(--u));
+  align-items:center;border-radius:var(--round);padding:calc(22 * var(--u)) calc(40 * var(--u));
+  background:radial-gradient(ellipse at 12% 70%,#00846d3d,transparent 70%),color-mix(in srgb,var(--base) 48%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent);
+}
+.key-area .now-playing .service{grid-area:1/2;align-self:end;color:var(--ink-2);font-size:clamp(15px,17 * var(--u),24px)}
+.key-area .now-playing strong{grid-area:2/2;font-size:clamp(25px,39 * var(--u),58px);max-width:100%;line-height:1.3;display:block;white-space:nowrap}
+.key-area .now-playing .artist{grid-area:3/2;font-size:clamp(17px,21 * var(--u),29px)}
+.key-area .transport{grid-area:4/2;display:flex;align-items:center;gap:calc(16 * var(--u));height:auto;max-height:none}
+.key-area .transport button{
+  width:clamp(56px,72 * var(--u),106px);aspect-ratio:1;padding:0;border-radius:100%;
+  color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)
+}
+.key-area .transport button:nth-child(2){width:clamp(68px,90 * var(--u),130px);background:var(--ink);color:var(--base)}
+.key-area .transport button .icon{width:47%;height:47%}
+.key-area .transport button:disabled{opacity:.38}
+.key-area .transport button:enabled:is(:active,[data-touch]){scale:.94}
+.cover{position:relative;grid-area:1/1/-1/2;width:calc(265 * var(--u));aspect-ratio:1;border-radius:50%;
+  background:#101318;box-shadow:0 10px 20px #0309174d,0 0 0 1px #ffffff3d}
+.cover.timed::before{
+  content:"";position:absolute;inset:-4%;border-radius:50%;
+  background:conic-gradient(var(--hue-ink) var(--played),color-mix(in srgb,var(--ink) 15%,transparent) var(--played));
+  mask:radial-gradient(closest-side,transparent 95%,#000 96%)
+}
+.key-area .service{font-variant-numeric:tabular-nums}
+.cover::after{position:absolute;inset:0;border-radius:50%;content:"";box-shadow:inset 0 0 0 2px #05050999;
+  background:conic-gradient(from 45deg,transparent 5%,#f2ffff21,transparent 22% 54%,#ccfff528,transparent 76%)}
+.record{position:absolute;inset:2.3%;border-radius:50%;display:grid;place-items:center;
+  background:repeating-radial-gradient(closest-side,#0000 0 2px,#03071680 2.4px 3px),
+  conic-gradient(from 153deg,#0e111a,#272c36 18%,#11151d 37%,#353942 56%,#0c0e15 75%,#0e111a);
+  animation:spin-record 12s linear infinite paused}
+.playing .record{animation-play-state:running}
+.record-label{width:39%;aspect-ratio:1;position:relative;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 29% 82%,#a6fdc6 1%,#2ecc98 37%,transparent 38%),
+  radial-gradient(circle at 76% 14%,#fff0ac,#69e6cf 48%,#247d80 49%,#022d42);
+  box-shadow:0 0 0 5px #0a0c12,0 0 0 6px #ffffff35}
+.record-label::after{content:"";width:12%;aspect-ratio:1;border-radius:50%;background:#090c12;box-shadow:0 0 0 2px #e0fff980}
+@keyframes spin-record{to{transform:rotate(1turn)}}
+
+/* 같은 줄은 보조 동작이 있거나 이름이 두 줄이어도 기호와 이름의 첫 줄을 맞춘다. */
+[data-shape=navigation] .cap:nth-child(-n+3){--art-top:74}
+[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){--art-top:48}
+[data-shape=navigation] .cap:nth-child(n+9){--art-top:58}
+[data-shape=scenes] .cap:nth-child(n+7){--art-top:57;--signal-space:max(44px,calc(var(--art-top) * var(--u)))}
+/* 150%에서 보조 설명이 두 줄로 넘어갈 수 있는 행은 글자 대신 기호와 여백을 줄인다. */
+.largest [data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){--art-top:36;--symbol:max(36px,calc(46 * var(--u)))}
+.largest [data-shape=scenes] .cap:nth-child(n+7){--symbol:calc(34 * var(--u))}
+[data-shape=player] .cap{--art-top:38}
+[data-shape=focus] .cap:nth-child(n+3){--art-top:43}
+.deck [data-shape]:not([data-shape=list],[data-shape=timeline]) .keys .cap .key-face:not([data-view],.long-reason,.extended){
+  padding-top:calc(var(--art-top,58) * var(--u));justify-content:start
+}
+.legends .deck [data-shape]:not([data-shape=list],[data-shape=timeline]) .keys .cap .key-face:not([data-view],.long-reason,.extended){
+  padding-top:max(var(--signal-space,0px),calc((var(--art-top,58) - 14) * var(--u)));gap:calc(5 * var(--u))
+}
+/* OBS 아래쪽 잠긴 키에는 송출 표시 대신 잠금 사유가 두세 줄로 들어간다. */
+.deck [data-shape=scenes] .keys .cap.unavailable:nth-child(n+7):not(.powered,.output-on) .key-face:not([data-view]){
+  justify-content:center;padding-block:4px;gap:3px;--symbol:calc(32 * var(--u))
+}

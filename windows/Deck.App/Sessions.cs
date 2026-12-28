@@ -127,6 +127,28 @@ internal sealed unsafe partial class Sound
     private static T Await<T>(Windows.Foundation.IAsyncOperation<T> op) =>
         op.AsTask().WaitAsync(TimeSpan.FromMilliseconds(600)).GetAwaiter().GetResult();
 
+    // Position은 읽은 시각의 값이 아니라 LastUpdatedTime의 값이다. 종료 시각이 없는 방송과 이전 곡의 범위를 벗어난 값은 숨긴다.
+    internal static (int? Elapsed, int? Duration) PlaybackTime(double start, double end, double position, double age, double rate)
+    {
+        var length = end - start;
+        if (length is < 1 or > 86400 || position < start || position > end || age < -1 || rate < 0) return default;
+        var played = position - start + Math.Max(0, age) * rate;
+        if (!double.IsFinite(played) || !double.IsFinite(length) || played > length + 1) return default;
+        return ((int)Math.Min(played, length), (int)length);
+    }
+
+    private static (int? Elapsed, int? Duration) Timeline(Session session, GlobalSystemMediaTransportControlsSessionPlaybackInfo info, bool playing)
+    {
+        try
+        {
+            var t = session.GetTimelineProperties();
+            if (t is null || t.LastUpdatedTime == default) return default;
+            return PlaybackTime(t.StartTime.TotalSeconds, t.EndTime.TotalSeconds, t.Position.TotalSeconds,
+                (DateTimeOffset.UtcNow - t.LastUpdatedTime).TotalSeconds, playing ? info.PlaybackRate ?? 1 : 0);
+        }
+        catch (Exception) { return default; } // 재생 시간을 읽을 수 없어도 세션과 제어는 유효하다.
+    }
+
     // 기본 미디어 세션은 브라우저일 수 있다. Spotify가 한 개일 때만 그 세션에 직접 요청한다.
     private void ReadPlayer()
     {
@@ -143,8 +165,9 @@ internal sealed unsafe partial class Sound
             var controls = info.Controls;
             var playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             var track = Await(s.TryGetMediaPropertiesAsync());
+            var (elapsed, duration) = Timeline(s, info, playing);
             player = new(generation, HostWire.Tidy(track.Title ?? "", 80), HostWire.Tidy(track.Artist ?? "", 60), playing,
-                controls.IsPreviousEnabled, playing ? controls.IsPauseEnabled : controls.IsPlayEnabled, controls.IsNextEnabled);
+                controls.IsPreviousEnabled, playing ? controls.IsPauseEnabled : controls.IsPlayEnabled, controls.IsNextEnabled, elapsed, duration);
         }
         catch (Exception) { ResetPlayer(); } // Windows에서 미디어 접근을 허용하지 않거나 앱이 사라졌다.
     }

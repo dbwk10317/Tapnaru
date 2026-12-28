@@ -3,10 +3,10 @@
   "id": "powerpoint",
   "version": "1.0.0",
   "name": { "ko": "PowerPoint", "en": "PowerPoint" },
-  "match": { "windows": ["powerpnt.exe"], "macos": ["com.microsoft.Powerpoint"] },
+  "match": { "windows": [], "macos": ["com.microsoft.Powerpoint"] },
   "support": "template",
   "palette": "coral",
-  "checked": { "windows": "Microsoft 365", "macos": "Microsoft 365 for Mac" },
+  "checked": { "windows": null, "macos": "Microsoft 365 for Mac" },
   "groups": {},
   "actions": {},
   "common": {

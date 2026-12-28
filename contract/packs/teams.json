@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "teams",
+  "version": "1.0.0",
+  "name": {"ko": "Microsoft Teams", "en": "Microsoft Teams"},
+  "match": {"windows": ["ms-teams.exe", "teams.exe"], "macos": []},
+  "support": "keys",
+  "palette": "violet",
+  "checked": {"windows": "Microsoft Teams · 데스크톱", "macos": null},
+  "groups": {
+    "voice": {"ko": "회의", "en": "Meeting", "tone": 1},
+    "talk": {"ko": "대화", "en": "Chat", "tone": 2},
+    "jump": {"ko": "이동", "en": "Navigate", "tone": 3}
+  },
+  "actions": {
+    "mute": {"label": {"ko": "회의 음소거 전환", "en": "Toggle mute"}, "icon": "mic", "group": "voice", "win": "Ctrl+Shift+M"},
+    "video": {"label": {"ko": "카메라 전환", "en": "Toggle video"}, "icon": "webcam", "group": "voice", "win": "Ctrl+Shift+O", "gesture": "hold"},
+    "hand": {"label": {"ko": "손 들기·내리기", "en": "Raise or lower hand"}, "icon": "flag", "group": "voice", "win": "Ctrl+Shift+K"},
+    "shareBar": {"label": {"ko": "공유 도구 모음", "en": "Sharing toolbar"}, "icon": "inspector", "group": "voice", "win": "Ctrl+Shift+Space"},
+    "meetingChats": {"label": {"ko": "회의 채팅 목록", "en": "Meeting chats"}, "icon": "chat", "group": "talk", "win": "Ctrl+Alt+B"},
+    "newChat": {"label": {"ko": "새 채팅", "en": "New chat"}, "icon": "inline-chat", "group": "talk", "win": "Ctrl+N"},
+    "go": {"label": {"ko": "대화로 이동", "en": "Go to chat"}, "icon": "forward", "group": "talk", "win": "Ctrl+G"},
+    "search": {"label": {"ko": "검색", "en": "Search"}, "icon": "find", "group": "jump", "win": "Ctrl+E"},
+    "filters": {"label": {"ko": "필터", "en": "Filters"}, "icon": "list", "group": "jump", "win": "Ctrl+Shift+F"},
+    "shortcuts": {"label": {"ko": "단축키", "en": "Shortcuts"}, "icon": "key", "group": "jump", "win": "Ctrl+Period"},
+    "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "jump", "win": "F11"},
+    "settings": {"label": {"ko": "설정", "en": "Settings"}, "icon": "inspector", "group": "jump", "win": "Ctrl+Comma"}
+  },
+  "common": {"new": null, "save": null, "open": null, "pastePlain": null, "redo": null},
+  "modes": [
+    { "id": "voice", "label": {"ko": "회의", "en": "Meeting"}, "pages": [
+      {"shape": "focus", "lead": 1, "cells": ["mute", "video", "hand", "shareBar", "meetingChats", "newChat", "go", "search", "filters", "shortcuts", "full", "settings"]}
+    ] }
+  ]
+}

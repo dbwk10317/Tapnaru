@@ -3,6 +3,7 @@ package deck.dev
 import deck.core.*
 import deck.host.HostServer
 import deck.host.SimPc
+import deck.host.Seen
 import kotlinx.serialization.json.*
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -135,7 +136,13 @@ fun main(args: Array<String>) {
                 fun may(name: String) = o[name]?.jsonPrimitive?.contentOrNull
                 fun make() = SimPc.Window(text("ref"), text("name"), may("pack"))
                 val w = may("window")?.let { named.getOrPut("${text("os")} ${text("ref")} $it", ::make) } ?: make()
-                on!!.second.on { w.link = may("link") ?: "none"; w.mode = may("mode"); val _ = on.first.open(w); changed() }; JsonNull
+                on!!.second.on {
+                    if (o["install"]?.jsonPrimitive?.boolean == true && on.first.installed.none { it.ref == w.ref }) {
+                        on.first.installed += Seen(w.ref, w.name, w.pack, false)
+                        appsChanged()
+                    }
+                    w.link = may("link") ?: "none"; w.mode = may("mode"); val _ = on.first.open(w); changed()
+                }; JsonNull
             }
             // 흉내 낸 OBS. scenes를 주면 그 장면들로 켜고, running이 false면 꺼진 OBS다. pictures는 장면마다 보일 그림 파일이다.
             "obs" -> {

@@ -41,8 +41,10 @@ if (held.gesture !== 'hold') {
 const taps = controls.filter(k => k !== held).map(k => k.cell);
 const roles = {taps, held: held.cell, hold: hold.id, extra: extra.id, tap: s.deck.slots[taps[0]-1].actionId,
   other: s.deck.slots[taps[1]-1].actionId};
+// 새 프로그램을 추가할 자리가 남아 있는 컴퓨터다. 전체 목록은 전수 검사에 쓴다.
+const small = { ...s.library, apps: s.library.apps.filter(a => a.running || a.ref === 'files') };
 const homes = Object.fromEntries(['apps','home','files'].map(id => [id,layout({
-  host:s.hosts[0],live,library:library(s.hosts[0].id,id==='home'?s.library.foreground:id==='apps'?'common':'files'),
+  host:s.hosts[0],live,library:{...small,foreground:id==='home'?s.library.foreground:id==='apps'?'common':'files'},
   pinned:null,home:id==='home',editing:false,scene:id,mode:'',page:0,layouts:{},revision:11
 },'asked')]));
 const editable = structuredClone(s);

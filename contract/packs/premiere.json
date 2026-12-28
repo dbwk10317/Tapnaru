@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "premiere",
+  "version": "1.0.0",
+  "name": {"ko": "Premiere Pro", "en": "Premiere Pro"},
+  "match": {"windows": ["adobe premiere pro.exe"], "macos": []},
+  "support": "keys",
+  "palette": "violet",
+  "checked": {"windows": "Adobe Premiere · Windows", "macos": null},
+  "groups": {
+    "mark": {"ko": "표시", "en": "Mark", "tone": 2},
+    "trim": {"ko": "타임라인", "en": "Timeline", "tone": 1},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "prevMark": {"label": {"ko": "이전 마커", "en": "Previous marker"}, "icon": "key-prev", "group": "mark", "win": "Ctrl+Shift+M"},
+    "prevFrame": {"label": {"ko": "한 프레임 뒤로", "en": "Frame back"}, "icon": "frame-back", "group": "trim", "win": "Left", "repeat": true},
+    "nextFrame": {"label": {"ko": "한 프레임 앞으로", "en": "Frame forward"}, "icon": "frame-forward", "group": "trim", "win": "Right", "repeat": true},
+    "nextMark": {"label": {"ko": "다음 마커", "en": "Next marker"}, "icon": "key-next", "group": "mark", "win": "Shift+M"},
+    "markIn": {"label": {"ko": "시작점", "en": "Mark in"}, "icon": "mark-in", "group": "mark", "win": "I"},
+    "marker": {"label": {"ko": "마커 추가", "en": "Add marker"}, "icon": "marker", "group": "mark", "win": "M"},
+    "markOut": {"label": {"ko": "종료점", "en": "Mark out"}, "icon": "mark-out", "group": "mark", "win": "O"},
+    "cutAt": {"label": {"ko": "편집점 추가", "en": "Add edit"}, "icon": "split", "group": "trim", "win": "Ctrl+K"},
+    "zoomOut": {"label": {"ko": "축소", "en": "Zoom out"}, "icon": "zoom-out", "group": "view", "win": "Minus", "repeat": true},
+    "zoomIn": {"label": {"ko": "확대", "en": "Zoom in"}, "icon": "zoom-in", "group": "view", "win": "Equal", "repeat": true},
+    "toggle": {"label": {"ko": "재생·정지", "en": "Play or stop"}, "icon": "play-stop", "group": "trim", "win": "Space"}
+  },
+  "common": {"redo": {"win": "Ctrl+Shift+Z"}, "pastePlain": null},
+  "modes": [
+    { "id": "trim", "label": {"ko": "타임라인", "en": "Timeline"}, "pages": [
+      {"shape": "timeline", "lead": 12, "cells": ["prevMark", "prevFrame", "nextFrame", "nextMark", "markIn", "marker", "markOut", "cutAt", "common.undo", "zoomOut", "zoomIn", "toggle"]}
+    ] }
+  ]
+}

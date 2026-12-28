@@ -37,6 +37,10 @@ internal sealed unsafe partial class Programs : IDisposable
     private static readonly HashSet<string> Tools = new(StringComparer.OrdinalIgnoreCase) { "explorer.exe", "cmd.exe", "powershell.exe", "mstsc.exe", "taskmgr.exe", "notepad.exe", "mspaint.exe" };
 
     private readonly string salt;
+    private readonly HashSet<string> savedRefs = [];
+    /// <summary>처음 목록을 만들기 전에만 부른다. 새 팩이 생겨도 이미 선택하거나 차단한 앱의 이름표를 유지한다.</summary>
+    internal void Remember(IEnumerable<string> refs) => savedRefs.UnionWith(refs);
+
     private readonly Action changed;
     private readonly Loop lister = new("앱 목록", ApartmentState.STA, ThreadPriority.BelowNormal), opener = new("앱 열기", ApartmentState.STA, ThreadPriority.AboveNormal);
     private readonly Processes listed = new(), opening = new();
@@ -144,8 +148,9 @@ internal sealed unsafe partial class Programs : IDisposable
     private Program Make(string identity, string file, string name, string launch, bool inMenu)
     {
         var pack = Packs.OfProgram(file)?.Id;
-        var alias = pack is not null ? Path.GetFileNameWithoutExtension(file).ToLowerInvariant() : Proof.Encode(SHA256.HashData(Encoding.UTF8.GetBytes(salt + "\n" + identity)))[..12];
-        return new Program("windows:" + alias, HostWire.Tidy(name, 40) is { Length: > 0 } n ? n : "-", pack, launch, inMenu);
+        var key = "windows:" + Proof.Encode(SHA256.HashData(Encoding.UTF8.GetBytes(salt + "\n" + identity)))[..12];
+        if (pack is not null && !savedRefs.Contains(key)) key = "windows:" + Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+        return new Program(key, HostWire.Tidy(name, 40) is { Length: > 0 } n ? n : "-", pack, launch, inMenu);
     }
 
     private readonly Dictionary<string, Program> menu = [];
@@ -193,7 +198,9 @@ internal sealed unsafe partial class Programs : IDisposable
     private void Correct(Process p)
     {
         if (Packs.OfProgram(FileOf(p)) is null || Find(menu, targets, IdentityOf(p), p) is not { Pack: null } was) return;
-        var now = Make(IdentityOf(p), FileOf(p), was.Name, was.Launch, true); if (menu.Values.Any(x => x.Ref == now.Ref)) return;
+        var now = Make(IdentityOf(p), FileOf(p), was.Name, was.Launch, true);
+        if (savedRefs.Contains(was.Ref)) now = now with { Ref = was.Ref };
+        if (menu.Values.Any(x => x != was && x.Ref == now.Ref)) return;
         foreach (var id in menu.Where(x => x.Value == was).Select(x => x.Key).ToList()) menu[id] = now;
         targets = [.. targets.Select(t => t.Program == was ? (t.Path, now) : t)];
     }

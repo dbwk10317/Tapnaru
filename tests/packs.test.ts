@@ -75,6 +75,9 @@ test('배열은 12칸이고, 있는 동작만 가리키며, 그 모드에서 뜻
   for (const { pack } of packs) for (const mode of pack.modes) {
     assert.ok(mode.pages.length >= 1 && mode.pages.length <= 3);
     for (const page of mode.pages) {
+      if (page.shape) assert.ok(['player', 'scenes', 'navigation', 'list', 'timeline', 'focus'].includes(page.shape), pack.id);
+      if (page.shape === 'player') assert.equal(pack.id, 'spotify');
+      if (page.shape === 'scenes') assert.equal(pack.id, 'obs');
       assert.equal(page.cells.length, 12, `${pack.id}/${mode.id}`);
       const used = page.cells.filter((c) => c !== null);
       assert.equal(new Set(used).size, used.length, `${pack.id}/${mode.id}: 같은 쪽에 같은 동작`);

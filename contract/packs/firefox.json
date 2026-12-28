@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "firefox",
+  "version": "1.0.0",
+  "name": {"ko": "Firefox", "en": "Firefox"},
+  "match": {"windows": ["firefox.exe"], "macos": []},
+  "support": "keys",
+  "palette": "amber",
+  "checked": {"windows": "Mozilla · Firefox", "macos": null},
+  "groups": {
+    "nav": {"ko": "탐색", "en": "Browse", "tone": 1},
+    "tabs": {"ko": "탭", "en": "Tabs", "tone": 2},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "back": {"label": {"ko": "뒤로", "en": "Back"}, "icon": "back", "group": "nav", "win": "Alt+Left"},
+    "forward": {"label": {"ko": "앞으로", "en": "Forward"}, "icon": "forward", "group": "nav", "win": "Alt+Right"},
+    "newTab": {"label": {"ko": "새 탭", "en": "New tab"}, "icon": "new-tab", "group": "tabs", "win": "Ctrl+T"},
+    "closeTab": {"label": {"ko": "탭 닫기", "en": "Close tab"}, "icon": "close-tab", "group": "tabs", "win": "Ctrl+W"},
+    "reload": {"label": {"ko": "새로고침", "en": "Reload"}, "icon": "reload", "group": "nav", "win": "F5"},
+    "prevTab": {"label": {"ko": "이전 탭", "en": "Previous tab"}, "icon": "prev-tab", "group": "tabs", "win": "Ctrl+PageUp"},
+    "nextTab": {"label": {"ko": "다음 탭", "en": "Next tab"}, "icon": "next-tab", "group": "tabs", "win": "Ctrl+PageDown"},
+    "reopen": {"label": {"ko": "닫은 탭 열기", "en": "Reopen tab"}, "icon": "reopen-tab", "group": "tabs", "win": "Ctrl+Shift+T"},
+    "bookmark": {"label": {"ko": "북마크", "en": "Bookmark"}, "icon": "bookmark", "group": "view", "win": "Ctrl+D"},
+    "address": {"label": {"ko": "주소 표시줄", "en": "Address bar"}, "icon": "address", "group": "nav", "win": "Ctrl+L"},
+    "downloads": {"label": {"ko": "다운로드", "en": "Downloads"}, "icon": "downloads", "group": "view", "win": "Ctrl+J"},
+    "sidebar": {"label": {"ko": "북마크 사이드바", "en": "Bookmarks sidebar"}, "icon": "bookmarks-bar", "group": "view", "win": "Ctrl+B"},
+    "private": {"label": {"ko": "사생활 보호 창", "en": "Private window"}, "icon": "private", "group": "tabs", "win": "Ctrl+Shift+P"},
+    "lastTab": {"label": {"ko": "마지막 탭", "en": "Last tab"}, "icon": "tab-overview", "group": "tabs", "win": "Ctrl+9"},
+    "full": {"label": {"ko": "전체 화면", "en": "Full screen"}, "icon": "fullscreen", "group": "view", "win": "F11"},
+    "out": {"label": {"ko": "축소", "en": "Zoom out"}, "icon": "zoom-out", "group": "view", "win": "Ctrl+Minus"},
+    "reset": {"label": {"ko": "원래 크기", "en": "Actual size"}, "icon": "zoom-reset", "group": "view", "win": "Ctrl+0"},
+    "hard": {"label": {"ko": "캐시 없이 새로고침", "en": "Bypass cache"}, "icon": "reload", "group": "nav", "win": "Ctrl+F5"}
+  },
+  "modes": [
+    { "id": "nav", "label": {"ko": "탐색", "en": "Browse"}, "pages": [
+      {"shape": "navigation", "lead": 8, "cells": ["back", "forward", "common.find", "newTab", "closeTab", "reload", "prevTab", "nextTab", "common.undo", "reopen", "bookmark", "address"]},
+      {"shape": "list", "lead": 2, "cells": ["downloads", "sidebar", "common.find", "private", "lastTab", "full", "prevTab", "nextTab", "common.undo", "out", "reset", "hard"]}
+    ] }
+  ]
+}

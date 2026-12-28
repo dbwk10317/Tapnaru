@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "illustrator",
+  "version": "1.0.0",
+  "name": {"ko": "Illustrator", "en": "Illustrator"},
+  "match": {"windows": ["illustrator.exe"], "macos": []},
+  "support": "keys",
+  "palette": "amber",
+  "checked": {"windows": "Adobe Illustrator · Windows", "macos": null},
+  "groups": {
+    "tools": {"ko": "도구", "en": "Tools", "tone": 1},
+    "shape": {"ko": "도형", "en": "Shape", "tone": 2},
+    "view": {"ko": "보기", "en": "View", "tone": 3}
+  },
+  "actions": {
+    "select": {"label": {"ko": "선택", "en": "Selection"}, "icon": "select", "group": "tools", "win": "V"},
+    "direct": {"label": {"ko": "직접 선택", "en": "Direct selection"}, "icon": "path-node", "group": "tools", "win": "A"},
+    "pen": {"label": {"ko": "펜", "en": "Pen"}, "icon": "pen", "group": "tools", "win": "P"},
+    "rectangle": {"label": {"ko": "사각형", "en": "Rectangle"}, "icon": "shapes", "group": "shape", "win": "M"},
+    "build": {"label": {"ko": "도형 구성", "en": "Shape Builder"}, "icon": "shape-builder", "group": "shape", "win": "Shift+M"},
+    "eyedropper": {"label": {"ko": "스포이드", "en": "Eyedropper"}, "icon": "eyedropper", "group": "tools", "win": "I"},
+    "group": {"label": {"ko": "그룹 만들기", "en": "Group"}, "icon": "group", "group": "shape", "win": "Ctrl+G"},
+    "ungroup": {"label": {"ko": "그룹 해제", "en": "Ungroup"}, "icon": "ungroup", "group": "shape", "win": "Ctrl+Shift+G"},
+    "smart": {"label": {"ko": "고급 안내선", "en": "Smart Guides"}, "icon": "snap", "group": "view", "win": "Ctrl+U"},
+    "outline": {"label": {"ko": "윤곽선 보기", "en": "Toggle outline"}, "icon": "wireframe", "group": "view", "win": "Ctrl+Y"},
+    "fit": {"label": {"ko": "모든 아트보드", "en": "All artboards"}, "icon": "fit-screen", "group": "view", "win": "Ctrl+Alt+0"}
+  },
+  "common": {"redo": {"win": "Ctrl+Shift+Z"}, "pastePlain": null},
+  "modes": [
+    { "id": "draw", "label": {"ko": "그리기", "en": "Draw"}, "pages": [
+      {"lead": 3, "cells": ["select", "direct", "pen", "rectangle", "build", "eyedropper", "group", "ungroup", "common.undo", "smart", "outline", "fit"]}
+    ] }
+  ]
+}

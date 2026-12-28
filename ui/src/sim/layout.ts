@@ -93,6 +93,7 @@ export function layout(ctx: Context, cause: Deck['cause']): Deck {
   const page = Math.min(ctx.page, sheets.length - 1);
   const sheet = sheets[page]!;
   const d: Deck = {
+    ...(!ctx.editing && mode.pages[page]?.shape ? { shape: mode.pages[page]!.shape } : {}),
     hostId: host.id, revision, cause, pending: scene === 'pending', pinned: !!pinned, blocked: app?.state === 'blocked',
     app: scene === 'observing' ? null : { ref: source.id, name: source.name, link: live?.link === 'lost' || scene === 'lost' ? 'lost' : linked ? 'linked' : 'keys', icon: app?.icon ?? null, palette: source.palette },
     away: pinned && pinned !== library.foreground && !behindLive ? { name: pack(library.foreground!).name.en, canReturn: true } : null,

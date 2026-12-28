@@ -205,7 +205,7 @@ def picture(name, alt):
         if name.startswith('pc-') or name == 'scan':
             im.save(buf, 'PNG', optimize=True)
             return datalink('image/png', buf.getvalue())
-        im.save(buf, 'JPEG', quality=94, subsampling=0, optimize=True)
+        im.save(buf, 'JPEG', quality=87, subsampling=0, optimize=True)
         return datalink('image/jpeg', buf.getvalue())
 
     im = still(name, 'dark' if darkonly else 'light')
@@ -301,20 +301,22 @@ def print_plan():
         if pack['modes'] and (name == 'common' or pack['match'].get('windows') or pack['match'].get('window')):
             packs[name] = pack
     counts = {k: sum(len(m['pages']) for m in p['modes']) for k,p in packs.items()}
-    # 차례 밑은 네 판, 그 뒤는 두 열로 최대 여섯 판. 한 앱의 배열은 붙여 둔다.
-    pages = []
+    # 첫 장은 찾아보기와 실제 체험 화면이다. 한 앱의 배열은 붙여 둔다.
+    pages = [[], [('common', counts.pop('common'))]]
     while counts:
-        name = 'common' if not pages else max(counts, key=counts.get)
+        name = max(counts, key=counts.get)
         n = counts.pop(name)
-        if not pages:
-            pages.append([(name, min(4,n))])
-            n -= 4
         while n > 6:
             pages.append([(name,6)])
             n -= 6
         if n <= 0:
             continue
         page = [(name,n)]
+        if n == 4:
+            # 한 쪽짜리 팩이 마지막 장에 혼자 남지 않도록 빈 줄에 붙인다.
+            extra = next((k for k in reversed(counts) if counts[k] == 1), None)
+            if extra:
+                page.append((extra, counts.pop(extra)))
         if n <= 2:
             # 마지막 한 줄과 함께 들어가는 팩을 고른다. 작은 팩만 있으면 두 줄을 채운다.
             other = next((k for k in reversed(counts) if counts[k] == 4), None)
@@ -397,9 +399,9 @@ def atlas(first):
     jumps = ''.join(f'<a href="#pack-{k}">{escape(names[k])}<span>{n}</span></a>'
                     for k,n in spots.items())
     index = ('<section id="layouts"><h2><span class="no">부록</span>앱별 배열</h2>'
-             '<p>키 이름 아래에는 길게 누를 때의 동작이 적혀 있습니다. '
+             '<p>아래 표는 편집할 때의 순서입니다. 작은 글씨는 길게 누를 때의 동작입니다. '
              '<a class="spec" href="spec/Keys.md">동작과 단축키 전체</a></p>'
-             f'<nav class="pack-index" aria-label="앱별 차례">{jumps}</nav></section>')
+             f'<nav class="pack-index" aria-label="앱별 차례">{jumps}</nav>' + shot('catalog', '앱 보관함에서 전용 배열 체험하기') + '</section>')
     visited = set()
     for i,groups in enumerate(PLAN):
         plate = index if i == 0 else ''
@@ -446,7 +448,7 @@ def document():
             contents.append((anchor,number,title,i))
             src = src.replace(f'<h2>{title}</h2>',f'<h2><span class="no">{number}</span>{title}</h2>')
         pages.append(('',src.strip()))
-    require(len(contents)==18, '본문 장 수를 점검하세요.')
+    require(len(contents)==19, '본문 장 수를 점검하세요.')
     appendix, bank = atlas(len(pages)+1)
     contents.append(('layouts','부록','앱별 배열',len(pages)+1))
     pages.extend(appendix)
@@ -755,7 +757,7 @@ def main():
         browser = pw.chromium.launch(channel='chrome',headless=True)
         names = sorted(set(original(n) for n in re.findall(r'\{\{img ([-\w]+)\|',read(SRC/'content.html'))))
         for theme in ('light','dark'):
-            capture(browser,names,theme)
+            capture(browser,[*names,'catalog'],theme)
         if args.readme:
             readme(browser)
         expected,contents = document()

@@ -111,9 +111,9 @@
       "label": { "ko": "편집", "en": "Edit" },
       "link": ["media", "cut", "edit", "fairlight"],
       "pages": [
-        { "lead": 12, "cells": ["prev", "reverse", "forward", "next", "in", "marker", "out", "split", "undo", "rippleCut", "full", "play"] },
-        { "lead": 11, "cells": ["prev", "frameBack", "frameForward", "next", "rippleStart", "nudgeLeft", "nudgeRight", "rippleEnd", "undo", "snap", "playAround", "play"] },
-        { "lead": 2, "cells": ["insert", "overwrite", "placeOnTop", "append", "in", "sourceTimeline", "out", "transition", "undo", "redo", "fit", "play"] }
+        { "shape": "timeline", "lead": 12, "cells": ["prev", "reverse", "forward", "next", "in", "marker", "out", "split", "undo", "rippleCut", "full", "play"] },
+        { "shape": "timeline", "lead": 11, "cells": ["prev", "frameBack", "frameForward", "next", "rippleStart", "nudgeLeft", "nudgeRight", "rippleEnd", "undo", "snap", "playAround", "play"] },
+        { "shape": "timeline", "lead": 2, "cells": ["insert", "overwrite", "placeOnTop", "append", "in", "sourceTimeline", "out", "transition", "undo", "redo", "fit", "play"] }
       ]
     },
     {
@@ -121,8 +121,8 @@
       "label": { "ko": "컬러", "en": "Color" },
       "link": ["color"],
       "pages": [
-        { "lead": 12, "cells": ["prev", "nodePrev", "nodeNext", "next", "nodeAdd", "nodeToggle", "bypass", "still", "undo", "compare", "full", "play"] },
-        { "lead": 2, "cells": ["stillPrev", "nodeLayer", "nodeParallel", "stillNext", "loop", "nodesAll", "highlight", "autoColor", "undo", "redo", "scopes", "play"] }
+        { "shape": "timeline", "lead": 12, "cells": ["prev", "nodePrev", "nodeNext", "next", "nodeAdd", "nodeToggle", "bypass", "still", "undo", "compare", "full", "play"] },
+        { "shape": "timeline", "lead": 2, "cells": ["stillPrev", "nodeLayer", "nodeParallel", "stillNext", "loop", "nodesAll", "highlight", "autoColor", "undo", "redo", "scopes", "play"] }
       ]
     },
     {

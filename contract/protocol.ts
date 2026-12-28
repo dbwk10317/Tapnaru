@@ -205,7 +205,11 @@ export interface MapItem {
 
 export interface AudioReport {
   mixer?: { ref: string; name: string; volume: number; muted: boolean }[] | null;
-  spotify?: { gen: number; title: string; artist: string; playing: boolean; previous: boolean; toggle: boolean; next: boolean } | null;
+  spotify?: {
+    gen: number; title: string; artist: string; playing: boolean; previous: boolean; toggle: boolean; next: boolean;
+    /** Windows가 길이와 위치를 모두 알려 준 경우에만 보낸다. 일시 정지 중에도 표시는 유지한다. */
+    elapsedSec?: number | null; durationSec?: number | null;
+  } | null;
   output: {
     ref: string;              // 세션 안에서만 쓰는 별칭
     gen: number;              // 붙거나 떨어지거나 기본 장치가 바뀔 때마다 오른다.

@@ -27,7 +27,7 @@ public sealed class RunnerTests
         public void Execute(Verdict.Run how, ToHost.Action a, Action<Done> done) => done(new Done("done"));
         public void Shot(string pack, string item, Action<string?> done) => done(null);
         public void Ask(Ask? what) { Asks++; Asked = what; Stumble("묻기"); }
-        public void Begin(Runner runner) { Runner = runner; Stumble("시작"); }
+        public void Begin(Runner runner, IEnumerable<string> savedRefs) { Runner = runner; Stumble("시작"); }
         public void Rest(Host host) => Stumble("쉬기");
         public void Teach() { Taught++; Runner.Post(h => h.LearnKeys(new Dictionary<string, string?> { ["blender.move"] = "Alt+W" })); }
         public void Dispose() => Ended++;

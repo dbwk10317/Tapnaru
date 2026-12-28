@@ -3,7 +3,7 @@
  * 태블릿은 이름·기호·배열을, 컴퓨터는 실행할 단축키를 같은 파일에서 읽는다. 태블릿은 동작 이름만 보낸다.
  */
 
-import type { Palette, Text, Tone } from './deck-ui.ts';
+import type { KeyShape, Palette, Text, Tone } from './deck-ui.ts';
 
 export interface Pack {
   format: 1;
@@ -125,7 +125,7 @@ export interface PackMode {
    * 떨어져서 조종하는 동작(scope가 host인 link)이 있는 모드는 그 앱이 뒤에 있어도 쓸 수 있다. 고정해 두고 다른 앱을 쓸 때 보이는 모드이고,
    * 연동을 켜 두었으면 처음 보이는 모드이기도 하다.
    */
-  pages: { lead: number | null; cells: (string | null)[] }[];
+  pages: { shape?: KeyShape; lead: number | null; cells: (string | null)[] }[];
 }
 
 const WIN_MODS = ['Ctrl', 'Alt', 'Shift'];
