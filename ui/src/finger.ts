@@ -61,7 +61,9 @@ export type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
  * 브라우저도 가까운 것을 골라 주지만 손을 뗀 자리에서, 그때의 화면으로 고른다. 닿을 때 정해야 본 것이 눌린다.
  */
 export function meant(x: number, y: number): HTMLButtonElement | Field | null {
-  const hit = under({ clientX: x, clientY: y })?.closest('button,.keys,.fader,' + FIELD);
+  const surface = under({ clientX: x, clientY: y });
+  if (surface?.matches('.drawer-veil,.drawer-edge,.drawer')) return null;
+  const hit = surface?.closest('button,.keys,.fader,' + FIELD);
   let best: Element | null = hit ?? null, least = Infinity;
   if (!hit) for (const el of document.querySelectorAll('button,.fader,' + FIELD)) {
     if (!reaches(x, y, el.getBoundingClientRect())) continue;

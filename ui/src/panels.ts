@@ -1,6 +1,7 @@
+import { mixerRow } from './mixer.ts';
 import { matchesApp } from './app-search.ts';
 import type { LibraryApp, Prefs } from '../../contract/deck-ui.ts';
-import { badge, bold, btn, check, chosen, confirmRow, div, el, field, heading, mark, named, note, portButton, put, row, segments, span, stack } from './dom.ts';
+import { badge, bold, btn, check, chosen, confirmRow, div, field, heading, mark, note, portButton, put, row, segments, span, stack } from './dom.ts';
 import { icon } from './icons.ts';
 import { silent } from './feedback.ts';
 import { keyed } from './fresh.ts';
@@ -150,20 +151,7 @@ export function outputView(ctx: Session) {
   for (const c of mixer) {
     const copies = mixer.filter(x => x.name === c.name);
     const name = copies.length > 1 ? c.name + ' ' + (copies.indexOf(c) + 1) : c.name;
-    const input = named(el('input'), name + ' · ' + tr('appVolumes')), value = span('mix-percent', amount(c.volume));
-    input.type = 'range'; input.min = '0'; input.max = '100'; input.defaultValue = String(c.volume);
-    input.onpointerdown = () => input.dataset.drag = 'true';
-    input.onpointerup = input.onpointercancel = () => { delete input.dataset.drag; };
-    const level = () => {
-      put(value, amount(input.valueAsNumber));
-      input.style.setProperty('--percent', input.value + '%');
-    };
-    level();
-    input.oninput = level;
-    input.onchange = () => ctx.send({ t: 'channel.volume', token, ref: c.ref, value: input.valueAsNumber });
-    const mute = chosen(btn('', () => ctx.send({ t: 'channel.mute', token, ref: c.ref, on: !c.muted }), c.muted ? 'mute' : 'audio'), c.muted);
-    named(mute, name + ' · ' + tr(c.muted ? 'unmute' : 'mute'));
-    body.append(keyed(div('line mixer-row', div('grow', row(bold(name), span('spacer'), value), input), mute), 'channel', token, c.ref));
+    body.append(mixerRow(ctx, token, c, name).node);
   }
   if (mixer.length) body.append(heading(tr('output')));
   body.append(div('signal-path', source, routes));

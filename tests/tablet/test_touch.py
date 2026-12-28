@@ -139,6 +139,8 @@ def test_key(name, keys, deck, pcs, finger):
 def test_palm_elsewhere(where, deck, finger):
     """키가 아닌 곳에 얹힌 손바닥이 마이크를 끄거나 음량을 바꾸지 않는다."""
     now = lambda: (deck.now('audio')['output'].get('volume'), [m['live'] for m in deck.now('audio')['mics']])
+    deck.press('공통 도구')
+    until('공통 도구', lambda: deck.js("!!document.querySelector('.rail:not([inert])')?.offsetWidth"))
     x, y, _, _ = deck.spot(f"document.querySelector('{where}')"); before = now()
 
     def rest(f):
@@ -147,6 +149,7 @@ def test_palm_elsewhere(where, deck, finger):
         f.up()
     finger.play(rest, 700)
     assert now() == before
+    deck.back(); time.sleep(.5)
 
 
 @pytest.mark.parametrize('dx, dy, opens', [(0, 0, True), (15, 0, True), (0, 24, True), (-90, 0, False)], ids=['곧은 누름', '10px 구른 손끝', '16px 내려간 손끝', '60px 미끄러진 손끝'])

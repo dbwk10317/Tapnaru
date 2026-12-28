@@ -1,6 +1,6 @@
 """ui/design의 SVG에서 프로그램 아이콘을 만든다.
 
-    tools/python/.venv 의 python scripts/icons.py
+    python scripts/icons.py
 
 결과(원본이 바뀌었을 때만 다시 만든다. 결과물은 저장소에 둔다)
     windows/Deck.App/Assets/app.ico        실행 파일 아이콘. 크기마다 따로 그린 원본을 쓴다.

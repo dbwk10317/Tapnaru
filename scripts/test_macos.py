@@ -6,7 +6,7 @@
     python scripts/test_macos.py --net        태블릿의 연결 시험을 이 서버에 한다
     python scripts/test_macos.py --types      맥에서만 컴파일되는 부분의 형식을 본다
 
-Swift와 Microsoft의 C++ 도구, Windows SDK를 쓴다. 작업 공간의 tools/apps에 풀어 둔 것을 먼저 쓰고, 없으면 설치된 것을 쓴다.
+Swift와 Microsoft의 C++ 도구, Windows SDK를 쓴다. PATH에 swift와 swiftc가 있어야 한다.
 
 --net은 태블릿 앱과 같은 연결 코드(Kotlin)를 TLS로 붙인다. 서버와 판단은 맥의 것 그대로이고, 맥에서는 운영체제가 하는 소켓과 TLS를 macos/Tests/Net/front.py가 맡는다. 자바 21이 필요하다.
 
@@ -18,22 +18,11 @@ import os, re, shutil, subprocess, sys, time, xml.etree.ElementTree as tree
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent; mac = root / 'macos'; apps = root.parent / 'tools' / 'apps'
+root = Path(__file__).resolve().parent.parent; mac = root / 'macos'
 lab = mac / '.build' / 'pc'; low, idle = 0x4000, 0x40          # 다른 일을 방해하지 않도록 우선순위를 낮춘다.
 
-def newest(pattern): return max(apps.glob(pattern), default=None, key=lambda p: [int(n) for n in re.findall(r'\d+', p.name)])
-def tools():
-    """Swift를 돌릴 환경과, swiftc와 링커에 알려 줄 것"""
-    env = dict(os.environ); swift, ms = newest('swift-*'), newest('msvc-*')
-    if not swift or not ms: return env, [], []
-    chain, runs, sdk = next(swift.glob('Toolchains/*/usr/bin')), next(swift.glob('Runtimes/*/usr/bin')), next(swift.glob('Platforms/*/Windows.platform/Developer/SDKs/Windows.sdk'))
-    vc, kit = next(ms.glob('VC/Tools/MSVC/*')), ms / 'Windows Kits' / '10'; k = next((kit / 'Include').iterdir()).name
-    libs = [vc / 'lib/x64', kit / f'Lib/{k}/ucrt/x64', kit / f'Lib/{k}/um/x64']
-    env |= {'SDKROOT': str(sdk), 'VCToolsInstallDir': f'{vc}\\', 'VCToolsVersion': vc.name, 'VCINSTALLDIR': f'{ms / "VC"}\\', 'WindowsSdkDir': f'{kit}\\', 'WindowsSDKVersion': f'{k}\\', 'UniversalCRTSdkDir': f'{kit}\\', 'UCRTVersion': k,
-            'VSCMD_ARG_TGT_ARCH': 'x64', 'VSCMD_ARG_HOST_ARCH': 'x64', 'INCLUDE': ';'.join(map(str, [vc / 'include'] + [kit / f'Include/{k}' / d for d in ('ucrt', 'shared', 'um', 'winrt')])), 'LIB': ';'.join(map(str, libs))}
-    env['PATH'] = ';'.join(map(str, [chain, runs, vc / 'bin/Hostx64/x64', kit / f'bin/{k}/x64'])) + ';' + env['PATH']
-    return env, ['-windows-sdk-root', str(kit), '-windows-sdk-version', k, '-visualc-tools-root', str(vc), '-visualc-tools-version', vc.name], [f'-libpath:{d}' for d in libs]
-env, flags, links = tools()
+env = dict(os.environ)
+
 def run(*what, cwd=mac, rank=low, **more):
     exe = shutil.which(str(what[0]), path=env['PATH']) or sys.exit(f'{what[0]}이(가) 없다. 맨 위의 설명을 본다.')
     r = subprocess.run([exe, *map(str, what[1:])], cwd=cwd, env=env | more, capture_output=True, creationflags=rank); return r.returncode, (r.stdout + r.stderr).decode('utf-8', 'replace').replace('\r\n', '\n')
@@ -44,8 +33,7 @@ def troubles(text): return list(dict.fromkeys(l for l in text.split('\n') if re.
 def made():
     """시험할 실행 파일을 만든다."""
     begun = time.time(); print('만들고 있습니다.', flush=True)
-    more = [x for f in flags for x in ('-Xswiftc', f)] + [x for f in links for x in ('-Xlinker', f)]
-    build = ['swift', 'build', '--product', 'Trial', '--package-path', mac, '--scratch-path', lab, '--disable-sandbox', *more]; code, said = run(*build)
+    build = ['swift', 'build', '--product', 'Trial', '--package-path', mac, '--scratch-path', lab, '--disable-sandbox']; code, said = run(*build)
     if code: sys.exit('\n'.join(troubles(said)) or said[-3000:])
     # 만든 것이 놓이는 자리는 SwiftPM의 판마다 다르다. 폴더를 뒤지면 전에 만든 것을 집을 수 있다.
     code, where = run(*build, '--show-bin-path'); exe = Path(where.strip().split('\n')[-1]) / 'Trial.exe'
@@ -65,11 +53,10 @@ def trials(names, copies):
     print(f'모두 {want}건 통과, {time.time() - begun:.0f}초' if good == want else f'{want}건 가운데 {good}건 통과'); sys.exit(good != want)
 
 def net():
-    exe, droid, jdk, begun = made(), root / 'android', newest('jdk-*'), time.time(); out = droid / 'host/build/test-results/net'; shutil.rmtree(out, ignore_errors=True)
-    more = {'JAVA_HOME': str(jdk), 'GRADLE_USER_HOME': str(root.parent / 'tools' / 'cache' / 'gradle')} if jdk else {}
-    java = jdk / 'bin/java.exe' if jdk else Path(os.environ['JAVA_HOME']) / 'bin/java' if 'JAVA_HOME' in os.environ else 'java'
+    exe, droid, begun = made(), root / 'android', time.time(); out = droid / 'host/build/test-results/net'; shutil.rmtree(out, ignore_errors=True)
+    java = Path(os.environ['JAVA_HOME']) / 'bin/java.exe' if 'JAVA_HOME' in os.environ else 'java'
     # 실행 파일과 앞에 줄 말을 |로 나눈다. gradlew.bat을 거치면 cmd가 |를 제 뜻으로 읽으므로 자바로 바로 부른다.
-    code, said = run(java, '-jar', droid / 'gradle/wrapper/gradle-wrapper.jar', '--console=plain', '-q', ':host:net', '-Dos=macos', '-Dlab=' + '|'.join([sys.executable, '-Xutf8', str(mac / 'Tests/Net/front.py'), str(exe)]), cwd=droid, **more)
+    code, said = run(java, '-jar', droid / 'gradle/wrapper/gradle-wrapper.jar', '--console=plain', '-q', ':host:net', '-Dos=macos', '-Dlab=' + '|'.join([sys.executable, '-Xutf8', str(mac / 'Tests/Net/front.py'), str(exe)]), cwd=droid)
     cases = [c for f in out.glob('*.xml') for c in tree.parse(f).getroot().iter()]; ran, bad = [c for c in cases if c.tag == 'testcase'], [c for c in cases if c.tag == 'failure']
     for c in cases:
         if c.tag == 'system-out' and c.text: print(c.text.strip())
@@ -102,7 +89,7 @@ def like_mac(t):
 SAME = {'EINPROGRESS', 'EINTR', 'EPERM', 'O_CREAT', 'O_RDWR', 'SIGINT', 'SIGTERM', 'close', 'errno', 'exit', 'fflush', 'getpid', 'signal', 'stdout'}      # strlen은 맥에서 UInt를 돌려준다.
 def signs(f): return {re.sub(r'\s+', ' ', x) for x in re.findall(r'^(?:    static )?(?:func|var) [^{=]*(?=\{)', f.read_text('utf-8'), re.M)}
 def types():
-    kit = mac / 'Tests' / 'Types'; out = mac / '.build' / 'types'; docs = root.parent / 'tools' / 'cache' / 'apple-docs' if apps.exists() else out / 'docs'; bad = 0
+    kit = mac / 'Tests' / 'Types'; out = mac / '.build' / 'types'; docs = out / 'docs'; bad = 0
     shutil.rmtree(out / 'src', ignore_errors=True); (out / 'mod').mkdir(parents=True, exist_ok=True); docs.mkdir(parents=True, exist_ok=True)
     (out / 'branches.swift').write_text(branches(), 'utf-8', newline='\n'); thin = [f for f in sources('Deck') if f.name != 'Bridge.swift']
     for what in ((out / 'MacKit.swift', out / 'branches.swift', *thin), ('--imports', *sources('Deck'))):
@@ -110,7 +97,7 @@ def types():
         if r.returncode or '없음' in said: print(said, end='')
     odd = signs(mac / 'Sources/Deck/Bridge.swift') ^ signs(kit / 'Twin.swift')
     if odd: bad += 1; print('Bridge.swift와 Twin.swift가 다르다:', *sorted(odd), sep='\n  ')
-    base = ['swiftc', '-swift-version', '5', '-package-name', 'deck', *flags, '-I', out / 'mod']
+    base = ['swiftc', '-swift-version', '5', '-package-name', 'deck', '-I', out / 'mod']
     def build(name, files, *how):
         nonlocal bad; code, said = run(*base, *how, '-module-name', name, *files); seen = troubles(said)
         for l in seen[:40]: print(l.replace(str(out / 'src') + '\\', ''))

@@ -1,20 +1,12 @@
-# build.ps1과 test.ps1이 함께 쓴다. 도구가 있는 자리를 찾고, 명령을 나란히 돌리고, 떨어진 것의 기록만 보여 준다.
-# 작업 공간의 tools에 풀어 둔 도구를 먼저 쓰고 없으면 이 컴퓨터에 설치된 것을 쓴다. 환경 변수는 여기서 부르는 명령에만 주고 이 창의 것은 바꾸지 않는다.
-
+# 빌드와 시험은 설치된 명령과 명시한 SDK를 쓴다. 환경은 자식 프로세스에만 전달한다.
 $project = Split-Path $PSScriptRoot
-$tools = Join-Path (Split-Path $project) 'tools'
 $logs = Join-Path ([IO.Path]::GetTempPath()) "deck-$PID-$([guid]::NewGuid().ToString('N'))"
 
-function Get-Newest([string] $Pattern) {
-    # 숫자의 자릿수를 맞춰 글자로 견주면 9보다 10이 뒤에 온다.
-    Get-Item (Join-Path $tools $Pattern) -ErrorAction Ignore | Sort-Object { [regex]::Replace($_.FullName, '\d+', { $args[0].Value.PadLeft(8, '0') }) } | Select-Object -Last 1 -ExpandProperty FullName
-}
-
-$node = (Get-Newest 'apps\node-*\*\node.exe') ?? (Get-Command node -ErrorAction Ignore)?.Source
-$java = (Get-Newest 'apps\jdk-21*') ?? $env:JAVA_HOME
-$android = (Get-Newest 'apps\android-sdk') ?? $env:ANDROID_HOME
-$python = (Get-Newest 'python\.venv\Scripts\python.exe') ?? (Get-Command python -ErrorAction Ignore)?.Source
-$dotnet = (Get-Command dotnet -ErrorAction Ignore)?.Source
+$node = (Get-Command node.exe -CommandType Application -TotalCount 1 -ErrorAction Ignore)?.Source
+$dotnet = (Get-Command dotnet.exe -CommandType Application -TotalCount 1 -ErrorAction Ignore)?.Source
+$java = $env:JAVA_HOME
+$android = $env:ANDROID_HOME ?? $env:ANDROID_SDK_ROOT ?? (Join-Path $env:LOCALAPPDATA 'Android\Sdk')
+$python = $env:PLAYWRIGHT_PYTHON ?? (Get-Command python.exe -CommandType Application -TotalCount 1 -ErrorAction Ignore)?.Source
 
 $place = @{
     DOTNET_CLI_TELEMETRY_OPTOUT = '1'; DOTNET_NOLOGO = '1'; DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'; DOTNET_CLI_UI_LANGUAGE = 'en'
@@ -22,15 +14,11 @@ $place = @{
 }
 if ($java) { $place.JAVA_HOME = $java }
 if ($android) { $place.ANDROID_HOME = $android }
-if ($node) { $place.PATH = "$(Split-Path $node);$env:PATH" }
-if (Test-Path (Join-Path $tools 'cache')) {
-    # 내려받은 부품은 작업 공간의 tools\cache에 모은다.
-    foreach ($one in @{ GRADLE_USER_HOME = 'gradle'; NUGET_PACKAGES = 'nuget'; npm_config_cache = 'npm'; ANDROID_USER_HOME = 'android' }.GetEnumerator()) { $place[$one.Key] = Join-Path $tools "cache\$($one.Value)" }
-}
+if ($python) { $place.PLAYWRIGHT_PYTHON = $python }
 
 # 명령 하나를 뒤에서 시작한다. 말은 파일로 받는다. Gradle과 .NET은 뒤에 남는 프로그램을 띄우기도 해서, 말을 관으로 받으면 그것이 끝날 때까지 기다리게 된다.
 function Start-Step([string] $Name, [string] $Folder, [string] $Exe, [string[]] $With, [scriptblock] $Tell, [hashtable] $More = @{}) {
-    if (-not $Exe) { throw "${Name}에 쓰는 도구가 없습니다. scripts\setup-toolchain.ps1과 README를 보세요." }
+    if (-not $Exe) { throw "${Name}에 쓰는 도구가 없습니다. README.md의 준비 단계를 확인하세요." }
     $null = New-Item -ItemType Directory -Force $logs
     $log = Join-Path $logs ($Name + '.log')
     $line = (@($Exe) + $With | ForEach-Object { '"' + $_ + '"' }) -join ' '

@@ -11,14 +11,24 @@
 param([string] $Java = $env:JAVA_HOME)
 $ErrorActionPreference = 'Stop'
 
+if ($env:DECK_SIGNING) {
+    if (-not [IO.Path]::IsPathFullyQualified($env:DECK_SIGNING) -or -not (Test-Path -LiteralPath $env:DECK_SIGNING -PathType Leaf)) {
+        throw 'DECK_SIGNING에 기존 signing.properties의 절대 경로를 지정하거나 변수를 해제하세요.'
+    }
+    Write-Host 'DECK_SIGNING에서 지정한 서명 설정을 사용합니다.'
+    exit 0
+}
+
 $place = Join-Path $HOME '.deck\signing'
 $store = Join-Path $place 'deck-release.p12'
 $note = Join-Path $place 'signing.properties'
 if ((Test-Path $store) -and (Test-Path $note)) { Write-Host "이미 있습니다: $place"; exit 0 }
 if ((Test-Path $store) -or (Test-Path $note)) { throw "키와 설명 가운데 하나만 있습니다. 덮어쓰지 않습니다: $place" }
 
-$keytool = @(if ($Java) { Join-Path $Java 'bin\keytool.exe' }; Join-Path $PSScriptRoot '..\..\tools\apps\jdk-21.0.13.1\bin\keytool.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $keytool) { throw 'JAVA_HOME에 JDK 21의 위치를 적어 주세요.' }
+if (-not $Java -or -not (Test-Path -LiteralPath (Join-Path $Java 'bin\keytool.exe'))) {
+    throw 'JAVA_HOME을 JDK 21 폴더로 설정하세요.'
+}
+$keytool = Join-Path $Java 'bin\keytool.exe'
 
 # 상속을 끊고 이 사용자만 쓰게 한 뒤에 만든다.
 $null = New-Item -ItemType Directory -Force $place

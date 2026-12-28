@@ -28,7 +28,7 @@ from playwright.sync_api import sync_playwright
 
 UI = Path(__file__).resolve().parents[1]
 ROOT = UI.parent
-JAVA = Path(os.environ.get('JAVA_HOME') or max((ROOT.parent / 'tools/apps').glob('jdk-21*'), default='')) / 'bin/java.exe'
+JAVA = Path(os.environ['JAVA_HOME']) / 'bin/java.exe' if os.environ.get('JAVA_HOME') else 'java'
 SIZES = [(1280, 800), (1280, 800), (1280, 752), (1138, 711), (960, 600)]
 # 화면 배율을 가장 크게 쓰는 태블릿, 나눠 쓰는 화면, 떠 있는 작은 창. 키 자리가 위아래로 흐른다.
 NARROW = [(854, 534), (854, 534), (640, 800), (500, 760), (390, 700)]
@@ -306,7 +306,10 @@ class Storm:
                 elif dice < .285: self.size = r.choice(self.sizes); self.note('크기 {}×{}'.format(*self.size)); self.fit(self.page)
                 elif dice < .295: self.note('창이 가려졌다'); self.js("window.dispatchEvent(new Event('blur'))")
                 elif dice < .33 and self.js('lab.now.edit?.active') and not self.js(self.WHERE): cell = r.choice(list(RUNS)); self.note(f'{cell}번 칸의 편집 판을 연다'); self.js(self.CELL, cell)
-                elif dice < .33 and not self.js(self.WHERE): name = r.choice(['library', 'settings', 'history']); self.note(f'{name} 판을 연다'); self.js(self.OPEN, SHEETS[name])
+                elif dice < .33 and not self.js(self.WHERE):
+                    name = r.choice(['library', 'settings', 'history', 'drawer'])
+                    self.note(f'{name} 판을 연다')
+                    self.js(self.OPEN, '.drawer-toggle' if name == 'drawer' else SHEETS[name])
                 elif busy < 3: self.hands.append([now, self.gesture()])
                 # 대개는 앞의 손짓이 끝난 뒤에 다음 것을 하고, 가끔은 겹친다.
                 following = time.monotonic() + (r.uniform(0, .12) if r.random() < .3 else r.uniform(.05, .5))
@@ -319,9 +322,19 @@ class Storm:
         if bad: raise Wrong('\n      '.join(dict.fromkeys(bad)))
 
     # ── 쉬기 ──
+    def finish_preview(self):
+        if not self.js('lab.preview()'): return
+        self.note('체험 끝내기')
+        for _ in range(7):
+            if self.js(self.OPEN, '.exit-demo,.setup-demo button'): break
+            self.back(); time.sleep(.35)
+        until('체험 뒤 전체 상태로 복귀', lambda: self.js("!lab.preview() && !document.querySelector('main.deck').inert"), 4)
+        self.count['체험 복귀'] += 1
+
     def rest(self):
         ask = self.brain.ask; self.note('── 쉰다')
         while self.points or self.hands: time.sleep(max(0, min(self.step(), .05)))
+        self.finish_preview()
         ask('net', on=True)
         for o in ('windows', 'macos'): ask('pc', os=o, text=False, ime=False, held=[], lock=None, refuse=False, stuck=False, slow=False, screen='ready')
         time.sleep(.05); marks = until('누름의 흔적', lambda: not (m := self.js('lab.leftovers()')) and 'ok' or time.sleep(.05) or (self.js('lab.leftovers()') == [] and 'ok'), 2)
@@ -340,7 +353,7 @@ class Storm:
         until('연속 동작이 끝남', lambda: not run(), 75)
 
     HERE = {'setup', 'recording', 'incoming', '카메라'}       # 엔진이 여는 판. 새 화면에도 똑같이 열린다.
-    WHERE = "(()=>{const s=document.querySelector('section.sheet');return document.querySelector('.scanner')?'카메라':s&&!s.hidden?s.dataset.page:''})()"
+    WHERE = "(()=>{const s=document.querySelector('section.sheet');return document.querySelector('.scanner')?'카메라':s&&!s.hidden?s.dataset.page:document.querySelector('.drawer:not([hidden])')?'drawer':''})()"
 
     def quiet(self, page):
         """알림은 스스로 사라질 때까지 기다리지 않고 닫는다. 움직이던 것이 모두 멎기를 기다린다."""
@@ -399,8 +412,8 @@ class Storm:
             time.sleep(self.r.choice([.03, .2, .6]))
         self.still(); self.quiet(self.page); self.check(); now = self.js(self.WHERE)
         # 소리를 고를 수 없게 되면 그 판은 닫힌다.
-        if now != name and not (name == 'output' and now == ''): raise Wrong(f'열어 둔 {name} 판이 {now or "닫힌 화면"}(으)로 바뀌었다')
-        if now: self.layout(f'열어 둔 {name}'); self.compare(f'열어 둔 {name}', lambda p: p.evaluate(self.OPEN, SHEETS[name])); self.count['열어 둔 판을 견줌'] += 1
+        if now != name and not (name == 'output' and now in ('', 'drawer')): raise Wrong(f'열어 둔 {name} 판이 {now or "닫힌 화면"}(으)로 바뀌었다')
+        if now == name: self.layout(f'열어 둔 {name}'); self.compare(f'열어 둔 {name}', lambda p: p.evaluate(self.OPEN, SHEETS[name])); self.count['열어 둔 판을 견줌'] += 1
         self.leave()
         for o in ('windows', 'macos'): self.brain.ask('pc', os=o, text=False, ime=False, held=[], lock=None)
         self.home(); self.finish()
@@ -441,7 +454,7 @@ class Storm:
         for _ in range(7):
             where = self.js(self.WHERE)
             if not where: break
-            self.back(); time.sleep(.25)
+            self.back(); time.sleep(.35 if where == 'drawer' else .25)
         else: raise Wrong(f'뒤로 가기로 빠져나오지 못했다: {where}')
         if self.part('edit')['active']:
             name = self.r.choice(['solid', '']); self.note('저장' if name else '버림')
@@ -471,7 +484,25 @@ class Storm:
             was = self.js(seat); self.page.set_viewport_size(dict(width=self.size[0] - 8, height=self.size[1])); time.sleep(.4); found.append(f'줄의 자리 {was}, 창을 줄이면 {self.js(seat)}')
         if found := found or self.js(self.audit): raise Wrong(f'{where}의 배치: ' + ' / '.join(found[:6]))
 
-    OPEN = "s=>{const b=document.querySelector(s);if(!b||b.disabled||b.closest('[inert],[hidden]')||!b.getClientRects().length)return false;b.click();return true}"
+    OPEN = """async selector => {
+        const find = s => document.querySelector(s);
+        const enabled = b => b && !b.disabled && !b.closest('[inert],[hidden]') && b.getClientRects().length;
+        const b = find(selector);
+        if (b?.closest('.rail') && find('.drawer').hidden) {
+          const menu = find('.drawer-toggle');
+          if (!enabled(menu)) return false;
+          menu.click();
+          await Promise.allSettled(find('.drawer-panel').getAnimations().map(a => a.finished));
+          await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          if (!enabled(b)) {
+            if (!find('.drawer').hidden) find('.drawer-close').click();
+            return false;
+          }
+        }
+        if (!enabled(b)) return false;
+        b.click();
+        return true;
+    }"""
 
     def compare(self, here='', open_=None):
         """같은 상태를 처음부터 그린 화면과 견준다. 그동안 이 화면은 아무 말도 듣지 못하게 한다. 새 화면이 열리면 엔진이 모두에게 전체 상태를 다시 보내기 때문이다."""
@@ -487,8 +518,11 @@ class Storm:
             if opened[0]:
                 for p in both: until('판이 자리를 잡음', lambda: p.evaluate('lab.settled()'), 4)
                 self.same(other, f'{here} {sheet}'.strip(), "document.querySelector('section.sheet')"); self.layout(f'{here} {sheet}'.strip())
-                for p in both: p.evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+                self.back()
                 until('판을 닫음', lambda: self.js("document.querySelector('section.sheet').hidden"), 2)
+                if self.js(self.WHERE) == 'drawer':
+                    self.back()
+                    until('공통 도구를 닫음', lambda: not self.js(self.WHERE), 2)
         finally:
             other.close(); self.js('lab.listen()')
         self.count['요소'] = max(self.count['요소'], self.js("document.querySelectorAll('*').length")); self.count['듣는지 본 누름'] = self.js('lab.due')
@@ -621,6 +655,7 @@ class Lists(Storm):
     def rest(self):
         self.note('── 쉰다')
         while self.points or self.hands: time.sleep(max(0, min(self.step(), .05)))
+        self.finish_preview()
         time.sleep(.3); self.check(); self.count['쉼'] += 1; self.drags()
         if self.r.random() < .3: self.leave(); self.home(); self.check()
 

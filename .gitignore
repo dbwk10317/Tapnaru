@@ -5,6 +5,7 @@
 /ui/dist/
 /ui/shots/
 node_modules/
+.venv/
 **/bin/
 **/obj/
 **/build/

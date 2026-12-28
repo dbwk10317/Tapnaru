@@ -6,7 +6,12 @@
 .target-holder,.target{min-width:0}
 .ports{border-radius:100vmax;padding:4px;flex:1;position:relative;gap:0;isolation:isolate}
 .ports .host{flex:1;min-height:40px;justify-content:center;color:var(--ink-2);line-height:1.04;gap:7px}
+/* 한 대는 연결 상태, 두 대부터는 컴퓨터 선택기다. */
 .ports.dual{padding-block:0;gap:8px}
+.ports:not(.dual)>.host{justify-content:flex-start;padding-inline:8px;gap:10px}
+.ports:not(.dual) .host-label strong{font-size:clamp(15px,var(--body),18px);font-weight:400}
+.deck .ports:not(.dual) .mark{width:9px;height:9px;border-radius:50%;background:var(--ink-3)}
+.deck .ports:not(.dual) .active .mark{background:var(--good)}
 .ports button.host{position:relative;z-index:1;min-height:48px;gap:5px;border:0;border-radius:100vmax;background:none;box-shadow:none;padding:0 2px}
 .ports button.host:disabled{opacity:1}
 .ports .active{color:var(--base)}
@@ -74,11 +79,23 @@
 .pages{width:48px;height:48px;flex:none;contain:strict}
 .pages button{padding:0;background:none}
 .page-marks{display:flex;padding:2px;align-items:center;gap:6px}
-.page-marks span{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
-.page-marks .current{background:var(--ink);transform:scale(1.375)}
+.page-marks span{width:7px;height:7px;border-radius:50%;background:var(--ink-3);opacity:.65}
+.page-marks .current{background:var(--ink);opacity:1;transform:scale(1.4)}
 .tools{justify-content:flex-end}
-.tools .icon,.app-header .tool .icon{width:25px;height:25px}
-.tools .demo{color:var(--ink-2);background:none;font-size:var(--small);padding:0;flex:1;min-width:48px}
+.tools .icon,.app-header .tool .icon{width:23px;height:23px}
+/* 체험 표시와 종료는 같이 움직인다. 각 동작은 48px 이상의 독립된 접촉 영역을 갖는다. */
+.tools .demo{color:var(--ink-2);background:none;font-size:var(--small);padding:0 9px;flex:none;min-width:48px;white-space:nowrap}
+.tools .demo span{flex:none;white-space:nowrap}
+.demo-group,.workspace-tools{display:flex;position:relative;align-items:center;gap:8px;flex:none;height:48px}
+.demo-group::before,.workspace-tools::before{content:"";position:absolute;inset:4px 0;pointer-events:none;border-radius:28px;background:var(--group-fill,var(--fill));box-shadow:inset 0 0 0 1px var(--line)}
+.demo-group .demo{padding-inline:14px 4px;color:var(--ink);font-size:min(var(--small),18px)}
+.workspace-tools::before{box-shadow:inset 0 1px 0 var(--line)}
+@media(max-width:670px){
+  .workspace-tools{display:contents}
+  .workspace-tools::before{display:none}
+}
+.demo-group .exit-demo::before{content:"";position:absolute;left:-4.5px;width:1px;height:18px;background:var(--ink);opacity:.22;pointer-events:none}
+.demo-group .exit-demo .icon{width:20px;height:20px}
 .history.message{position:relative}
 .history.message::after{content:"";position:absolute;top:6px;right:6px;background:var(--bad);width:9px;height:9px;border-radius:50%}
 .tools .edit-button:disabled,.app-header[inert] .tool{color:var(--ink-3)}

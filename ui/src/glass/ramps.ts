@@ -18,7 +18,9 @@ const pigments: Record<Palette, [number, number, number, number, number?]> = {
 };
 /** 상대 휘도 y인 색. 선형 RGB이고 어느 앱 색이든 휘도가 같다. */
 export function color(palette: Palette, y: number): RGB {
-  return pigment(palette, y, 1);
+  // 넓은 면에서는 채도를 낮춘다. 앱 색과 은빛을 섞어도 두 색의 상대 휘도는 같다.
+  const [r, g, b] = pigment(palette, y, .32), [r0, g0, b0] = pigment('silver', y, .66);
+  return [(r + r0) / 2, (g + g0) / 2, (b + b0) / 2];
 }
 
 function pigment(palette: Palette, y: number, saturation: number): RGB {

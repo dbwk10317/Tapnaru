@@ -7,6 +7,8 @@ import './dashboard.css';
 import './shapes.css';
 import './sequence.css';
 import './incoming.css';
+import './drawer.css';
+import { createDrawer } from './drawer.ts';
 import { startGlass } from './glass/index.ts';
 import { installGrid } from './grid.ts';
 import './setup.css';
@@ -71,7 +73,7 @@ wideKeys.addEventListener('change', () => {
 const dashboard = createDashboard(ctx);
 top.insertBefore(keys.header, tools);
 top.insertBefore(dashboard.header, tools);
-const stage = div('stage', keys.area, rail.rail);
+const stage = div('stage', keys.area);
 const main = div('viewport', stage, dashboard.panel);
 // 작은 창에서 머리띠의 줄 수가 달라지면 칸의 크기는 그대로인 채 키 자리가 통째로 오르내린다.
 new ResizeObserver(keys.measure).observe(main);
@@ -90,8 +92,24 @@ keepFieldVisible(sheetBody);
 const reader = () => !!state.meta?.explore;
 followFingers(reader);
 const dropPresses = steadyTaps(reader);
-const run = createRun(ctx, keys.grid, rail.rail, top, keys.keyLabel, button => dropPresses(b => b === button));
-root.append(top, main, footer, sheet, live, alerts.live, run.live);
+const drawer = createDrawer(rail.rail, active => {
+  dropPresses();
+  main.inert = top.inert = footer.inert = active;
+  keys.enable(active);
+  // 여는 동안의 입력은 rail.inert가 막는다. 사용자가 직접 돌아온 도구에 추가 지연을 주지 않는다.
+  (active ? drawer.messages : top).append(notice, alerts.toast);
+}, closing => {
+  dropPresses(); rail.cancel();
+  // 닫기 시작부터 뒤에 있던 곳만 보호한다. 새로 연 세부 창은 바로 누를 수 있다.
+  if (closing) { fresh(top); fresh(main); fresh(footer); }
+}, reduced, reader);
+function syncDrawer() {
+  const s = state;
+  drawer.sync(!page && !s.edit.active && !!s.hosts.length && !lockedHost(s) && s.run?.state !== 'running' &&
+    !s.incoming && s.setup.pairing.step === 'idle' && s.route.phase !== 'unpaired');
+}
+const run = createRun(ctx, keys.grid, top, keys.keyLabel, button => dropPresses(b => b === button));
+root.append(top, main, footer, sheet, live, alerts.live, run.live, drawer.edge, drawer.layer);
 document.body.append(root);
 const glassLayer = startGlass(() => send({ t: 'drawn' }));
 void document.fonts.ready.then(glassLayer.refresh);
@@ -180,7 +198,14 @@ function show(next: Sheet, which?: number) {
   turn(next, which);
   if (left === 'library' && page !== left) followLibrary();
 }
+let returnToDrawer = false;
 function turn(next: Sheet, which?: number) {
+  const from = trigger();
+  const drawerSeat = drawer.active ? from?.getBoundingClientRect() : null;
+  if (drawer.active || next && next !== page) {
+    returnToDrawer = drawer.active && (next === 'output' || next === 'monitor');
+    drawer.reset();
+  }
   // 판을 넘길 때 유리와 닫기 단추는 남긴다. 돌아갈 초점은 마지막에 누른 도구다.
   const moved = page !== next;
   const turning = moved && page && next && !modalSheet(page) && !modalSheet(next);
@@ -194,7 +219,6 @@ function turn(next: Sheet, which?: number) {
     returning?.cancel();
     contents?.cancel();
   }
-  const from = trigger();
   if (moved && next && !sheet.contains(from) && from?.isConnected !== false) focus = from;
   if (which) cell = which;
   if (next === 'agents' && which) focus = root.querySelector('[data-cell="' + which + '"]');
@@ -244,8 +268,7 @@ function turn(next: Sheet, which?: number) {
     if (page === 'edit') root.querySelector('[data-cell="' + cell + '"]')?.classList.add('selected');
   }
   main.inert = top.inert = alerts.toast.inert = !!page && modal;
-  // 판 곁에 남은 음량 막대는 끌던 손가락을 그대로 따라간다. 잠기거나 판에 자리를 내주었을 때만 놓는다.
-  if (moved && (main.inert || !rail.rail.getClientRects().length)) rail.cancel();
+  syncDrawer();
   paintTools();
   keys.area.inert = footer.inert = !!page;
   keys.enable(!!page);
@@ -256,7 +279,12 @@ function turn(next: Sheet, which?: number) {
       if (reachable(focus)) aim(focus);
       else if (document.documentElement.classList.contains('keyboard')) focusFirst(top);
     }
-    keys.measure(); return;
+    keys.measure();
+    if (returnToDrawer) {
+      returnToDrawer = false; drawer.open();
+      if (reachable(focus) && drawer.layer.contains(focus)) aim(focus);
+    }
+    return;
   }
   if (moved) {
     keyed(sheet, page).dataset.page = page;         // 어느 판에나 같은 자리에 '닫기'가 있지만 하는 일은 판마다 다르다
@@ -296,7 +324,7 @@ function turn(next: Sheet, which?: number) {
   refreshBody(sheetBody, content, moved);
   if (moved && !reduced()) {
     const control = page === 'edit' ? root.querySelector('.cap.selected') : focus;
-    const seat = control?.getBoundingClientRect(), to = sheet.getBoundingClientRect();
+    const seat = drawerSeat ?? control?.getBoundingClientRect(), to = sheet.getBoundingClientRect();
     const at = (n: number, size: number) => Math.max(0, Math.min(size, n)) + 'px';
     sheetOrigin = seat && seat.width ? at(seat.x + seat.width / 2 - to.x, to.width) + ' ' +
       at(seat.y + seat.height / 2 - to.y, to.height) : '50% 0%';
@@ -323,6 +351,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !e.repeat) { e.preventDefault(); send({ t: 'pair.cancel' }); }
     return;
   }
+  if (drawer.active) { drawer.key(e); return; }
   // 손가락으로 고치다가 자판을 잡으면 초점이 아무 데도 없을 수 있다. 그때도 열린 창 안에서 시작한다.
   if (page && sheet.ariaModal === 'true' && (document.activeElement === document.body || sheet.contains(document.activeElement)))
     cycleFocus(sheet, e);
@@ -382,8 +411,12 @@ function header() {
   priorTools = toolState;
   tools.replaceChildren();
   if (!hosts.length) return;
-  if (meta.mode === 'demo') tools.append(opener('', 'tools', 'demo'));
-  if (ctx.demo && native !== bridge) tools.append(tool('close', tr('finishDemo'), () => trial(false), 'exit-demo'));
+  if (meta.mode === 'demo') {
+    const label = opener('', 'tools', 'demo');
+    tools.append(ctx.demo && native !== bridge
+      ? div('demo-group', label, tool('close', tr('finishDemo'), () => trial(false), 'exit-demo'))
+      : label);
+  }
   if (locked) {
     tools.append(tool('reload', tr('refresh'), () => send({ t: 'route.refresh' })), opener('scopes', 'monitor'));
     if (state.agents?.length) tools.append(opener('usage', 'agents'));
@@ -393,9 +426,10 @@ function header() {
   }
   const history = opener('clock', 'history');
   history.append(span('sr result'));
-  tools.append(opener('library', 'library'), history,
+  tools.append(div('workspace-tools', opener('library', 'library'), history,
     tool('edit', tr('edit'), () => { if (state.edit.active) return; show(''); send({ t: 'edit.begin' }); }, 'edit-button'),
-    opener('settings', 'settings'));
+    opener('settings', 'settings')));
+  if (!edit.active) tools.append(drawer.toggle);
   paintTools();
 }
 let editBar: { lang: string; undo: HTMLButtonElement; redo: HTMLButtonElement } | null = null;
@@ -450,6 +484,8 @@ function render(p: StatePatch) {
   if (all) prefs();
   // 등록하고 확인하는 동안에는 방의 빛을 한 색으로 둔다. 끝나면 앞에 있는 앱의 색이 들어온다.
   const setup = r.phase === 'unpaired' || u.pairing.step !== 'idle';
+  if (changed || editChanged || setup || locked) { returnToDrawer = false; drawer.reset(); }
+  if (all || p.hosts || p.route || p.setup || p.run !== undefined || editChanged || p.incoming !== undefined) syncDrawer();
   if (all || p.deck || p.route) dropStalePresses();
   if (all || p.deck || p.setup || p.route) setPalette(setup || locked || state.prefs.skin === 'frost' ? null : state.deck.app);
   if (p.meta && native === bridge) keys.setExplored(!!p.meta.explore);
@@ -494,7 +530,7 @@ function render(p: StatePatch) {
   if (all || p.hosts || p.route || editChanged || locked && p.monitor) dashboard.paint();
   if (all || p.hosts || p.route || p.deck || editChanged) {
     arrange();
-    keys.enable(!!page);
+    keys.enable(!!page || drawer.active);
     if (all || p.hosts || p.deck || editChanged) keys.layout();
     else keys.appHead();
     if (all || p.hosts || p.route || p.deck) gateView(ctx, keys.gate);
@@ -559,6 +595,7 @@ if (demo) {
   if (scene === 'agents') show('agents');
   if (scene === 'settings' || scene === 'catalog' || scene === 'library' || scene === 'monitor' || scene === 'history' || scene === 'versions' || scene === 'output') show(scene);
   if (scene === 'key-options') show('edit', 6);
+  if (scene === 'quick-controls' || scene === 'volume' || scene === 'volume-explore') drawer.open();
   if (scene === 'volume' || scene === 'volume-explore') document.querySelector<HTMLInputElement>('.fader input')?.focus();
 }
 window.setInterval(() => {

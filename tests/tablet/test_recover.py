@@ -95,9 +95,17 @@ def test_density(deck, pcs):
         for d in (200, 280, 320, 360, 240):
             sh(f'wm density {d}'); time.sleep(.6); deck.connect(); deck.ready(); time.sleep(1); look = deck.js(LOOK)
             assert abs(look['ratio'] - d / 160) < .01 and not look['over'] and look['key'][0] >= 0 and look['key'][2] <= look['wide'], (d, look)
-            # 가장 크게 키우면 너비가 960보다 좁다. 그때만 키 아래에 조작부를 두고 아래로 밀어 본다. 나머지는 열두 키와 조작부가 한눈에 들어온다.
-            if look['wide'] < 960: assert look['flows'], (d, look)
-            else: assert not look['flows'] and max(look['last'], look['rail']) <= look['high'], (d, look)
+            # 좁은 창에서는 키만 흐른다. 공통 도구는 어느 배율에도 별도 창으로 올라온다.
+            assert not look['rail']
+            if look['wide'] >= 960: assert not look['flows'] and look['last'] <= look['high'], (d, look)
+            deck.press('공통 도구')
+            until('공통 도구', lambda: deck.js("!!document.querySelector('.rail:not([inert])')?.offsetWidth"))
+            assert deck.js("""(()=>{const q=s=>document.querySelector(s), r=q('.drawer-panel').getBoundingClientRect();
+              const b=q('.capture'); b.scrollIntoView({block:'end'});
+              return r.left>0 && r.right<=innerWidth && r.bottom<=innerHeight && q('.viewport').inert &&
+                     b.getBoundingClientRect().bottom<=innerHeight && !!b.offsetWidth;})()"""), d
+            deck.back()
+            until('덱', lambda: deck.js("document.querySelector('.drawer').hidden"))
             # 배율이 나누어떨어지지 않으면 CSS px가 반올림되어 유리가 한두 화소 크다.
             assert look['glass'] is None or all(0 <= a - b <= 3 for a, b in zip(look['glass'], (1920, 1200))), (d, look)
     finally: sh('wm density reset'); time.sleep(1.5); deck.connect(); deck.ready()

@@ -3,7 +3,7 @@
   --paper:#fff; --ink:#16151c; --secondary:#50525c; --quiet:#60626d; --hair:#d9dce1;
   --soft:#f3f5f7; --accent:#1a5261; --on-accent:#fff; --wifi:#165a9c;
   --trace:#97a3ae; --rail:#1a5261; --switch:#1a5261; --on-switch:#fff;
-  color-scheme:light; font:400 17px/1.72 Pretendard; font-synthesis:none;
+  color-scheme:light; font:400 17px/1.72 Tapnaru Guide Sans; font-synthesis:none;
   color:var(--ink); background:var(--paper); word-break:keep-all; overflow-wrap:anywhere;
   text-size-adjust:100%; -webkit-text-size-adjust:100%; letter-spacing:-.012em;
 }
@@ -378,4 +378,4 @@ nav a b { font-weight:400; margin-left:auto; color:var(--quiet) }
   .compact .boards:has(.grid:only-child) { display:block }
 }
 
-#start .shot,#sound .shot{max-width:740px;margin:1.1em auto}
+#start .shot,#sound>.shot{max-width:740px;margin:1.1em auto}

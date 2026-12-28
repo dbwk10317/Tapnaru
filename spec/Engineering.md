@@ -44,4 +44,6 @@ try { node --test tests/decks.test.ts } finally { Remove-Item Env:DECKS }
 
 [잠금 화면](../ui/src/dashboard.ts)은 PC가 보낸 값과 [최근 부하](../android/core/src/main/kotlin/deck/core/Watch.kt)만 그린다. 빈 `info` 메시지는 공유 중단을 뜻한다. 작업이나 에이전트만 달라진 알림은 부하 이력을 건드리지 않는다.
 
-[오른쪽 패널](../ui/src/rail.ts)은 같은 영역에서 기능을 바꾼다. 공통 조작을 새 앱 팩마다 복제하지 않는다. 화면의 동작은 [모의 PC](../android/host)와 실제 Windows 양쪽에서 확인한다. 모의 PC와 과거 플랫폼 코드는 현재 Windows 기능을 보증하지 않는다.
+[공통 도구](../ui/src/drawer.ts)는 배경 흐림과 가로 위치를 같은 비율로 그린다. 열리는 순간부터 닫힘이 끝날 때까지 뒤쪽을 `inert`로 두고 이전 입력을 취소한다. [도구 표시](../ui/src/rail.ts)는 덱과 별개로 갱신한다. Spotify 전용 음량은 대상 PC가 보낸 해당 채널이 하나로 확인될 때만 표시한다. [음량 조절](../ui/src/mixer.ts)은 출력 목록과 같은 세션 토큰과 채널 식별자를 검증한다.
+
+화면의 동작은 [모의 PC](../android/host)와 실제 Windows 양쪽에서 확인한다. 모의 PC와 과거 플랫폼 코드는 현재 Windows 기능을 보증하지 않는다.

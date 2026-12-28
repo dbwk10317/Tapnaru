@@ -1,5 +1,9 @@
 Tapnaru의 오픈 소스 및 라이선스
-Third-party software in Tapnaru
+Tapnaru and third-party software
+
+Tapnaru 본체 / Tapnaru
+  MIT License — Copyright (c) 2026 Tapnaru contributors
+  See LICENSE in the source tree. The local build includes its full text in Notices.txt.
 
 모든 화면 / Every screen
   Pretendard — Copyright (c) 2021, Kil Hyung-jin, with Reserved Font Name Pretendard — SIL Open Font License 1.1 [1]
@@ -22,7 +26,7 @@ Blender 애드온 / Blender add-on
   Blender 애드온은 GNU General Public License 3.0 이상으로 배포합니다.
   Windows 프로그램에 포함된 애드온의 소스와 LICENSE는 Blender에 설치한 애드온 폴더와
   이 프로젝트의 addons/blender 폴더에 있습니다.
-  The Blender add-on is distributed under the GNU General Public License, version 3 or later.
+  The Blender add-on and its tests (tests/blender) are distributed under the GNU General Public License, version 3 or later.
   The Windows app includes the add-on's source and LICENSE. Both are available in the installed
   Blender extension directory and under addons/blender in this project.
 

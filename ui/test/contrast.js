@@ -15,7 +15,17 @@
   const glass = document.documentElement.classList.contains('glass');
   if (caps.length !== 12) issues.push('키 개수 ' + caps.length);
   const sheet = document.querySelector('.sheet:not([hidden])'), gate = document.querySelector('.gate:not([hidden])');
+  const drawer = document.querySelector('.drawer:not([hidden])');
+  if (drawer) {
+    if (!document.querySelector('.top[inert]') || !document.querySelector('.viewport[inert]') ||
+        !document.querySelector('.keys[inert]') || drawer.querySelector('.rail')?.inert)
+      issues.push('공통 도구가 덱을 잠그지 않음');
+    const veil = css(drawer.querySelector('.drawer-veil'));
+    if (veil.opacity !== '1' || !veil.backdropFilter.includes('blur') && !matchMedia('(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active)').matches)
+      issues.push('공통 도구 배경 흐림 없음');
+  }
   for (const cap of caps) {
+    if (drawer) continue;
     const on = +css(cap).getPropertyValue('--on');
     if (sheet || gate) {
       if (on && !cap.matches('.selected')) issues.push('판 밑에 남은 유리 ' + cap.dataset.cell);
@@ -35,7 +45,7 @@
       issues.push('입력 상태와 면 불일치 ' + cap.dataset.cell + ' ' + on + '/' + expected);
     if (glass) {
       const r = cap.getBoundingClientRect();
-      if (ready && !cap.matches('.lead') && r.left >= 3 && r.right + 3 < innerWidth && r.top >= 3 && r.bottom + 3 < innerHeight)
+      if (ready && r.left >= 3 && r.right + 3 < innerWidth && r.top >= 3 && r.bottom + 3 < innerHeight)
         edges.push([cap.dataset.cell,r.x,r.y,r.width,r.height,parseFloat(css(cap).borderTopLeftRadius),
           cap.matches('.powered') && +css(cap).getPropertyValue('--milk') === 1]);
     } else {
@@ -49,6 +59,7 @@
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   function add(e, r, value, foreground) {
+    if (drawer && !drawer.contains(e)) return;
     if (sheet && e.closest('.key-area') || gate && e.closest('.key-area') && !e.closest('.gate')) return;
     if (e.closest('[hidden],.sr,script,style,select,option,defs') || css(e).visibility !== 'visible') return;
     let {left:x, top:y, right, bottom} = r;

@@ -1,0 +1,104 @@
+/* 화면 바깥으로 숨은 공통 도구는 자리를 차지하지 않는다. */
+.drawer-toggle:disabled{opacity:.45}
+.menu-bars{width:22px;height:2px;background:currentColor;border-radius:4px;box-shadow:0 7px currentColor,0 -7px currentColor}
+.drawer-edge{position:fixed;right:0;top:50%;translate:0 -50%;width:clamp(12px,1.55vw,24px);height:min(192px,64dvh);
+  display:grid;place-items:center;z-index:2;cursor:ew-resize}
+.drawer-edge::after{content:"";width:4px;height:54px;border-radius:4px;background:var(--ink);opacity:.32}
+.drawer-edge:active::after{opacity:.7}
+.drawer{
+  position:fixed;inset:0;z-index:12;overflow:clip;
+  --gap:clamp(8px,1.5dvh,16px);--pad:clamp(10px,.9375vw,16px);--rim-space:clamp(6px,.625vw,10px);
+  --off:calc(var(--right) + var(--rim-space));--curve-inner:clamp(20px,3.25dvh,30px)
+}
+/* 16px의 고정 흐림을 따로 합성한다. 손가락을 따라 바뀌는 것은 위치와 불투명도뿐이다. */
+.drawer-veil{position:absolute;inset:0;background:#14214216;backdrop-filter:blur(16px) saturate(1.1);will-change:opacity}
+[data-theme=dark] .drawer-veil{background:#050a171f}
+.drawer-panel{
+  position:absolute;right:var(--off);top:calc(var(--safe-top) + var(--rim-space));bottom:calc(var(--safe-bottom) + var(--rim-space));
+  width:min(clamp(364px,30vw,460px),100% - var(--off) - var(--left) - var(--rim-space));
+  display:flex;flex-direction:column;gap:clamp(8px,1.875dvh,16px);
+  padding:clamp(6px,.875dvh,10px) var(--pad) var(--pad);border-radius:calc(var(--curve-inner) + var(--pad));
+  /* 하나의 유리 면에만 배경색을 비춘다. 내부 조작부는 색과 밝기로만 나눈다. */
+  --wash:color-mix(in srgb,var(--hue) 19%,transparent);
+  --reflection:linear-gradient(135deg,#ffffffbf,#ffffff2e 24%,#ffffff06 42%,transparent 64%,#ffffff45 90%,#ffffff18);
+  --bevel:linear-gradient(126deg,#fff,#ffffff38 30%,#ffffff36 65%,#ffffffcc 87%,#ffffff8c);
+  --glass-base:rgb(252 252 255 / .54);
+  --elevation:0 18px 42px #10182e30,0 4px 16px #151e3320;
+  --well:rgb(255 255 255 / .35);--hair:#ffffff87;--volume-track:#414f6d48;--mix-track:#53668232;
+  background:var(--reflection),radial-gradient(130% 74% at 3% 0%,var(--wash),transparent 82%),
+    radial-gradient(130% 52% at 104% 100%,color-mix(in srgb,var(--hue) 12%,transparent),transparent 72%),var(--glass-base);
+  backdrop-filter:blur(19px) saturate(1.85);
+  box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 2px 4px var(--hair),inset 0 -2px 4px #ffffff26,var(--elevation);
+  will-change:transform
+}
+[data-theme=dark] .drawer-panel{
+  --reflection:linear-gradient(134deg,#ffffff1a,#ffffff06 28%,transparent 49%,#ffffff0a 77%,#ffffff1c);
+  --bevel:linear-gradient(123deg,#ffffffca,#ffffff26 30%,#ffffff44 64%,#ffffffa2 88%,#ffffff40);
+  --wash:color-mix(in srgb,var(--hue) 24%,transparent);
+  --glass-base:rgb(39 49 74 / .37);--hue-ink:color-mix(in srgb,var(--hue) 38%,white);
+  --elevation:0 18px 50px #01051452,0 5px 12px #080d242e;
+  --well:rgb(220 236 255 / .052);--hair:#ffffff35;--volume-track:#10182b64;--mix-track:#06111f70;
+  /* 흰색 강조 키가 아래에 와도 장치 이름과 수치가 묻히지 않게 한다. */
+  backdrop-filter:blur(20px) saturate(1.95) brightness(.66)
+}
+@media(max-width:520px){
+  [data-theme=dark] .drawer-panel{--glass-base:rgb(33 42 63 / .51);backdrop-filter:blur(20px) saturate(1.95) brightness(.58)}
+}
+.drawer-panel::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;background:var(--bevel);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude
+}
+[data-skin=solid] .drawer-panel{background:var(--base);backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line)}
+[data-skin=solid] .drawer-panel::before{display:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding-left:16px;gap:8px}
+.drawer-head h2{font-size:clamp(21px,var(--name),28px)}
+.drawer-head .drawer-close{margin-left:auto}
+.drawer-messages{display:contents}
+.drawer-messages :is(.toast,.notice){position:static;transform:none;max-width:none;max-height:15dvh;flex:none}
+.drawer-messages .grow{max-height:2lh}
+.drawer-messages:has(.toast:not([hidden])) .notice{display:none}
+.deck .drawer .rail{
+  --rail-in:clamp(12px,1.4vw,20px);flex:1;display:grid;min-height:0;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(146px,1.5515fr) minmax(84px,1fr) auto minmax(90px,1fr) minmax(70px,1fr);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding-block:8px
+}
+.deck .drawer .rail.wide-chart .metrics{grid-row:span 2}
+.drawer .rail :is(.metrics,.summary,.job-button,.now-playing,.mix-card,.mic,.other-mic,.observer,.capture){
+  border-radius:var(--curve-inner);background:var(--well);
+  box-shadow:inset 0 1px 0 var(--hair),inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent)
+}
+.drawer .rail .metrics{padding-block:clamp(8px,1.58dvh,16px)}
+.drawer .rail .meter strong{font-size:clamp(31px,12cqi,48px)}
+.drawer .rail .metric-bottom{font-size:clamp(15px,min(5.6cqi,var(--small)),18px)}
+.drawer .rail .transport button,.drawer .rail .mute,.drawer-head .drawer-close,.tools .drawer-toggle{
+  background:var(--group-fill,var(--fill));box-shadow:inset 0 1px 0 #ffffff42,inset 0 0 0 1px var(--line)
+}
+.drawer .rail .mute[aria-pressed=true]{background:var(--milk-fill);color:var(--milk-ink)}
+.drawer .rail .mic[data-status=live]:enabled{background:var(--live-fill);color:var(--on-live)}
+/* 다른 컴퓨터에서 사용 중인 마이크는 현재 컴퓨터의 빨간 음소거 단추와 구분한다. */
+[data-theme=dark] .drawer .rail :is(.observer,.other-mic,.mic:disabled)[data-status=live]{background:#59091c78;color:#fff0f1}
+[data-theme=dark] .drawer .rail :is(.observer,.other-mic,.mic:disabled)[data-status=live] .icon{color:#ffb9b6}
+.drawer .rail button:enabled:is(:active,[data-touch]){background:var(--fill-down)}
+.deck .drawer .rail .sound .fader{height:clamp(56px,13.375dvh,126px);border-radius:var(--curve-inner)}
+.drawer .mix-line{background:var(--mix-track)}
+.drawer .bar{background:var(--volume-track);box-shadow:inset 0 1px 2px #06182f3d,inset 0 -1px 0 #ffffff2b}
+.deck .drawer .bar .level{background:color-mix(in srgb,var(--pill-fill) 94%,transparent)}
+.drawer .rail .output-name{line-height:1.2}
+.drawer .rail .sound-row{min-height:48px}
+.drawer .rail .capture,.drawer .rail .audio-buttons{min-height:0}
+@media (max-height:739px){
+  .deck .drawer .rail{grid-template-rows:minmax(131px,1.7fr) minmax(76px,1fr) auto minmax(80px,1fr) minmax(58px,.85fr)}
+  .deck .drawer .rail .sound .fader{height:clamp(52px,9.25dvh,68px)}
+  .drawer .rail .sound{gap:8px}
+  .drawer .rail .capture .icon{width:32px;height:32px}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  .deck .drawer-panel{background:var(--base);backdrop-filter:none;border:1px solid var(--ink);box-shadow:none}
+  .drawer-panel::before{display:none}
+  .drawer-veil{backdrop-filter:none;background:#0708129e}
+}
+@supports not (backdrop-filter:blur(1px)){
+  .deck .drawer-panel{background:var(--base)}
+  .drawer-panel::before{display:none}
+  .drawer-veil{background:#070812a8}
+}

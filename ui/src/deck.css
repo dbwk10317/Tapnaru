@@ -25,7 +25,8 @@
 .stage{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:var(--gap);height:100%}
 .bottom{display:none}
 .editing .bottom{grid-area:2/2;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding:18px;z-index:1}
-.editing .rail{display:none}
+.deck:not(.editing) .stage{grid-template-columns:minmax(0,1fr)}
+.deck:not(.editing) :is(.sheet,.departure){grid-column:1/-1}
 .editing .keys .cap{cursor:grab}
 
 .editing .vacant .key-face{visibility:visible}

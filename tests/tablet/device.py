@@ -1,6 +1,6 @@
 """가상 태블릿, 그 안의 앱, 흉내 낸 두 컴퓨터를 이 PC에서 다룬다.
 
-- 태블릿은 창 없이 뜬다. 여기서 켠 것만 여기서 끈다. 화면의 크기와 배율은 갤럭시 탭 A11+와 같다(tablet.ini).
+- 태블릿은 창 없이 뜬다. 여기서 켠 것만 여기서 끈다. 화면 크기와 배율은 tablet.ini에서 정한다.
 - 앱은 배포용 APK 그대로다. 화면이 듣는 통로를 함께 들어서 상태를 모으고, 손가락은 커널의 터치스크린으로 낸다.
 - 컴퓨터는 기준 구현이 흉내 낸다(android/dev). 이 PC에는 아무 키도 들어가지 않는다.
 """
@@ -22,10 +22,9 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT.parent / 'tools'
-SDK = Path(os.environ.get('ANDROID_HOME') or TOOLS / 'apps/android-sdk')
-JAVA = Path(os.environ.get('JAVA_HOME') or max((TOOLS / 'apps').glob('jdk-21*'), default='')) / 'bin/java.exe'
-HOME = Path(os.environ.get('DECK_TABLET') or TOOLS / 'cache/tablet')      # 가상 태블릿이 사는 곳
+SDK = Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'AppData/Local/Android/Sdk')
+JAVA = Path(os.environ['JAVA_HOME']) / 'bin/java.exe' if os.environ.get('JAVA_HOME') else 'java'
+HOME = Path(os.environ.get('DECK_TABLET') or Path.home() / '.cache/tapnaru/avd').resolve()      # 가상 태블릿이 사는 곳
 APP = json.loads((ROOT / 'contract/product.json').read_text('utf-8'))['id']['android']
 PORT = 5580                                                              # 다른 에뮬레이터가 흔히 쓰는 5554를 비켜 간다
 IMAGE = 'system-images/android-36/google_apis_tablet/x86_64'
@@ -55,13 +54,16 @@ def awake(): return sh('getprop sys.boot_completed') == '1'
 
 
 def is_deck():
-    return adb('emu', 'avd', 'name').splitlines()[:1] == ['deck']
+    # 이름과 포트가 우연히 같아도 다른 AVD를 초기화하거나 끄지 않는다.
+    if adb('emu', 'avd', 'name').splitlines()[:1] != ['deck']: return False
+    paths = adb('emu', 'avd', 'path').splitlines()
+    return bool(paths) and Path(paths[0]) == HOME / 'deck.avd'
 
 
 def boot():
     """태블릿을 켠다. 없으면 만든다. 이미 켜져 있으면 그대로 쓰고 False를 준다."""
     if awake():
-        assert is_deck(), '시험 포트에 다른 가상 기기가 있습니다. 그대로 둡니다.'
+        if not is_deck(): raise RuntimeError('시험 포트에 다른 가상 기기가 있습니다. 그대로 둡니다.')
         return False
     assert (SDK / IMAGE).is_dir(), '가상 태블릿이 없습니다. scripts\\setup-toolchain.ps1 -Tablet 으로 받으세요.'
     place = HOME / 'deck.avd'
@@ -73,7 +75,7 @@ def boot():
         subprocess.Popen([SDK / 'emulator/emulator.exe', '-avd', 'deck', '-port', str(PORT), '-no-window', '-no-audio', '-no-metrics', '-no-snapshot', '-no-boot-anim', '-netfast', '-gpu', 'host'],
                          stdout=log, stderr=log, stdin=subprocess.DEVNULL, env=ENV, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW)
     until('태블릿 켜기', awake, 240, 1)
-    assert is_deck(), 'Deck 시험용 가상 기기가 아닙니다.'
+    if not is_deck(): raise RuntimeError('Tapnaru 시험용 가상 기기가 아닙니다.')
     return True
 
 
@@ -84,7 +86,7 @@ def settle():
 
 
 def off():
-    assert is_deck(), '다른 가상 기기는 끄지 않습니다.'
+    if not is_deck(): raise RuntimeError('다른 가상 기기는 끄지 않습니다.')
     adb('emu', 'kill')
     until('태블릿 끄기', lambda: 'not found' in adb('get-state') or 'error' in adb('get-state'), 40, .5)
 

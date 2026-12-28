@@ -79,6 +79,15 @@ class Page(private val frame: ViewGroup, private val site: Site, private val sai
     private fun create(): WebView = object : WebView(frame.context) {
         override fun dispatchTouchEvent(event: MotionEvent): Boolean { trace(event); return super.dispatchTouchEvent(event) }
     }.apply {
+        // 오른쪽 손잡이(가운데 192dp)에서만 뒤로 가기 대신 공통 도구를 당긴다.
+        addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val dp = resources.displayMetrics.density
+            val half = (96 * dp).toInt().coerceAtMost(v.height / 2)
+            val middle = v.height / 2
+            v.systemGestureExclusionRects = listOf(android.graphics.Rect(
+                (v.width - (24 * dp).toInt()).coerceAtLeast(0), middle - half, v.width, middle + half,
+            ))
+        }
         setBackgroundColor(if (clear) Color.TRANSPARENT else ground)
         overScrollMode = View.OVER_SCROLL_NEVER
         isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false

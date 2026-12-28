@@ -1,13 +1,11 @@
 .rail{
-  grid-area:1/2;display:grid;grid-template:calc(var(--grid-meter-height) * var(--u)) calc(var(--grid-job-height) * var(--u)) minmax(0,1fr) repeat(2,calc(var(--grid-job-height) * var(--u)))/minmax(0,1fr);
-  min-width:0;min-height:0;gap:var(--gap);--rail-in:calc(14 * var(--u));
+  min-width:0;gap:var(--gap)
 }
 .rail button{font-weight:400;letter-spacing:-.012em}
 .rail .metrics,.job-button{
   display:flex;align-items:stretch;flex-direction:column;justify-content:space-evenly;text-align:start;
-  font-size:var(--sub);border-radius:24px;background:transparent;padding:0 var(--rail-in);gap:4px;width:100%;
+  font-size:var(--sub);padding:0 var(--rail-in);gap:4px;width:100%;
 }
-.rail .metrics{grid-row:span 1}
 .metric-head,.metric-bottom,.meter,.job-detail,.job-text .row,.sound-row,.output{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
 .metric-head{--host-gap:8px}
 .metric-head,.job-text .row{font-size:var(--body)}
@@ -61,12 +59,12 @@
 .output-name{font-size:var(--body)}
 .output-reason{padding-inline:12px;text-align:center}
 .rail .mute{flex:none;white-space:nowrap;padding:0 16px;font-size:var(--sub);font-weight:600}
-.volume-readout{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:calc(26 * var(--u));clip-path:inset(0 0 0 calc(100% * var(--level)));color:var(--ink);font-size:var(--name);font-weight:600;white-space:nowrap}
+.volume-readout{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:24px;clip-path:inset(0 0 0 calc(100% * var(--level)));color:var(--ink);font-size:var(--name);font-weight:600;white-space:nowrap}
 .volume-readout.poured{color:var(--slab-ink);clip-path:inset(0 calc(100% * (1 - var(--level))) 0 0)}
 .volume-readout>.icon{width:calc(44 * var(--u));height:calc(44 * var(--u))}
 .volume-number,.volume-reverse{display:block}
 
-.fader{height:calc(var(--grid-volume-height) * var(--u));min-height:48px;position:relative;cursor:ew-resize;border-radius:calc(var(--grid-volume-radius) * var(--u))}
+.fader{min-height:48px;position:relative;cursor:ew-resize}
 .bar,.fader input{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:inherit;pointer-events:none}
 .bar{overflow:hidden;transition:transform var(--rest) var(--curve)}
 .dragging .bar{transition:none}
@@ -79,7 +77,7 @@
 .fader:focus-within{outline:3px solid var(--hue-ink);outline-offset:3px}
 .audio-buttons,.observed-mics{display:flex;gap:var(--gap);min-width:0}
 .observed-mics{flex:1}
-.mic,.other-mic,.observer,.capture{color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;border-radius:calc(var(--grid-mic-radius) * var(--u));padding:0}
+.mic,.other-mic,.observer,.capture{color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
 .mic,.other-mic,.observer{flex-direction:column;min-width:0;text-align:center;flex:1 1 0}
 .other-mic,.observer,.mic:disabled,.capture:disabled{background:none;color:var(--ink-2)}
 .mic-name{display:grid;gap:2px;line-height:1.1}
@@ -91,7 +89,7 @@
 .capture .icon{width:40px;height:40px}
 .audio-buttons [data-status=live]{color:var(--bad)}
 
-.rail .capture{border-radius:calc(var(--grid-capture-radius) * var(--u));font-size:var(--name);font-weight:600;gap:12px}
+.rail .capture{font-size:var(--name);font-weight:600;gap:12px}
 @supports(corner-shape:superellipse(1.45)){.flat .mic,.flat .capture{corner-shape:superellipse(1.45)}}
 
 /* 같은 컴퓨터는 머리 한 줄을 공유한다. 다른 두 대는 시계마다 이름과 표식을 붙인다. */
@@ -136,7 +134,7 @@
 /* 공통 위젯과 같은 열을 사용한다. 재생 단추는 상태가 바뀌어도 움직이지 않는다. */
 .rail .context-panel,.rail .summary,.rail .mix-card,.now-playing{min-width:0;min-height:0}
 .rail .context-panel{container-type:inline-size}
-.rail .now-playing,.rail .mix-card,.rail .summary{height:100%;width:100%;border-radius:22px;background:none;display:flex;text-align:start;padding:0 var(--rail-in)}
+.rail .now-playing,.rail .mix-card,.rail .summary{height:100%;width:100%;display:flex;text-align:start;padding:0 var(--rail-in)}
 .rail .now-playing,.rail .mix-card{flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:3px}
 .now-playing .service,.mix-card> .row:first-child{font-weight:650;font-size:var(--sub);color:var(--hue-ink)}
 .now-playing strong,.now-playing .artist,.mix-card .row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -160,14 +158,3 @@
 .mix-item .row>span:last-child{flex:none;font-variant-numeric:tabular-nums}
 .mix-line{margin-top:6px;height:6px;background:var(--fill);border-radius:6px;overflow:hidden}
 .mix-line span{display:block;width:var(--level);height:100%;border-radius:inherit;background:var(--hue-ink)}
-.deck .rail.wide-chart .metrics{grid-row:span 2}
-.rail:has(.run-dock:not([hidden]))>.context-panel{display:none}
-@media (orientation:portrait),(max-width:959px){
-  .deck .stage .rail :is(.context-panel,.metrics){grid-area:1/1/3/2}
-  .deck .stage .rail.wide-chart .metrics{grid-area:1/1/4/2}
-  .rail .summary{grid-area:3/1}
-}
-@media(max-width:670px){
-  .rail .context-panel{height:200px}
-  .rail .summary{min-height:86px}
-}

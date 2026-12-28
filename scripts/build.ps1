@@ -1,14 +1,14 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-설치 파일을 모두 만들어 dist에 넣는다. 2분쯤 걸린다.
+Windows 설치 파일과 Android APK를 로컬 dist 폴더에 만든다.
 
 .DESCRIPTION
 화면을 묶고, 태블릿 앱과 Windows 프로그램을 나란히 만들고, -MacSource를 지정한 경우에만 맥 소스를 보관한다.
 임시 폴더에서 다 만들고 하나하나 확인한 뒤에 옮긴다. 하나라도 틀리면 dist는 그대로다.
 
     Tapnaru-버전-Windows.exe     두 번 누르면 설치한다
-    Tapnaru-버전-Tablet.apk      갤럭시 탭에 설치한다
+    Tapnaru-버전-Tablet.apk      Android 태블릿에 설치한다
     Tapnaru-버전.zip             -Guide 사용 시 두 설치 파일, 체험판과 설명서를 묶은 파일
     Tapnaru-버전-Mac.zip         -MacSource 선택 시 제공하는 소스 보관본
     Demo.html                 설치하지 않고 브라우저에서 눌러 보는 화면
@@ -28,6 +28,23 @@ $dist = Join-Path $project 'dist'
 function Stop-Build([string] $Why) { Write-Host "`n$Why`ndist는 바꾸지 않았습니다." -ForegroundColor Red; exit 1 }
 
 $begun = [Diagnostics.Stopwatch]::StartNew()
+if (-not $node -or -not $dotnet) { Stop-Build 'Node.js와 .NET 10 SDK를 설치하고 PATH를 확인하세요.' }
+if (-not $java -or -not (Test-Path -LiteralPath (Join-Path $java 'bin\javac.exe'))) {
+    Stop-Build 'JAVA_HOME을 JDK 21 폴더로 설정하세요.'
+}
+$kit = Join-Path $android 'build-tools\37.0.0'
+foreach ($tool in 'aapt2.exe', 'lib\apksigner.jar') {
+    if (-not (Test-Path -LiteralPath (Join-Path $kit $tool))) {
+        Stop-Build 'ANDROID_HOME을 확인하고 .\scripts\setup-toolchain.ps1을 실행하세요.'
+    }
+}
+$signing = $env:DECK_SIGNING ?? (Join-Path $HOME '.deck\signing\signing.properties')
+if (-not [IO.Path]::IsPathFullyQualified($signing) -or -not (Test-Path -LiteralPath $signing -PathType Leaf)) {
+    Stop-Build 'Android 서명 설정을 찾을 수 없습니다. .\scripts\signing.ps1을 먼저 실행하세요.'
+}
+if ($Guide -and (-not $python -or -not (Get-Command pdftotext.exe -ErrorAction Ignore) -or -not (Get-Command pdffonts.exe -ErrorAction Ignore))) {
+    Stop-Build '설명서를 만들려면 Python과 Poppler가 필요합니다. spec/Verification.md를 확인하세요.'
+}
 if (-not (Test-Path (Join-Path $project 'ui\node_modules'))) {
     $npm = Join-Path (Split-Path $node) 'npm.cmd'
     if (-not (Wait-Step (Start-Step '화면의 도구 받기' 'ui' $npm @('ci', '--no-audit', '--no-fund')))) { Stop-Build '화면을 만들 도구를 받지 못했습니다.' }
@@ -44,7 +61,6 @@ if (-not $good) { Stop-Build '만들지 못한 것이 있습니다.' }
 
 # ── 태블릿 앱: 서명한 사람, 이름, 판을 파일에서 다시 읽는다.
 if (-not (Test-Path $apk)) { Stop-Build '태블릿 앱에 서명하지 못했습니다. scripts\signing.ps1을 먼저 실행하세요.' }
-$kit = Get-Newest 'apps\android-sdk\build-tools\*'; if (-not $kit) { $kit = (Get-ChildItem (Join-Path $android 'build-tools') | Select-Object -Last 1).FullName }
 $badge = & (Join-Path $kit 'aapt2.exe') dump badging $apk | Out-String
 if ($badge -notmatch "package: name='$([regex]::Escape($product.id.android))' versionCode='\d+' versionName='$([regex]::Escape($product.version))'" -or $badge -match 'application-debuggable') { Stop-Build '태블릿 앱의 이름이나 판이 맞지 않습니다.' }
 $print = & (Join-Path $java 'bin\java.exe') -jar (Join-Path $kit 'lib\apksigner.jar') verify --print-certs $apk | Out-String
@@ -61,12 +77,21 @@ if ($info.ProductName -cne $product.name -or $info.FileDescription -cne $product
 }
 Move-Item $made[0].FullName (Join-Path $stage "$name-Windows.exe"); Remove-Item "$stage\windows" -Recurse
 
-# ── 고지: 손으로 쓴 앞부분에, 지금 쓴 .NET에 딸린 고지와 글꼴의 라이선스를 붙인다.
-$runtime = Join-Path ($place.NUGET_PACKAGES ?? $env:NUGET_PACKAGES ?? "$HOME\.nuget\packages") 'microsoft.netcore.app.runtime.win-x64'
-$dotnetNotice = Get-ChildItem $runtime -Recurse -Filter THIRD-PARTY-NOTICES.TXT | Sort-Object { [version] $_.Directory.Name } | Select-Object -Last 1
+# 이번에 패키징한 .NET 런타임의 고지를 사용한다. 다른 버전의 캐시는 무시한다.
+$app = Join-Path $project 'windows\Deck.App'
+$props = ([xml](Get-Content -LiteralPath "$app\Deck.App.csproj" -Raw)).SelectSingleNode('/Project/PropertyGroup[TargetFramework and AssemblyName]')
+$deps = Get-Content -LiteralPath "$app\bin\Release\$($props.TargetFramework)\win-x64\$($props.AssemblyName).deps.json" -Raw | ConvertFrom-Json -AsHashtable
+$runtime = $deps.libraries.Keys | Where-Object { $_ -like 'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/*' }
+if (-not $runtime) { Stop-Build '.NET 런타임 버전을 찾지 못했습니다.' }
+$version = $runtime.Split('/')[-1]
+$packages = (Get-Content -LiteralPath "$app\obj\project.assets.json" -Raw | ConvertFrom-Json -AsHashtable).packageFolders.Keys
+$dotnetNotice = $packages | ForEach-Object {
+    Join-Path $_ "microsoft.netcore.app.runtime.win-x64\$version\THIRD-PARTY-NOTICES.TXT"
+} | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $dotnetNotice) { Stop-Build ".NET $version 라이선스 고지를 찾지 못했습니다." }
 $rule = '=' * 78
 $notice = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'notices.txt')).TrimEnd()
-foreach ($one in @('[1] Pretendard', (Join-Path $project 'assets\fonts\LICENSE.txt')), @("[6] .NET Runtime $($dotnetNotice.Directory.Name) third-party notices", $dotnetNotice.FullName)) {
+foreach ($one in @('Tapnaru', (Join-Path $project 'LICENSE')), @('[1] Pretendard', (Join-Path $project 'assets\fonts\LICENSE.txt')), @("[6] .NET Runtime $version third-party notices", $dotnetNotice)) {
     $notice += "`n`n`n$rule`n$($one[0])`n$rule`n`n" + [IO.File]::ReadAllText($one[1]).Trim()
 }
 [IO.File]::WriteAllText((Join-Path $stage 'Notices.txt'), $notice.Replace("`r`n", "`n") + "`n")

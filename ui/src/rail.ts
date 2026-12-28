@@ -1,10 +1,11 @@
+import { mixerRow } from './mixer.ts';
 import type { Audio, HostMetrics, HostView, Job } from '../../contract/deck-ui.ts';
 import { flowing, under } from './finger.ts';
 import { look } from './palm.ts';
 import { DRIFT, seize, SLOP, stopping, whenPulled } from './flow.ts';
 import { Slide } from './slide.ts';
 import { DragValue } from './drag.ts';
-import { bold, btn, div, el, glass, mark, named, portPrefix, put, row, span } from './dom.ts';
+import { bold, btn, div, el, mark, named, portPrefix, put, row, span } from './dom.ts';
 import { keyed, seen } from './fresh.ts';
 import { draw, icon } from './icons.ts';
 import { ago, duration, tr, why } from './strings.ts';
@@ -66,7 +67,7 @@ function outputClocks(ctx: Session, button: HTMLButtonElement) {
   const host = identity(), more = span('more-jobs');
   const head = div('metric-head', host.number, host.name, icon('chevron'), more);
   const rows = Array.from({ length: 2 }, () => {
-    const device = identity(), kind = icon('record'), title = span('clock-kind'), state = span('clock-state');
+    const device = identity(), kind = icon('dot'), title = span('clock-kind'), state = span('clock-state');
     const source = span('clock-host', device.number, device.name), time = bold('');
     const node = div('output-clock', source, kind, title, state, time);
     function update(j: Job | undefined, separate: boolean) {
@@ -76,7 +77,7 @@ function outputClocks(ctx: Session, button: HTMLButtonElement) {
       source.hidden = !separate;
       if (separate) device.update(h);
       if (node.dataset.status !== j.state) node.dataset.status = j.state;
-      draw(kind, j.kind === 'stream' ? 'broadcast' : 'record');
+      draw(kind, j.kind === 'stream' ? 'broadcast' : 'dot');
       put(title, tr(j.kind));
       put(state, j.state === 'running' ? '' : tr(j.state));
       const clock = duration(elapsed(ctx, j));
@@ -125,7 +126,7 @@ function volume(ctx: Session) {
   const input = el('input');
   input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '1';
   const fill = span('level'), marker = span('actual');
-  const bar = glass(div('bar', fill, readout, poured, marker), 'slab');
+  const bar = div('bar', fill, readout, poured, marker);
   const slider = div('fader', bar, input);
   let id: number | null = null, timer = 0, actual: number | null = null, length = 1;
   /** 막대가 위아래로 흐르는 자리 안에 있을 때(작은 창), 손이 닿은 곳과 그때 막대가 있던 높이 */
@@ -198,7 +199,7 @@ function volume(ctx: Session) {
   input.addEventListener('touchstart', e => { if (ctx.state.meta.explore) e.preventDefault(); }, { passive: false });
   input.oninput = () => {
     // 막대에 얹혀만 있던 손은 자판에 자리를 내준다.
-    if (!input.disabled && !slide.moving) {
+    if (!input.disabled && !slide.moving && !input.closest('[inert],[hidden]')) {
       const value = input.valueAsNumber;
       if (id !== null) cancel();
       if (drag.begin()) { drag.drag(value, performance.now()); drag.end(performance.now()); }
@@ -324,18 +325,20 @@ function micLine(node: HTMLElement) {
 function contextPanel(ctx: Session, area: HTMLElement) {
   const title = bold(''), artist = span('artist'), badge = span('service', 'Spotify');
   function transport(command: 'previous' | 'play' | 'next', glyph: string) {
-    return glass(btn('', () => {
+    return btn('', () => {
       const a = ctx.state.audio, p = a.spotify;
       if (!p || a.hostId !== ctx.state.route.target || !hasControl(ctx.state)) return;
       ctx.send({ t: 'spotify', token: a.token, gen: p.gen, command, ...(command === 'play' ? { on: !p.playing } : {}) });
-    }, glyph), 'chip');
+    }, glyph);
   }
   const prev = transport('previous', 'track-prev'), next = transport('next', 'track-next'), play = transport('play', 'media-play');
   const disc = div('record', span('record-label'));
   const cover = div('cover', disc);
   cover.ariaHidden = 'true';
-  const music = div('now-playing', cover, badge, title, artist, div('transport', prev, play, next));
-  const mix = glass(btn('', () => ctx.show('output'), '', 'mix-card'), 'key');
+  const channel = div('player-mix');
+  let own: ReturnType<typeof mixerRow> | undefined, source = '';
+  const music = div('now-playing', cover, badge, title, artist, div('transport', prev, play, next), channel);
+  const mix = btn('', () => ctx.show('output'), '', 'mix-card');
   const label = bold(''), rows = [0, 1].map(() => {
     const name = span(), level = span(), bar = div('mix-line', span());
     return { node: div('mix-item', row(name, level), bar), name, level, bar };
@@ -347,13 +350,9 @@ function contextPanel(ctx: Session, area: HTMLElement) {
   function placePlayer(on: boolean) {
     if (on === main) return;
     main = on;
-    for (const b of [prev, play, next]) {
-      if (on) delete b.dataset.glass;
-      else glass(b, 'chip');
-    }
     (main ? area : panel).prepend(music);
   }
-  const summary = glass(btn('', () => ctx.show('monitor'), '', 'summary'), 'key');
+  const summary = btn('', () => ctx.show('monitor'), '', 'summary');
   const head = bold(''), readings = span();
   summary.append(div('', head, readings), icon('chevron'));
   function update() {
@@ -361,6 +360,15 @@ function contextPanel(ctx: Session, area: HTMLElement) {
     const can = hasControl(s) && a.hostId === s.route.target;
     const p = can ? a.spotify : null;
     const channels = can ? a.mixer ?? [] : [];
+    // Windows가 보고한 Spotify 세션이 한 개일 때만 전용 음량을 둔다. 동명이면 믹서에서 선택한다.
+    const matches = main ? channels.filter(c => c.name.toLowerCase() === 'spotify') : [];
+    const track = matches.length === 1 ? matches[0] : undefined;
+    const identity = track && a.token ? JSON.stringify([s.prefs.lang, a.token, track.ref]) : '';
+    if (source !== identity) {
+      source = identity;
+      own = track && a.token ? mixerRow(ctx, a.token, track, 'Spotify') : undefined;
+      channel.replaceChildren(...(own ? [own.node] : []));
+    } else if (track) own?.update(track);
     const studio = /^(windows:|macos:)?(blender|resolve|obs64|obs|affinity)$/.test(ref ?? '');
     const focused = ref === 'windows:spotify' || ref === 'spotify';
     const player = !main && can && (focused || !!p && (view === 'tools' || p.playing && !studio));
@@ -406,31 +414,63 @@ function contextPanel(ctx: Session, area: HTMLElement) {
   return { panel, summary, placePlayer, update };
 }
 
+// OBS가 지금 내보내는 장면에 그 컴퓨터의 녹화·방송 시간만 붙인다. 중단된 시계는 흐르지 않는다.
+function sceneTimers(ctx: Session, area: HTMLElement) {
+  const timers = (['record', 'stream'] as const).map(kind => {
+    const symbol = icon('dot'), clock = span();
+    return { kind, symbol, clock, chip: span('scene-clock', symbol, clock) };
+  });
+  const strip = span('scene-clocks', ...timers.map(t => t.chip));
+  return () => {
+    const s = ctx.state;
+    const frame = area.dataset.shape === 'scenes' && hasControl(s) && s.deck.hostId === s.route.target
+      ? area.querySelector('.cap.scene .signal-frame[data-lit=on]') : null;
+    if (!frame) { strip.remove(); return; }
+    for (const t of timers) {
+      const j = s.jobs.find(j => j.hostId === s.deck.hostId && j.kind === t.kind && (underway(j) || j.state === 'paused'));
+      if (!j) {
+        if (!t.chip.hidden) t.chip.hidden = true;
+        continue;
+      }
+      if (t.chip.hidden) t.chip.hidden = false;
+      const active = j.state === 'running';
+      const state = active ? j.kind : j.state;
+      if (t.chip.dataset.state !== state) t.chip.dataset.state = state;
+      draw(t.symbol, !active ? j.state === 'paused' ? 'pause' : 'reload' : j.kind === 'stream' ? 'broadcast' : 'dot');
+      const ms = elapsed(ctx, j);
+      put(t.clock, ms === null ? tr(active ? j.kind : j.state) : duration(ms));
+    }
+    if (timers.every(t => t.chip.hidden)) strip.remove();
+    else if (strip.parentElement !== frame) frame.append(strip);
+  };
+}
+
 export function createRail(ctx: Session, area: HTMLElement) {
   const { send, show } = ctx, vol = volume(ctx), metrics = createMetrics(ctx);
   const job = btn('', () => show('monitor'), '', 'job-button'), progress = createJob(ctx);
   const idle = row(icon('clock'), span());
   const count = span('job-count'), clocks = outputClocks(ctx, job);
   job.append(progress.node, idle, count, clocks.node);
-  const mute = glass(btn('', () => { const a = ctx.state.audio; send({ t: 'mute', token: a.token, on: !a.output.muted }); }, '', 'mute'), 'chip');
+  const mute = btn('', () => { const a = ctx.state.audio; send({ t: 'mute', token: a.token, on: !a.output.muted }); }, '', 'mute');
   const muteText = span(); mute.append(muteText);
   const output = btn('', () => show('output'), '', 'output');
   const title = span('output-name'), muted = span('muted'), arrow = icon('down'), reason = span('output-reason');
   output.append(div('output-text', title, muted), arrow);
-  const mic = micLine(glass(btn('', () => {
+  const mic = micLine(btn('', () => {
     const m = ctx.state.audio.mics.find(m => m.hostId === ctx.state.route.target);
     if (m?.controllable && hasControl(ctx.state) && micStatus(m) !== 'unreadable') send({ t: 'mic', token: m.token, live: !m.live });
-  }, '', 'mic'), 'key'));
-  const capture = glass(btn('', () => send({ t: 'capture' }), 'capture', 'capture'), 'key');
+  }, '', 'mic'));
+  const capture = btn('', () => send({ t: 'capture' }), 'capture', 'capture');
   const captureText = span(); capture.append(captureText);
   const extra = micLine(div('other-mic'));
   const observers = [micLine(div('observer')), micLine(div('observer'))];
   const pair = div('observed-mics', ...observers.map(m => m.node));
   const controls = div('audio-buttons', mic.node, extra.node, pair);
   const audio = div('audio', div('sound', div('sound-row', mute, output), reason, vol.slider), controls, capture);
-  const context = contextPanel(ctx, area);
+  const context = contextPanel(ctx, area), sceneTime = sceneTimers(ctx, area);
   const rail = div('rail', metrics.button, context.panel, job, context.summary, audio);
   function paintContext() {
+    sceneTime();
     const show = context.update();
     metrics.button.hidden = show;
     job.hidden = !jobs().length;
@@ -508,7 +548,7 @@ export function createRail(ctx: Session, area: HTMLElement) {
     if (other) extra.update(other, a.mics.find(v => v.hostId === other.id), false, s.hosts);
   }
   function tick() {
-    metrics.tick();
+    metrics.tick(); sceneTime();
     // 남은 시간을 모르면 지난 시간을 보인다. 그 숫자는 스스로 흐른다.
     if (ctx.state.jobs.some(j => underway(j) && (j.total === null || j.etaMs === null))) paintJob();
   }

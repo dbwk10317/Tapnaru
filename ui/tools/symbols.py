@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = os.environ.get("SYMBOLS_NODE") or shutil.which("node") or "node"
-GLASS = Path(os.environ.get("SYMBOLS_GLASS", ROOT.parents[1] / "temp/tapnaru/glass"))
+GLASS = Path(os.environ.get("SYMBOLS_GLASS", ROOT / "shots/glass"))
 ESBUILD = """const r=require('esbuild').buildSync({entryPoints:['tools/symbols.js'],
   bundle:true,write:false,format:'iife',charset:'utf8'})
 process.stdout.write(r.outputFiles[0].contents)"""

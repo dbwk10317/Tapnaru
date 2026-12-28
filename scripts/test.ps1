@@ -118,6 +118,12 @@ function Test-Install {
 }
 
 function Test-Blender {
+    $exe = $env:BLENDER ?? (Get-Command blender.exe -CommandType Application -TotalCount 1 -ErrorAction Ignore)?.Source
+    if (-not $exe -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+        Write-Host '  BLENDER에 blender.exe 경로를 지정하거나 PATH에 추가하세요.' -ForegroundColor Red
+        return $false
+    }
+    $place.BLENDER = (Resolve-Path -LiteralPath $exe).Path
     # 창은 보이지 않는 바탕 화면에 뜨고, 한 번에 하나씩 낮은 순위로 돈다.
     $good = Wait-Step (Start-Step '실제 Blender 안에서 애드온' '.' $python @('tests/blender/quiet.py', '-q') $last)
     if (-not (Build-Windows)) { return $false }
@@ -126,8 +132,8 @@ function Test-Blender {
 }
 
 function Test-Tablet {
-    if (-not $android -or -not (Test-Path (Join-Path $android 'emulator\emulator.exe')) -or -not (Test-Path (Join-Path $android 'system-images\*\google_apis_tablet'))) {
-        Write-Host '  가상 태블릿이 없습니다. scripts\setup-toolchain.ps1 -Tablet 으로 준비하세요. 5.3GB를 받습니다.' -ForegroundColor Red
+    if (-not $android -or -not (Test-Path (Join-Path $android 'emulator\emulator.exe')) -or -not (Test-Path (Join-Path $android 'system-images\android-36\google_apis_tablet\x86_64'))) {
+        Write-Host '  가상 태블릿이 없습니다. scripts\setup-toolchain.ps1 -Tablet 으로 준비하세요.' -ForegroundColor Red
         return $false
     }
     if (-not (Wait-Step (Start-Step '흉내 낸 컴퓨터 만들기' 'android' '.\gradlew.bat' @('--no-daemon', '--console=plain', '-q', ':dev:installDist')) -Quiet)) { return $false }
@@ -140,7 +146,7 @@ function Test-Tablet {
 }
 
 function Test-Mac {
-    if (-not (Get-Newest 'apps\swift-*') -and -not (Get-Command swift -ErrorAction Ignore)) {
+    if (-not (Get-Command swift -ErrorAction Ignore)) {
         Write-Host '  건너뜀        맥 프로그램. 이 PC에 Swift가 없습니다. 맥에서 bash macos/build.sh test를 돌리세요.' -ForegroundColor Yellow
         return $true
     }

@@ -89,7 +89,9 @@ def deck(app, pcs):
     if app.now('edit')['active']: app.say('edit.discard')
     if app.now('incoming'): app.say('import.cancel')
     for _ in range(3):
-        if app.sheet(): app.back(); time.sleep(.35)
+        if app.sheet() or app.js("!!document.querySelector('.drawer:not([hidden])')"):
+            app.back(); time.sleep(.4)
+        else: break
     app.select_pc('windows')
     bring(app, pcs, 'resolve', 'edit')
     return app

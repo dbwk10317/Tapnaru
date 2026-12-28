@@ -204,7 +204,7 @@ export const words: Record<string, Text> = {
   keyLayout: { ko: "키 배치", en: "Key layout" },
   byApp: { ko: "앱에 맞게", en: "By app" },
   grid: { ko: "고정 격자", en: "Fixed grid" },
-  railView: { ko: "오른쪽 패널", en: "Side panel" },
+  railView: { ko: "공통 도구", en: "Quick controls" },
   performance: { ko: "성능", en: "Performance" },
   mixerPanel: { ko: "소리", en: "Sound" },
   appVolumes: { ko: "앱별 음량", en: "Volume mixer" },

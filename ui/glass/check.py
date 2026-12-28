@@ -20,8 +20,8 @@ from contrast import LOCATE, MASK, RESTORE, light, rim_share
 
 SHOTS = ROOT / 'shots/glass'
 SCENES = {
-    'amber': 'controlling', 'coral': 'both', 'rose': 'finalcut', 'violet': 'resolve',
-    'blue': 'files', 'cyan': 'controlling', 'green': 'chrome', 'silver': 'home',
+    'amber': 'controlling', 'coral': 'slides', 'rose': 'finalcut', 'violet': 'resolve',
+    'blue': 'files', 'cyan': 'vscode', 'green': 'chrome', 'silver': 'home',
 }
 NAMES = dict(zip(SCENES, ('호박', '산호', '장미', '보라', '파랑', '청록', '초록', '은빛')))
 FRAMES = '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))'
@@ -55,14 +55,11 @@ def open_scene(page, url, scene, theme, palette):
     page.goto(f'{url}?scene={scene}&theme={theme}')
     page.evaluate('document.fonts.ready')
     page.locator('html.glass').wait_for(state='attached')
-    if palette == 'cyan':
-        page.locator('.tools .demo').click()
-        page.locator('.sheet select').select_option('vscode')
-    elif palette == 'coral':
-        # 이 색의 기본 배열이 없어, 마이크가 켜진 장면의 앱 색만 바꿔 본다.
-        page.evaluate("document.documentElement.dataset.palette = 'coral'")
     if scene != 'pending':
         page.locator('.cap[data-phase=settling]').first.wait_for(state='detached')
+    if scene == 'both':
+        page.locator('.drawer-toggle').click()
+        page.locator('.rail:not([inert])').wait_for()
     page.evaluate(FRAMES)
     actual = page.evaluate('({ ...document.documentElement.dataset })')
     if actual.get('theme') != theme or palette and actual.get('palette') != palette:
@@ -133,18 +130,22 @@ def measure(page, save, report=None):
         tracks.append(max(a / b, b / a))
         if tracks[-1] < 1.6:
             issues.append(f'음량 채움과 바탕 {max(a/b, b/a):.2f} < 1.6')
+    if page.locator('.drawer:not([hidden])').count() and not tracks:
+        issues.append('공통 도구 음량 막대를 측정하지 못했습니다.')
     if report is not None:
-        # 실제 이름이 놓이는 띠와 12px 틈 한가운데에서 잰다. 앱 그림과 부하 그래프는 피한다.
+        # 행마다 키 개수가 다르다. 바로 아래 행과 맞닿는 틈의 중앙을 잰다.
         ordinary = page.evaluate("""() => [...document.querySelectorAll('.cap:not(.agent)')].map(e => e.dataset.cell)""")
         names, seams = [], []
-        for cell, x, y, w, h, _ in info['edges']:
+        edges = info['edges']
+        for cell, x, y, w, h, *_ in edges:
             if str(cell) not in ordinary:
                 continue
             left, right = round(x + w * .21), round(x + w * .79)
             line = image[round(y + h * .61):round(y + h * .80), left:right]
             names.append(light(line).mean() - .05)
-            if int(cell) < 9:
-                middle = round(y + h + 6)
+            below = [top for _, _, top, *_ in edges if top > y + h]
+            if below:
+                middle = round((y + h + min(below)) / 2)
                 seams.append(light(image[middle-1:middle+1, left:right]).mean() - .05)
         report.extend([np.mean(entries) if entries else None for entries in (names, seams, tracks)])
     return ratios, rims, issues
@@ -201,7 +202,7 @@ def run(demo, shots):
         page.on('pageerror', lambda e: problems.append(str(e)))
         page.on('console', lambda m: problems.append(m.text) if m.type == 'error' else None)
         for theme in ('dark', 'light'):
-            for key, scene in [*SCENES.items(), (None, 'lockedKeys'), (None, 'switching'), (None, 'pending')]:
+            for key, scene in [*SCENES.items(), (None, 'both'), (None, 'lockedKeys'), (None, 'switching'), (None, 'pending')]:
                 open_scene(page, demo.as_uri(), scene, theme, key)
                 name = key or scene
                 report = []

@@ -65,6 +65,18 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         if not clock: await page.wait_for_timeout(300)       # 막 나타난 단추는 사람이 읽을 수 없는 동안(0.28초) 눌리지 않는다
         return page
 
+    async def open_drawer(p):
+        await p.locator('.drawer-toggle').tap()
+        await p.locator('.rail:visible:not([inert])').wait_for()
+        await p.wait_for_timeout(290)
+        assert await p.evaluate("q('.viewport').inert && q('.top').inert && q('.keys').inert")
+
+    async def close_drawer(p):
+        await p.keyboard.press('Escape')
+        await p.locator('.drawer').wait_for(state='hidden')
+        await p.wait_for_timeout(290)
+        assert await p.evaluate("!q('.viewport').inert && !q('.top').inert")
+
     async def soon(page, expression, why):
         """누름의 결과가 나올 때까지 기다린다. PC가 바쁘면 손을 뗀 소식이 늦게 닿는다."""
         try: await page.wait_for_function(expression, timeout=3000)
@@ -111,11 +123,106 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         touch.flick = flick
         return touch, middle
 
+    async def drawer():
+        p = await fresh()
+        touch, middle = await fingers(p)
+        opened = p.locator('.drawer:not([hidden]) .rail:not([inert])')
+        closed = p.locator('.drawer[hidden]')
+        quiet = "()=>!events.some(e=>['press','capture','mic','mute','volume','page','home','mode','edit.begin'].includes(e.t))"
+        await p.evaluate("""()=>{
+          window.lockedOut=()=>q('.keys').inert && q('.viewport').inert && q('.top').inert && q('.bottom').inert
+            && !q('.drawer').hidden && q('.drawer').ariaModal==='true'
+            && q('.drawer').getBoundingClientRect().width===innerWidth;
+          window.matte=()=>+getComputedStyle(q('.drawer-veil')).opacity;
+          window.track=()=>innerWidth-q('.drawer-panel').getBoundingClientRect().left;
+          window.events.length=0;
+        }""")
+        x, y, *_ = await middle('.drawer-edge')
+        kx, ky, *_ = await middle('.cap[data-state=ready]')
+        assert await p.evaluate("!q('.top').inert && !q('.rail').offsetHeight && q('.drawer-toggle').ariaExpanded==='false'")
+        await touch('Start', (x, y))
+        for dx in (40, 156, 246, 103):
+            await touch('Move', (x - dx, y))
+            await p.evaluate("new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))")
+            got, opacity, blocked = await p.evaluate("[track(),matte(),lockedOut() && q('.rail').inert]")
+            assert abs(got-dx)<1.5 and abs(opacity - dx/392)<.01 and blocked, (dx,got,opacity,blocked)
+        await p.wait_for_timeout(120); await touch('End')
+        await closed.wait_for(state='attached')
+        assert await p.evaluate(quiet)
+        await touch('Start', (x,y)); await touch('Move', (x-291,y)); await touch('Cancel')
+        await closed.wait_for(state='attached')
+        assert await p.evaluate("!q('.top').inert && !q('.keys').inert")
+        # 빠르게 놓으면 절반 전에도 열린다. 뒤쪽 위치에 닿은 손은 닫기만 한다.
+        await touch.flick(x, y, -126, 0)
+        await opened.wait_for()
+        assert await p.evaluate("""lockedOut() && matte()===1 && q('.drawer-toggle').ariaExpanded==='true' &&
+          getComputedStyle(q('.drawer-veil')).backdropFilter.includes('blur') &&
+          getComputedStyle(q('.drawer-panel')).backdropFilter.includes('blur') && getComputedStyle(q('.drawer-panel')).filter==='none'""")
+        await p.evaluate("""()=>{
+          patch({deck:s.deck, audio:s.audio, hosts:s.hosts, prefs:s.prefs});
+          reader(q('.cap[data-state=ready]')); reader(q('.edit-button'));
+          q('.tools .library').click();
+        }""")
+        assert await p.evaluate("lockedOut() && q('.sheet').hidden")
+        await p.touchscreen.tap(kx, ky)
+        assert await p.evaluate("lockedOut() && q('.rail').inert")
+        await p.touchscreen.tap(kx, ky)
+        await closed.wait_for(state='attached')
+        assert await p.evaluate(quiet)
+        await p.wait_for_timeout(65)  # 닫기 애니메이션 뒤에 별도 지연이 없어야 한다.
+        await p.touchscreen.tap(kx,ky)
+        assert await p.evaluate("sent('press').length===1")
+        await p.evaluate("events.length=0")
+        await open_drawer(p)
+        x, y, *_ = await middle('.drawer-head h2')
+        await touch('Start', (x,y))
+        for dx in (46,132,252):
+            await touch('Move', (x+dx,y))
+            await p.evaluate("new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))")
+            assert await p.evaluate("d=>lockedOut() && Math.abs(track()-(392-d))<1.5", dx), (dx, await p.evaluate("[track(),matte(),lockedOut()]"))
+        await p.wait_for_timeout(110); await touch('End')
+        await closed.wait_for(state='attached')
+        assert await p.evaluate(quiet)
+        # 키보드 순환과 터치 탐색, 애니메이션 줄이기, 직접 연 세부 창에서 복귀.
+        await open_drawer(p)
+        await p.locator('.metrics').tap()
+        await p.locator('.sheet[data-page=monitor]').wait_for()
+        await p.wait_for_timeout(110)
+        await p.locator('.sheet-header .tool').tap(force=True)
+        assert await p.evaluate("lockedOut() && q('.sheet').hidden")
+        # 직접 닫은 상태 창에서 돌아와 다른 위치의 버튼을 누르면 첫 입력부터 동작해야 한다.
+        assert await p.evaluate("()=>{reader(q('button.capture'));return sent('capture').length===1}"), '상태 창에서 돌아온 직후의 캡처'
+        await p.evaluate("events.length=0")
+        await close_drawer(p)
+        await p.emulate_media(reduced_motion='reduce')
+        await p.locator('.drawer-toggle').press('Enter')
+        assert await p.evaluate("lockedOut() && document.activeElement===q('.drawer-close') && !q('.drawer').getAnimations({subtree:true}).length")
+        await p.keyboard.press('Shift+Tab')
+        assert await p.evaluate("document.activeElement===q('.capture')")
+        await p.keyboard.press('Tab')
+        await accessibility_focus(p,'button','닫기')
+        await p.keyboard.press('Escape')
+        assert await p.evaluate("q('.drawer').hidden && document.activeElement===q('.drawer-toggle')")
+        await p.keyboard.press('Enter')
+        await p.emulate_media(reduced_motion='reduce', contrast='more')
+        assert await p.evaluate('''()=>{
+          const panel=getComputedStyle(q('.drawer-panel'));
+          return lockedOut() && panel.backdropFilter==='none' && panel.backgroundImage==='none' &&
+            getComputedStyle(q('.drawer-veil')).backdropFilter==='none';
+        }''')
+        await p.evaluate("patch({route:{...s.route,phase:'waiting',target:null,expected:s.hosts[0].id,reason:{code:'host_locked'}}})")
+        assert await p.evaluate("q('.drawer').hidden && !q('.drawer-toggle') && !q('.dashboard').hidden && !q('.viewport').inert")
+        assert await p.evaluate(quiet)
+        await p.close()
+        print('공통 도구 회귀 · 손끝 추적, 취소, 속도, 양방향 닫기, 흐림·입력 잠금, 초점 순환, 동작 줄이기, 잠금 전환 통과')
+
+
     async def follows():
         """구획 하나만 고쳐 보낸 화면은, 고친 상태를 처음부터 그린 화면과 같아야 한다. 판을 열어 둔 채로도 그렇다."""
         shape = (UI/'tools/shape.js').read_text('utf-8')
         async def picture(p, tool):
             await p.emulate_media(reduced_motion='reduce')
+            if tool in ('.rail .output', '.metrics'): await open_drawer(p)
             if tool: await p.locator(tool).first.click()
             if tool.startswith('[data-opens='):
                 assert await p.locator(tool).evaluate("""b => b.ariaLabel && b.ariaExpanded === 'true' && b.ariaPressed === null &&
@@ -182,6 +289,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         p = await fresh()
         await p.emulate_media(contrast='more',reduced_motion='reduce')
         await p.locator('html.flat').wait_for(state='attached')
+        await open_drawer(p)
         await p.evaluate("""() => {
           for (const theme of ['dark','light']) {
             patch({prefs:{...s.prefs,theme}});
@@ -559,9 +667,9 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({route:{...s.route,phase:'controlling'}})")
         await p.locator('.tools .settings').tap()
         assert await p.evaluate("q('.sheet').contains(document.activeElement) && getComputedStyle(document.activeElement).outlineStyle==='none'")
-        # 다른 자리를 막지 않는 판은 초점도 가두지 않는다. 도구와 오른쪽 조작부는 그대로 쓴다.
+        # 다른 자리를 막지 않는 판은 초점도 가두지 않는다. 상단 도구까지 키보드로 이동할 수 있다.
         await p.keyboard.press('Shift+Tab')
-        assert await p.evaluate("q('.rail').contains(document.activeElement) && document.documentElement.classList.contains('keyboard')")
+        assert await p.evaluate("q('.tools').contains(document.activeElement) && document.documentElement.classList.contains('keyboard')")
         await p.keyboard.press('Tab')
         assert await p.evaluate("q('.sheet-header').contains(document.activeElement) && getComputedStyle(document.activeElement).outlineStyle==='solid'")
         assert await p.evaluate("q('.key-area').inert && !q('.tools').inert && !q('.top').inert && !q('.viewport').inert && q('.sheet').ariaModal==='false'")
@@ -629,16 +737,22 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
           window.barsSafe=()=>q('.key-area').inert && q('.bottom').inert &&
             !!q('.tools').closest('[inert]')===(q('.sheet').ariaModal==='true') &&
             q('.target').getClientRects().length>0 && !!q('.top').inert===(q('.sheet').dataset.page==='edit') &&
-            (q('.deck.editing') || (!q('.viewport').inert && q('.rail').getClientRects().length>0));
+            (q('.deck.editing') || (!q('.viewport').inert && q('.drawer').hidden && !q('.rail').getClientRects().length));
           patch({route:{...s.route,phase:'controlling'}});
         }""")
         for scene, source in [('library','.tools .library'), ('settings','.tools .settings'), ('monitor','.metrics'),
                               ('history','.tools .history'), ('output','.output')]:
+            from_drawer = scene in ('monitor','output')
+            if from_drawer: await open_drawer(p)
             await p.locator(source).focus()
             await p.keyboard.press('Enter')
             assert await p.evaluate("scene=>q('.sheet').dataset.page===scene && barsSafe()", scene), scene
             assert await p.evaluate("q('.target').innerText.includes('Windows') && q('.sheet').contains(document.activeElement)")
             await p.keyboard.press('Escape')
+            if from_drawer:
+                assert await p.evaluate("source=>document.activeElement===q(source) && q('.viewport').inert", source)
+                await close_drawer(p)
+                source = '.drawer-toggle'
             assert await p.evaluate("""source=>document.activeElement===q(source) && !q('.top').inert &&
               q('.target button').getClientRects().length>0 && q('.tools .history').getClientRects().length>0""", source)
         await p.evaluate("patch({route:s.route,edit:{...s.edit,active:true,actions}})")
@@ -717,6 +831,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 소리 출력을 바꿀 수 없는 컴퓨터에서도 지금 어디로 나가는지는 보인다. 누르는 것은 아니다.
         sound = "o=>patch({audio:{...s.audio,output:{...s.audio.output,choices:[],...o}}})"; seen = "[...q('.output-routes').children].map(n=>[n.localName,n.querySelector('strong')?.textContent??'',n.querySelector('.note')?.textContent??n.textContent])"
         opens = ['button', '', '컴퓨터의 소리 설정 열기']
+        await open_drawer(p)
         await p.evaluate(sound, dict(switchable=False, name='EDIFIER M60', kind='speaker')); await p.locator('.rail .output').tap(); await p.wait_for_timeout(350)
         assert (got := await p.evaluate(seen)) == [['div', 'EDIFIER M60', '현재 출력'], opens], got
         tall = "q('.output-routes').firstElementChild.offsetHeight"; high = await p.evaluate(tall); await clean(p, '지금의 출력')
@@ -862,29 +977,36 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
           window.mic=q('.mic');
           patch({hosts:twins,audio:s.audio});
         }""")
+        await open_drawer(p)
         assert await p.evaluate("ports(mics)")
+        await close_drawer(p)
         await p.locator('.tools .library').tap()
         assert await p.evaluate("ports('.app-catalog>.segments button')")
         await p.keyboard.press('Escape')
-        assert await p.evaluate("""()=>{
+        await p.evaluate("""()=>{
           const target=twins[1].id;
           patch({route:{...s.route,target},audio:{...s.audio,hostId:target,
             mics:s.audio.mics.map(m=>({...m,controllable:m.hostId===target}))}});
-          return ports(mics) && q('.audio-buttons').children[1]===mic && !mic.disabled;
         }""")
+        await open_drawer(p)
+        assert await p.evaluate("ports(mics) && q('.audio-buttons').children[1]===mic && !mic.disabled")
         await p.locator('.mic').focus()
         assert await p.evaluate("""()=>{
           patch({jobs:s.jobs,hosts:twins.map(h=>({...h}))});
           return ports(mics) && q('.mic')===mic && document.activeElement===mic;
         }""")
-        assert await p.evaluate("""()=>{
+        await p.evaluate("""()=>{
           const wait={...s.route,phase:'waiting',target:null,expected:twins[0].id};
           patch({route:{...wait,reason:{code:'host_asleep'}}});
-          const asleep=ports(mics) && ports('.ports button.host');
-          patch({route:{...wait,reason:{code:'host_locked'}}});
-          return asleep && !qa(mics).some(b=>b.getClientRects().length) && ports('.ports button.host')
+        }""")
+        await open_drawer(p)
+        assert await p.evaluate("ports(mics) && ports('.ports button.host')")
+        assert await p.evaluate("""()=>{
+          patch({route:{...s.route,phase:'waiting',target:null,expected:twins[0].id,reason:{code:'host_locked'}}});
+          return q('.drawer').hidden && !qa(mics).some(b=>b.getClientRects().length) && ports('.ports button.host')
             && q('.host.viewing .mark.m1') && !q('.dashboard').hidden;
         }""")
+        await p.wait_for_timeout(300)
         await p.locator('.ports button.host:has(.mark.m2)').tap()
         assert await p.evaluate("sent('route.pick').at(-1)?.hostId===twins[1].id")
         await p.close()
@@ -946,7 +1068,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await lead.wait_for(timeout=5000)
         await p.wait_for_timeout(350)
         with Image.open(BytesIO(await lead.screenshot(scale='css'))) as img:
-            assert min(img.getpixel((img.width//4,img.height//4))[:3]) > 210, '어두운 화면에서 강조 키의 바탕이 어둡다'
+            assert max(img.getpixel((img.width//4,img.height//4))[:3]) < 150, '단순 추천 키가 켜진 기능처럼 밝게 채워졌다'
+        assert await lead.evaluate('''b=>{
+          const face=b.querySelector('.key-face'), art=b.querySelector('.key-art');
+          return getComputedStyle(face).color!==getComputedStyle(art).color &&
+            getComputedStyle(b).getPropertyValue('--milk').trim()==='0';
+        }'''), '추천 동작은 상태를 켜지 않고 기호 색으로 표시한다'
         await p.close()
         for flat in (False,True):
             p = await fresh()
@@ -979,8 +1106,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 assert all(reaction), (flat,sel,reaction)
                 await cdp.send('Input.dispatchTouchEvent',dict(type='touchCancel',touchPoints=[]))
                 assert await p.evaluate("!q('[data-touch]')")
-            for sel in ('.tools .settings','.tabs button','.pages button','.rail .metrics','.rail .mute','.rail .mic','.rail .capture'):
+            for sel in ('.tools .settings','.tabs button','.pages button','.drawer-toggle'):
                 await press(sel)
+            await open_drawer(p)
+            for sel in ('.rail .metrics','.rail .mute','.rail .mic','.rail .capture'):
+                await press(sel)
+            await close_drawer(p)
             await p.locator('.tools .library').tap()
             await p.evaluate("q('.sheet').getAnimations().forEach(a=>a.finish())")
             await press('.sheet-header .tool')
@@ -1051,9 +1182,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 판은 누른 단추에서 자라난다. 초점이 없어도 어느 단추가 열었는지 안다.
         seats = []
         for opener in ('.tools .library', '.metrics'):
+            if opener == '.metrics': await open_drawer(p)
+            before = await p.locator(opener).bounding_box()
             await p.locator(opener).tap()
-            seats.append(await p.evaluate("s=>{const b=q(s).getBoundingClientRect(), t=q('.sheet').getBoundingClientRect(); return Math.abs(origin()[1]-Math.max(0,b.y+b.height/2-q('.sheet').offsetTop))}", opener))
+            seats.append(await p.evaluate("b=>Math.abs(origin()[1]-Math.max(0,b.y+b.height/2-q('.sheet').offsetTop))", before))
             await p.locator('.sheet-header .tool').tap()
+        await p.locator('.drawer-close').tap()
+        await p.locator('.drawer').wait_for(state='hidden')
+        await p.wait_for_timeout(300)
         assert max(seats) < 12, seats
         # 위아래로 흐르는 목록의 단추는 웹 엔진이 눌러 준다. 그때도 초점은 옮기지 않는다.
         await p.locator('.tools .settings').tap()
@@ -1082,8 +1218,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.keyboard.press('Escape')
         assert await p.evaluate("q('.tools .library')===document.activeElement")
         # 손가락 다음에 화면 읽기 프로그램을 켜면, 그 누름은 마우스로 오고 초점도 함께 온다.
+        await open_drawer(p)
         await p.locator('.metrics').tap()
         await p.locator('.sheet-header .tool').tap()
+        await p.locator('.drawer-close').tap()
+        await p.locator('.drawer').wait_for(state='hidden')
+        await p.wait_for_timeout(300)
         await p.evaluate("patch({meta:{...s.meta,explore:true}})")
         await p.locator('.tools .settings').click()
         assert await p.evaluate("q('.sheet').contains(document.activeElement) && document.activeElement.matches('button')")
@@ -1128,6 +1268,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             assert await p.evaluate("!q('[data-touch]')"), selector
             return held
         # 단추 안에서 구르거나 테두리를 조금 넘은 손가락은 한 번 누른 것이다.
+        await open_drawer(p)
         mic, count = 'button.mic', "sent('mic').length"
         for moves in ([], [(18, 6)], [(-20, 14), (-30, 4)], [(9, -12), (28, -18)]):
             n = await p.evaluate(count)
@@ -1139,6 +1280,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await roll(mic, (0, 90))
         await roll(mic, wait=1650)
         assert await p.evaluate(count) == n
+        await close_drawer(p)
         for tool, reached in (('.tools .settings', 'settings'), ('.tools .library', 'library')):
             await roll(tool, (16, 10), (24, 16))
             assert await p.evaluate("q('.sheet').dataset.page") == reached and await p.evaluate("!q('.sheet').hidden")
@@ -1151,13 +1293,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await roll('.pages button', (-30, 0), (-70, 0), (-95, 0))
         assert await p.evaluate("sent('page').length") == 2
         # 두 손가락은 저마다 누른다.
-        ax, ay, *_ = await middle(mic); bx, by, *_ = await middle('.tools .history')
+        await open_drawer(p)
+        ax, ay, *_ = await middle(mic); bx, by, *_ = await middle('button.mute')
         n = await p.evaluate(count)
         await touch('Start', (ax, ay), (bx, by))
         assert await p.evaluate("qa('[data-touch]').length") == 2
         await touch('End')
-        assert await p.evaluate(count) == n + 1 and await p.evaluate("q('.sheet').dataset.page==='history' && !q('.sheet').hidden")
-        await p.keyboard.press('Escape')
+        assert await p.evaluate(count) == n + 1 and await p.evaluate("sent('mute').length===1 && !q('.drawer').hidden")
         # 누르는 동안 잠기거나 갈아 끼워진 단추는 실행하지 않는다.
         x, y, *_ = await middle(mic)
         n = await p.evaluate(count)
@@ -1274,12 +1416,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         p = await browser.new_page(has_touch=True, viewport=dict(width=1280, height=800))
         await p.add_init_script(BRIDGE); await p.goto(base + '/deck/index.html')
         touch, _ = await fingers(p)
-        x, y, drawn = await p.evaluate("s=>{patch(s);const r=q('button.mic').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,(performance.timeOrigin+performance.now())/1000]}", mock['s'])
+        await p.emulate_media(reduced_motion='reduce')
+        x, y, drawn = await p.evaluate("s=>{patch(s);q('.drawer-toggle').click();const r=q('button.mic').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,(performance.timeOrigin+performance.now())/1000]}", mock['s'])
         for times, late in ((0, .1), (1, .4)):        # 첫 그림이 오래 걸리는 바쁜 PC에서도 같은 때에 닿도록 때를 적어 보낸다
             await p.wait_for_timeout(max(0, (drawn + late - time.time()) * 1000)); await touch('Start', (x, y), at=drawn + late); await touch('End', at=drawn + late + .02)
             assert await p.evaluate("sent('mic').length") == times, ('막 나타난 마이크', times)
         await p.close()
         p = await fresh()
+        await open_drawer(p)
         touch, middle = await fingers(p)
         await p.evaluate("""()=>{
           const {target}=s.route, audio=x=>patch({audio:{...s.audio,...x}});
@@ -1320,6 +1464,9 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         x, y, *_ = await middle('button.capture')
         await p.evaluate("patch({route:{...s.route,target:s.hosts.find(h=>h.id!==s.route.target).id}})")
         await touch('Start', (x, y)); await touch('End'); assert await p.evaluate("sent('capture').length") == 0
+        assert await p.locator('.drawer').is_hidden()
+        await p.wait_for_timeout(320)
+        await open_drawer(p)
         await p.wait_for_timeout(320); await touch('Start', (x, y)); await touch('End'); assert await p.evaluate("sent('capture').length") == 1
         await p.close()
         print('뒤집히는 단추 회귀 · 누르는 사이에 바뀐 마이크와 음소거, 두 번 두드리기, 상관없는 변화, 자판, 막 바뀐 컴퓨터 통과')
@@ -1335,17 +1482,20 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("addEventListener('pointerdown',e=>(window.kinds??=[]).push(e.pointerType),true)"); await p.evaluate('events.length=0')
         for where, button, hold, does in (('[data-cell="1"]', 'left', 40, 'press 1 tap'), ('[data-cell="1"]', 'right', 40, ''), ('[data-cell="8"]', 'left', 640, 'press 8 hold'), ('[data-cell="12"]', 'left', 640, 'press 12 hold'),
                                           ('.mute', 'left', 40, 'mute'), ('.mute', 'right', 40, '')):
+            if where == '.mute' and button == 'left': await tap('.drawer-toggle'); await p.locator('.rail:not([inert])').wait_for()
             assert await tap(where, button, hold) == does, (where, button, hold, does)
+        await tap('.drawer-close'); await p.locator('.drawer').wait_for(state='hidden'); await p.wait_for_timeout(310)
         await tap('.tools .settings'); assert await p.evaluate("q('section.sheet').dataset.page") == 'settings'; await tap('.tools .settings'); await p.locator('.sheet').wait_for(state='hidden'); await p.wait_for_timeout(300)
         assert await p.evaluate("kinds.every(k=>k==='pen')")
         # 펜을 뗀 바로 그 자리에 손가락이 닿았다. 옛 펜과 짝짓지 않으므로 손가락이 커지면 손바닥으로 본다.
+        await tap('.drawer-toggle'); await p.locator('.rail:not([inert])').wait_for()
         x, y, *_ = await middle('.capture')
-        for _ in range(3): await touch('Start', (600, 780, 14)); await touch('End')       # 이 기기의 손가락 크기를 배운다
+        for _ in range(3): await touch('Start', (947, 40, 14)); await touch('End')       # 이 기기의 손가락 크기를 배운다
         await tap('.capture'); await touch('Start', (x, y, 14)); await touch('Move', (x + 2, y, 90)); await touch('End'); assert await p.evaluate("sent('capture').length") == 0, '펜 다음에 닿은 손바닥'
-        # 마우스로 음소거를 누르고 있는 동안 소리가 뒤집혔고, 다른 손가락이 곁의 키를 눌렀다. 마우스의 누름은 여전히 뒤집히기 전의 것이다.
+        # 마우스로 음소거를 누르고 있는 동안 소리가 뒤집혔고, 다른 손가락이 가려진 키를 눌렀다. 마우스의 누름은 여전히 뒤집히기 전의 것이다.
         x, y, *_ = await middle('.mute'); await p.wait_for_timeout(300); await pen('Pressed', x, y, who='mouse'); await p.evaluate("patch({audio:{...s.audio,output:{...s.audio.output,muted:!s.audio.output.muted}}})"); await p.wait_for_timeout(330)
         x2, y2, *_ = await middle('[data-cell="3"]'); await touch('Start', (x2, y2)); await touch('End'); await pen('Released', x, y, who='mouse'); await p.wait_for_timeout(60)
-        assert await p.evaluate("events.filter(e=>e.t!=='feel').map(e=>e.t+(e.cell??'')).join()") == 'press3', '뒤집히기 전에 누른 마우스'
+        assert await p.evaluate("events.filter(e=>e.t!=='feel').map(e=>e.t+(e.cell??'')).join()") == '', '뒤집히기 전에 누른 마우스'
         await p.close()
         print('펜 회귀 · 누름, 옆 단추, 길게 누르기, 도구 단추, 펜 다음의 손바닥, 마우스와 손가락 함께 통과')
 
@@ -1363,6 +1513,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             await p.wait_for_timeout(110)
             return look
         # 마이크와 캡처 사이의 틈은 가까운 쪽 단추의 자리다. 닿자마자 눌린 모습이 되고 한 번 실행한다.
+        await open_drawer(p)
         l, _, r, b = await box('button.mic'); x, low = (l + r) / 2, (await box('button.capture'))[1]
         assert low - b > 8, '두 단추 사이에 틈이 없다'
         for y, name in ((b + 3, 'mic'), (low - 3, 'capture')):
@@ -1385,10 +1536,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 단추에서 12px 넘게 떨어지면 아무것도 누르지 않는다. 브라우저는 굵은 손가락의 과녁을 거기서도 단추로 옮긴다.
         await p.evaluate("window.addEventListener('pointerdown',e=>{window.target=e.target.className},true)")
         # 마우스를 함께 쓰는 화면에서는 브라우저가 손가락에서 만든 click도 거기로 온다.
-        far = (await box('button.capture'))[3] + 14
-        n = await count('capture'); await p.mouse.click(x, far)
-        assert await tap(x, far, 24) == [] and await count('capture') == n, '12px 밖'
-        assert await p.evaluate('target') == 'capture', '브라우저가 옮긴 과녁을 재현하지 못했다'
+        # 왼쪽 가장자리 밖에서 굵은 손가락을 캡처로 보정해도 어두운 막만 닫아야 한다.
+        left, high, _, low = await box('button.capture')
+        n = await count('capture')
+        await tap(left - 16, (high + low) / 2, 28)
+        await p.locator('.drawer').wait_for(state='hidden')
+        assert await count('capture') == n and await p.evaluate("!sent('press').length")
+        await p.wait_for_timeout(300)
+        await open_drawer(p)
         # 음량 막대의 아래 끝에 닿은 굵은 손가락을 브라우저는 마이크에 준다. 가운데가 막대 안이면 막대를 잡은 것이다.
         _, _, _, low = await box('.fader')
         n, m = await count('volume'), await count('mic')
@@ -1397,25 +1552,26 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         for step in (30, 60, 90): await touch('Move', (x + step, low - 2, 20))
         await touch('End')
         assert await count('volume') > n and await p.evaluate("sent('volume').at(-1).final") and await count('mic') == m
+        await close_drawer(p)
         # 머리띠의 빈 자리도 그렇다. 곁에 뜬 알림의 닫기 단추에 준 접촉으로도 쪽을 넘긴다.
         await p.evaluate("patch({deck:{...s.deck,pages:3,page:1},notice:{id:'n',tone:'info',text:{ko:'알림',en:'Notice'}}})"); await p.wait_for_timeout(60)
         _, top, right, low = await box('.notice button'); x, y = right + 2, (top + low) / 2
         await touch('Start', (x, y, 14)); assert await p.evaluate("([x,y])=>target.startsWith('tool') && q('.app-header').contains(document.elementFromPoint(x,y))", [x, y]), '브라우저가 옮긴 과녁을 재현하지 못했다'
         for step in (30, 60, 90): await touch('Move', (x - step, y, 14))
         await touch('End'); assert await p.evaluate("sent('page').map(e=>e.page).join()") == '2', '알림 곁의 머리띠에서 민 손'
-        await p.evaluate("patch({deck:s.deck,notice:null})"); await p.wait_for_timeout(60); (l, _, r, b), x = await box('button.mic'), (l + r) / 2
+        await p.evaluate("patch({deck:s.deck,notice:null})"); await p.wait_for_timeout(60)
         # 알림의 단추도 여느 단추처럼 곁까지 받는다. 글을 짚은 손은 아무것도 하지 않는다.
         await p.evaluate("patch({notice:{id:'undo',action:{id:'u',label:{ko:'되돌리기',en:'Undo'}},tone:'info',text:{ko:'등록한 앱을 뺐습니다',en:'Removed'},ttlMs:0}})"); await p.wait_for_timeout(300)
         left, top, _, low = await box('.notice .solid'); tl, tt, _, tb = await box('.notice .grow'); said = lambda: p.evaluate("[sent('notice.action').length,sent('notice.close').length].join()")
         assert await tap((tl + left) / 2 - 20, (tt + tb) / 2) == [] and await said() == '0,0', '알림의 글'
         assert await tap((left + 20), top - 5) != [] and await said() == '1,0', '알림의 단추 곁'
         await p.evaluate("patch({notice:null})"); await p.wait_for_timeout(60)
-        # 앱 키가 더 가까우면 키의 자리다. 키와 단추 사이에서 단추가 대신 눌리지 않는다.
+        # 넓어진 마지막 열과 가장자리 손잡이의 경계에서는 공통 명령이 새어 나가지 않는다.
         events = await p.evaluate("events.length")
-        kr = await p.evaluate("Math.max(...qa('.cap').map(c=>c.getBoundingClientRect().right))"); ml, mt, _, mb = await box('button.mic')
-        assert ml > kr
-        await tap(kr + min(3, (ml - kr) / 4), (mt + mb) / 2)
-        assert await p.evaluate("n=>events.slice(n).every(e=>!['mic','mute','volume','capture'].includes(e.t))", events)
+        l, t, r, b = await box('[data-cell="8"]')
+        assert r <= (await box('.drawer-edge'))[0] + 1
+        await tap(r + 3, (t+b)/2)
+        assert await p.evaluate("n=>q('.drawer').hidden && events.slice(n).every(e=>!['press','mic','mute','volume','capture'].includes(e.t))", events)
         # 위아래로 흐르는 판에서도 구른 손가락은 닿았던 단추를 누른다.
         await p.locator('.tools .settings').tap()
         await p.wait_for_timeout(400)
@@ -1485,17 +1641,19 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await touch('Move', (edge - 13.5, y)); await touch('End', at=None); await p.wait_for_timeout(110); assert await count('mode') == n, '띠 밖으로 굴러간 손'
         await p.wait_for_timeout(300); await tap(edge + 1, y); assert await count('mode') == n + 1, '잘린 모드의 보이는 데'; await p.close()
         done = 0
-        for size in ((854, 534), (640, 800), (500, 760)):
-            p = await fresh(); touch, middle = await fingers(p); await p.set_viewport_size(dict(width=size[0], height=size[1])); await p.wait_for_timeout(350)
-            spot = await p.evaluate("""()=>{const v=q('.viewport'),roof=v.getBoundingClientRect().top,all=[...document.querySelectorAll('.top button')].map(b=>b.getBoundingClientRect()).filter(r=>r.width);
+        for size in ((854, 432), (640, 480), (500, 510)):
+            p = await fresh(); touch, middle = await fingers(p); await p.set_viewport_size(dict(width=size[0], height=size[1])); await p.wait_for_timeout(350); await open_drawer(p)
+            spot = await p.evaluate("""()=>{const v=q('.rail'),roof=v.getBoundingClientRect().top,all=[...document.querySelectorAll('.drawer-head button')].map(b=>b.getBoundingClientRect()).filter(r=>r.width);
               for(const b of v.querySelectorAll('button:not(.cap)')){const h=b.offsetHeight/2;if(h<19||b.disabled||b.closest('[inert]'))continue;v.scrollTop+=b.getBoundingClientRect().top+h-roof-3;const r=b.getBoundingClientRect();if(Math.abs(r.top+h-roof-3)>1.5)continue;
-                for(let x=r.left+6;x<r.right-6;x+=6)if(!document.elementFromPoint(x,roof-16)?.closest('button,.viewport')&&all.every(a=>Math.hypot(Math.max(a.left-x,x-a.right,0),Math.max(a.top-roof+16,roof-16-a.bottom,0))>13))return [x,roof-16,b.className]}return null}""")
+                for(let x=r.left+6;x<r.right-6;x+=6)if(!document.elementFromPoint(x,roof-16)?.closest('button,.rail,.drawer-veil')&&all.every(a=>Math.hypot(Math.max(a.left-x,x-a.right,0),Math.max(a.top-roof+16,roof-16-a.bottom,0))>13))return [x,roof-16,b.className]}return null}""")
             if spot:
                 await p.wait_for_timeout(200); await touch('Start', (*spot[:2], 9)); await touch('End'); await p.wait_for_timeout(80); done += 1
                 assert await p.evaluate("q('.sheet').hidden&&events.every(e=>['ready','drawn','feel'].includes(e.t))"), ('머리띠 밑으로 들어간 조작부', size, spot)
+            await close_drawer(p)
             # 키도 그렇다. 손가락의 가운데가 머리띠에 있으면 그 밑으로 들어간 키를 누른 것이 아니다.
             spot = await p.evaluate("""()=>{const v=q('.viewport'),roof=v.getBoundingClientRect().top,b=q('.cap[data-phase=ready]');v.scrollTop=0;v.scrollTop+=b.getBoundingClientRect().top+b.offsetHeight/2-roof;const r=b.getBoundingClientRect();
               for(let x=r.left+20;x<r.right-20;x+=6)if(!document.elementFromPoint(x,roof-4)?.closest('button,.viewport'))return [x,roof,r.top+r.height/2-roof];return null}""")
+            if not spot and await p.evaluate("q('.viewport').scrollHeight<=q('.viewport').clientHeight+1"): await p.close(); continue
             assert spot and abs(spot[2]) < 1.5, (size, spot); x, roof, _ = spot; await p.wait_for_timeout(350); n = await p.evaluate("sent('press').length")
             await touch('Start', (x, roof - 4, 20)); await touch('End'); await p.wait_for_timeout(350); assert await p.evaluate("sent('press').length") == n, ('머리띠를 짚은 손이 그 밑의 키를 눌렀다', size, spot)
             await touch('Start', (x, roof + 12, 12)); await touch('End'); await p.wait_for_timeout(60); assert await p.evaluate("sent('press').length") == n + 1, ('보이는 데를 짚었는데 눌리지 않는다', size, spot)
@@ -1503,6 +1661,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         assert done, '반쯤 가려지는 조작부가 없다'
         p = await fresh(); touch, middle = await fingers(p); await p.evaluate("window.addEventListener('pointerdown',e=>{window.target=e.target.className},true)")
         # 소리 장치가 바뀌는 사이에 닿아 있던 손가락은 새 장치를 조작하지 않는다.
+        await open_drawer(p)
         x, y, *_ = await middle('button.mute')
         n = await count('mute')
         await touch('Start', (x, y))
@@ -1511,11 +1670,12 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         assert await count('mute') == n, '바뀐 소리 장치'
         await p.wait_for_timeout(300); await tap(x, y); assert await count('mute') == n + 1
         # 마우스는 가리킨 것만 누른다.
+        l, _, r, b = await box('button.mic')
         n = await count('mic')
         await p.mouse.click((l + r) / 2, b + 3)
         assert await count('mic') == n
         # 고치는 동안의 칸은 브라우저의 click으로 연다. 틈에 댄 손가락을 브라우저가 옆 칸으로 옮긴 것은 받지 않는다.
-        await p.evaluate("patch({edit:{...s.edit,active:true,actions}})"); await p.wait_for_timeout(120)
+        await p.evaluate("patch({edit:{...s.edit,active:true,actions}})"); await p.wait_for_timeout(320)
         (_, top, left, low), (right, *_) = await box('[data-cell="6"]'), await box('[data-cell="7"]')
         await tap((left + right) / 2, (top + low) / 2, 14); assert await p.evaluate("target.includes('cap') && q('.sheet').hidden"), '틈에 댄 손가락이 옆 칸을 열었다'
         for x, y in ((right + 20, (top + low) / 2), (right + 3, top + 3)):       # 칸의 둥근 모서리 밖도 그 칸이다
@@ -1551,6 +1711,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         touch, middle = await fingers(p)
         count = lambda name: p.evaluate("t=>sent(t).length", name)
         # 두 손가락으로 짚은 단추는 한 번만 실행한다. 함께 대도, 하나씩 대고 하나씩 떼도 같다.
+        await open_drawer(p)
         x, y, *_ = await middle('button.capture')
         await touch('Start', (x - 20, y), (x + 20, y)); await touch('End')
         assert await count('capture') == 1
@@ -1558,13 +1719,16 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await touch('Move', (x - 20, y)); assert await p.evaluate("!!q('button.capture[data-touch]')")
         await touch('End')
         assert await count('capture') == 2 and await p.evaluate("!q('[data-touch]')")
+        await close_drawer(p)
         # 두 번 누르기가 있는 키를 한 번 누르고 곧바로 판을 연다. 기다리던 누름은 판과 함께 사라지지 않는다.
         cap = await p.evaluate("`[data-cell=\"${roles.taps[0]}\"]`")
         await p.evaluate("patch({deck:{...s.deck,slots:s.deck.slots.map(x=>x.cell===roles.taps[0]?{...x,double:{action:x.actionId,label:x.label}}:x)}})")
         await p.locator(cap + '[data-phase=ready]').wait_for()
         x, y, *_ = await middle(cap); ox, oy, *_ = await middle('.tools .settings')
+        # 280ms 뒤 찾아올 수 있는 다음 CDP 왕복 대신, 손을 떼는 사건을 덱이 처리한 직후에 센다.
+        await p.evaluate("addEventListener('pointerup',()=>{window.onLift=sent('press').length},{once:true})")
         await touch('Start', (x, y)); await touch('End')
-        assert await count('press') == 0
+        assert await p.evaluate("window.onLift") == 0
         await touch('Start', (ox, oy)); await touch('End'); await p.locator('.sheet[data-page=settings]').wait_for()
         assert await p.evaluate("sent('press').map(e=>e.gesture).join()") == 'tap', '판을 열자 기다리던 누름이 사라졌다'
         await p.keyboard.press('Escape'); await p.locator('.sheet').wait_for(state='hidden'); await p.wait_for_timeout(320)
@@ -1635,6 +1799,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             for change in ('none', 'app', 'led', 'asked', 'pc'):
                 # 앞의 바퀴에서 대상이 바뀌었다 돌아왔다. 막 바뀐 단추는 잠깐 받지 않는다(flips와 appearing에서 따로 본다).
                 await p.evaluate('base()'); await p.wait_for_timeout(300)
+                if selector.startswith('button.') and await p.locator('.drawer').is_hidden(): await open_drawer(p)
                 n = await count(name)
                 x, y, *_ = await middle(selector)
                 await touch('Start', (x, y))
@@ -1644,14 +1809,17 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 await touch('End'); await p.wait_for_timeout(20)
                 assert await count(name) == n + (change in runs), (selector, change)
         await p.evaluate('base()')
+        await p.wait_for_timeout(330)
         x, y, *_ = await middle('.tools .settings')
         await touch('Start', (x, y)); await p.evaluate('shift.app()'); await touch('End')
         assert await p.evaluate("q('.sheet').dataset.page==='settings' && !q('.sheet').hidden")
         await p.keyboard.press('Escape')
         # 판의 내용이 새로 와도 누르고 있던 단추는 눌린다. 손을 떼면 새 내용으로 바뀐다.
         await p.evaluate('base()')
+        await open_drawer(p)
         choice = '.sheet .output-routes button:not(:disabled)'
         for by in ('finger', 'mouse', 'cancel'):
+            await p.wait_for_timeout(300)
             await p.locator('.rail .output').tap()
             await p.locator('.sheet[data-page=output]').wait_for()
             await p.wait_for_timeout(320)
@@ -1702,11 +1870,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         held, tapped = await p.evaluate("[roles.held,roles.taps[0]].map(c=>`[data-cell=\"${c}\"]`)")
         await p.locator(held + '[data-phase=ready]').wait_for()        # 막 나타난 키는 사람이 읽을 수 없는 동안(0.28초) 눌리지 않는다
         kx, ky, *_ = await middle(held); tx, ty, *_ = await middle(tapped)
+        await open_drawer(p)
         mx, my, *_ = await middle('button.mic')
         # 배우기 전에도 짧은 누름은 받는다. 세 번이면 이 기기의 손가락 크기를 안다.
         for i in range(3):
             await touch('Start', (mx, my, FINGER)); await touch('End')
             assert await count('mic') == i + 1
+        await close_drawer(p)
         async def rest(*frames, ms=640):
             for f in frames: await touch(*f)
             await p.wait_for_timeout(ms)
@@ -1728,6 +1898,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 여러 점으로 나뉘어 닿은 손. 다른 키, 조작부, 키 사이의 틈 어디에 닿아도 길게 누르기는 없다.
         gap = await p.evaluate("(()=>{const a=q('[data-cell=\"1\"]').getBoundingClientRect(), b=q('[data-cell=\"2\"]').getBoundingClientRect(); return [(a.right+b.left)/2,a.top+a.height/2]})()")
         assert await p.evaluate("([x,y])=>!document.elementFromPoint(x,y).closest('button')", gap)
+        mx, my, *_ = await middle('.drawer-toggle')
         for x, y in ((tx, ty), (mx, my), gap):
             await p.evaluate("q('.toast .tool')?.click()")
             await rest(('Start', (kx, ky, FINGER)), ('Start', (kx, ky, FINGER), (x, y, FINGER)))
@@ -1738,6 +1909,8 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await touch('End')
         assert await count('press') == n + 2
         # 보통 단추, 음량 막대, 쪽을 넘기는 손짓도 손바닥에는 움직이지 않는다.
+        await open_drawer(p)
+        mx, my, *_ = await middle('button.mic')
         n = await count('mic')
         await touch('Start', (mx, my, PALM)); assert await p.evaluate("!q('[data-touch]')"); await touch('End')
         await touch('Start', (mx, my, FINGER)); assert await p.evaluate("!!q('[data-touch]')")
@@ -1750,6 +1923,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         moved = await count('volume')
         await touch('Move', (x + 60, y, PALM)); await touch('Move', (x + 90, y, PALM)); await touch('End'); await p.wait_for_timeout(60)
         assert moved and await count('volume') == moved and await p.evaluate("!q('.fader.dragging')")
+        await close_drawer(p)
         await p.evaluate("patch({deck:{...s.deck,pages:3,page:0}})")
         x, y, *_ = await middle('.pages button')
         for size, pages in ((PALM, 0), (FINGER, 1)):
@@ -1778,8 +1952,8 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
 
     async def resting():
         # 어디에 얹힌 손이든 조금 움직인 다음에도 다른 손가락의 키가 들어야 한다. 정말 흐르는 상자는 손으로 흘러야 한다.
-        PLACES = ('.metrics', '.metric-head strong', '.job-button', '.job-text strong', '.fader', '.output', '.mute', '.mic', '.mic-name strong', '.capture',
-                  '.app-header', '.app-context', '.app-id', '.tabs', '.pages button', '.ports', '.host-label', '.host:last-of-type .host-label', '.tools', '.notice .grow', None)
+        DRAWER = ('.metrics', '.metric-head strong', '.job-button', '.job-text strong', '.fader', '.output', '.mute', '.mic', '.mic-name strong', '.capture')
+        PLACES = DRAWER + ('.drawer-toggle', '.app-header', '.app-context', '.app-id', '.tabs', '.pages button', '.ports', '.host-label', '.host:last-of-type .host-label', '.tools', '.notice .grow', None)
         async def held(width, height, scale, noticed):
             p = await fresh()
             await p.set_viewport_size(dict(width=width, height=height))
@@ -1790,6 +1964,8 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             kx, ky, *_ = await middle(cap)
             tried = 0
             for place in PLACES:
+                if place in DRAWER and await p.locator('.drawer').is_hidden(): await open_drawer(p)
+                if place not in DRAWER and await p.locator('.drawer').is_visible(): await close_drawer(p)
                 spot = [width - 6, height / 2] if place is None else await p.evaluate("""([s,cap])=>{
                   const e=q(s), r=e?.getBoundingClientRect(); if(!r?.width || !r.height) return null;
                   const x=r.x+Math.min(r.width/2,60), y=r.y+r.height/2, at=document.elementFromPoint(x,y);
@@ -1802,13 +1978,16 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 await touch('Start', (x + 17, y + 34, 14, 0), (kx, ky, 14, 1))
                 await p.wait_for_timeout(40)
                 await touch('End', (kx, ky, 14, 1)); await p.wait_for_timeout(20)
-                await soon(p, "sent('press').length===1", (width, height, scale, place, '얹힌 손이 움직인 다음 키가 듣지 않는다'))
+                if place in DRAWER:
+                    assert not await p.evaluate("sent('press').length"), ('공통 도구 뒤 키 실행', place)
+                else:
+                    await soon(p, "sent('press').length===1", (width, height, scale, place, '얹힌 손이 움직인 다음 키가 듣지 않는다'))
                 await touch('End')
                 await p.wait_for_timeout(340)                  # 음소거와 마이크는 상태가 그대로라 다시 눌러도 된다
                 if await p.locator('.sheet:not([hidden])').count(): await p.keyboard.press('Escape'); await p.wait_for_timeout(300)
                 await p.locator(cap + '[data-phase=ready]').wait_for()
                 tried += 1
-            assert tried >= (3 if noticed else 14), (width, height, tried)
+            assert tried >= (8 if noticed else 14), (width, height, tried)
             assert not (found := await p.evaluate(audit)), (width, height, scale, found)
             await p.close()
         async def flowing():
@@ -1818,15 +1997,17 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                 await touch('Start', (x, y, 14, 0), *others)
                 for i in range(1, 9): await touch('Move', (x + dx * i / 8, y + dy * i / 8, 14, 0), *others); await p.wait_for_timeout(16)
                 await p.wait_for_timeout(80)                    # 손을 멈췄다가 놓으면 미끄러지지 않는다
-            # 넘치는 모드 띠는 손을 따라 흐른다. 한 손이 띠를 미는 동안에도 다른 손의 키, 단추, 음량이 그대로 듣는다. 손바닥은 그때도 누름이 아니다.
+            # 넘치는 모드 띠는 손을 따라 흐른다. 한 손이 띠를 미는 동안에도 다른 손의 키가 그대로 듣는다. 손바닥은 그때도 누름이 아니다.
+            await open_drawer(p)
             mx, my, *_ = await middle('button.mic')
             for _ in range(3): await touch('Start', (mx, my, 20, 0)); await touch('End')       # 이 기기의 손가락 크기를 배운다
+            await close_drawer(p)
             await p.evaluate("patch({prefs:{...s.prefs,lang:'en',textScale:1.5},route:{...s.route,phase:'controlling'},deck:{...s.deck,modes:s.deck.modes.map(m=>({...m,label:{...m.label,en:m.label.en+' mode'}})),modeId:s.deck.modes[0].id,app:{...s.deck.app,link:'keys'}}})")
             await p.locator('.tabs.fade-right').wait_for()
             cap = await p.evaluate("`[data-cell=\"${roles.taps[0]}\"]`"); await p.locator(cap + '[data-phase=ready]').wait_for()
             # 움직임은 다음 그림에 맞춰 화면에 닿는다. 두 장을 기다렸다가 읽는다.
             seat = lambda: p.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(q('.tabs').scrollLeft))))")
-            x, y, w, _ = await middle('.tabs'); kx, ky, *_ = await middle(cap); vx, vy, *_ = await middle('.fader')
+            x, y, w, _ = await middle('.tabs'); kx, ky, *_ = await middle(cap)
             await p.evaluate('events.length=0')
             key = (kx, ky, 14, 1)
             await touch('Start', key); await drag(x + w / 3, y, -w / 2, 0, key); await touch('End', key)
@@ -1835,14 +2016,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             at = (x - w / 6, y, 14, 0)
             await touch('Start', at, key); await touch('End', key)
             assert await p.evaluate("sent('press').length") == 2, '띠에 손이 있는 동안 누른 키'
-            for size, times in ((75, 0), (20, 1)):
-                await touch('Start', at, (mx, my, size, 1)); assert await p.evaluate("!!q('.mic[data-touch]')") == bool(times), size
-                await touch('End', (mx, my, size, 1)); await p.wait_for_timeout(30)
-                assert await p.evaluate("sent('mic').length") == times, ('띠를 미는 동안의 마이크', size)
-            await touch('Start', at, (vx, vy, 14, 1))
-            for d in (6, 20, 40): await touch('Move', at, (vx + d, vy, 14, 1))
-            await touch('End', (vx + 40, vy, 14, 1)); await p.wait_for_timeout(40)
-            assert await p.evaluate("sent('volume').length>0"), '띠에 손이 있는 동안 끈 음량'
+
             before = await seat(); await touch('End'); await p.wait_for_timeout(60)
             assert await seat() == before, '멈췄다가 놓은 띠가 미끄러진다'
             # 끝까지 민 띠를 더 밀었다가 돌아오면 곧바로 따라온다. 손끝이 구르는 정도로는 움직이지 않는다.
@@ -1871,6 +2045,22 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             left = await flick(-40); await p.wait_for_timeout(120)
             assert await seat() > left + 3 > 3
             await p.emulate_media(reduced_motion='no-preference')
+            # 손 하나가 공통 도구의 제목에 놓여 있을 때 다른 손으로 마이크와 음량을 조절한다.
+            await open_drawer(p)
+            mx, my, *_ = await middle('button.mic'); vx, vy, *_ = await middle('.fader')
+            ax, ay, *_ = await middle('.drawer-head h2')
+            at = (ax, ay, 14, 0)
+            await touch('Start', at)
+            for size, times in ((75, 0), (20, 1)):
+                await touch('Start', at, (mx, my, size, 1)); assert await p.evaluate("!!q('.mic[data-touch]')") == bool(times), size
+                await touch('End', (mx, my, size, 1)); await p.wait_for_timeout(30)
+                assert await p.evaluate("sent('mic').length") == times, ('공통 도구에 손을 댄 동안의 마이크', size)
+            await touch('Start', at, (vx, vy, 14, 1))
+            for d in (6, 20, 40): await touch('Move', at, (vx + d, vy, 14, 1))
+            await touch('End', (vx + 40, vy, 14, 1)); await p.wait_for_timeout(40)
+            assert await p.evaluate("sent('volume').length>0"), '제목에 손이 있는 동안 끈 음량'
+            await touch('End')
+            await close_drawer(p)
             # 뗐다는 소식을 놓쳤거나 부드러운 흐름이 끊겨도 고른 모드는 보이는 자리로 온다.
             shown = "(()=>{const a=q('.tabs').getBoundingClientRect(),b=q('.tabs :is([aria-pressed=true],[aria-current=true])').getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1})()"
             mode = "at=>patch({deck:{...s.deck,modeId:s.deck.modes.at(at).id,cause:'followed',app:{...s.deck.app,link:'keys'}}})"
@@ -1921,8 +2111,11 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             for i in range(1, steps + 1): await touch('Move', *others, (x + dx * i / steps, y + dy * i / steps, size, 0)); await p.wait_for_timeout(wait)
             if rest: await p.wait_for_timeout(rest)
         cap = await p.evaluate("`[data-cell=\"${roles.taps[0]}\"]`"); await p.locator(cap + '[data-phase=ready]').wait_for()
-        spots = dict(없음=None, **{name: (await middle(at))[:2] for name, at in dict(머리띠='.app-context', 음량='.fader', 마이크='button.mic').items()}, 아래=(640, 797))
-        for _ in range(3): await touch('Start', (*spots['마이크'], 20)); await touch('End')      # 이 기기의 손가락 크기를 배운다
+        await open_drawer(p)
+        mic = (await middle('button.mic'))[:2]
+        for _ in range(3): await touch('Start', (*mic, 20)); await touch('End')   # 이 기기의 손가락 크기를 배운다
+        await close_drawer(p)
+        spots = dict(없음=None, 머리띠=(await middle('.app-context'))[:2], 오른쪽위=(1273, 150), 아래=(640, 797), 바깥=(3, 300))
         await p.locator('.tools .library').tap(); await p.wait_for_timeout(350)
         x, y, w, h = await middle('.sheet-body'); spots['같은 목록'] = (x - w / 2 + 30, y + h / 2 - 40)
         limit = await p.evaluate("q('.sheet-body').scrollHeight-q('.sheet-body').clientHeight"); assert limit > 400, limit
@@ -2164,36 +2357,38 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.mouse.wheel(0, 200); await p.wait_for_timeout(200); assert await p.evaluate("q('.viewport').scrollTop") > 100
         await p.close()
 
-        # 음량을 끄는 동안 다른 손이 판을 열고 닫아도 끄던 것이 이어진다. 조작부를 덮는 판이 오면 거기서 끝난다.
+        # 가려진 설정은 열리지 않는다. 다른 손이 공통 도구 안에 있어도 음량을 끌 수 있다. 조작부를 덮는 판이 오면 거기서 끝난다.
         p = await fresh(); touch, middle = await fingers(p)
-        vx, vy, *_ = await middle('.fader'); sx, sy, *_ = await middle('.tools .settings'); count = lambda: p.evaluate("sent('volume').length")
+        await open_drawer(p)
+        vx, vy, *_ = await middle('.fader'); sx, sy, *_ = await middle('.drawer-head h2'); count = lambda: p.evaluate("sent('volume').length")
         at = [vx, vy, 14, 0]; await touch('Start', at)
         async def pull(to):
             for i in range(1, 4): await touch('Move', (at[0] + (to - at[0]) * i / 3, vy, 14, 0)); await p.wait_for_timeout(20)
             at[0] = to
         await pull(vx + 30); n = await count(); assert n
-        await touch('Start', tuple(at), (sx, sy, 14, 1)); await touch('End', (sx, sy, 14, 1)); assert await p.evaluate("q('.sheet').dataset.page==='settings'&&!q('.sheet').hidden")
-        await pull(vx + 60); assert await count() > n and await p.evaluate("!!q('.fader.dragging')"), '판을 열자 끌던 음량이 끊겼다'
-        n = await count(); await p.keyboard.press('Escape'); await pull(vx + 20); assert await count() > n, '판을 닫자 끌던 음량이 끊겼다'
+        await touch('Start', tuple(at), (sx, sy, 14, 1)); await touch('End', (sx, sy, 14, 1)); assert await p.evaluate("q('.sheet').hidden && !q('.drawer').hidden")
+        await pull(vx + 60); assert await count() > n and await p.evaluate("!!q('.fader.dragging')"), '다른 손에 끌던 음량이 끊겼다'
+        n = await count(); await pull(vx + 20); assert await count() > n, '다른 손을 떼자 끌던 음량이 끊겼다'
         await touch('End'); assert await p.evaluate("sent('volume').at(-1).final===true&&!q('.fader.dragging')")
         await p.wait_for_timeout(300); at[0] = vx; await touch('Start', at); await pull(vx + 30)
         await p.evaluate("data=>patch({incoming:data})", mock['preview']); n = await count()
         assert await p.evaluate("!!q('.rail').closest('[inert]')&&!q('.fader.dragging')"); await pull(vx + 60); await touch('End'); assert await count() == n, '덮인 음량 막대가 움직였다'
         # 넓은 창에서는 막대가 흐르는 자리 안에 있지 않다. 비스듬히 끌어도 음량이다.
-        await p.evaluate("patch({incoming:null})"); await p.wait_for_timeout(350); await touch('Start', (vx, vy, 14))
+        await p.evaluate("patch({incoming:null})"); await p.wait_for_timeout(350); await open_drawer(p); await touch('Start', (vx, vy, 14))
         for d in ((6, 12), (24, 30), (40, 34)): await touch('Move', (vx + d[0], vy + d[1], 14)); await p.wait_for_timeout(12)
         await touch('End'); assert await count() > n, '넓은 창에서 비스듬히 끈 음량'
         await p.close()
 
         # 작은 창에서는 음량 막대도 흐르는 자리 안에 있다. 처음 간 쪽으로 가른다. 위아래로 밀면 자리가 따라오고 음량은 그대로다. 옆으로 밀면 음량만 바뀐다.
-        p = await fresh(); touch, middle = await fingers(p); await p.set_viewport_size(dict(width=854, height=534)); await p.wait_for_timeout(350)
+        p = await fresh(); touch, middle = await fingers(p); await p.set_viewport_size(dict(width=854, height=318)); await p.wait_for_timeout(350)
+        await open_drawer(p)
         count = lambda: p.evaluate("sent('volume').length"); held = lambda: p.evaluate("!!q('.fader.dragging')")
-        board = lambda: p.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(q('.viewport').scrollTop))))")
+        board = lambda: p.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(q('.rail').scrollTop))))")
         async def bar(): await p.evaluate("new Promise(done=>{q('.fader').scrollIntoView({block:'center'});setTimeout(done,350)})"); return (await middle('.fader'))[:2]
         async def haul(x, y, *way, others=()):
             for dx, dy in way: await touch('Move', *others, (x + dx, y + dy, 14, 0)); await p.wait_for_timeout(12)
         up = ((2, -9), (5, -20), (9, -40), (14, -70), (24, -100)); slant = ((9, -11), (20, -26), (34, -44), (50, -64), (70, -100)); aside = ((9, 3), (20, 6), (40, 12), (60, 30), (60, 70))
-        end = await p.evaluate("q('.viewport').scrollHeight-q('.viewport').clientHeight")
+        end = await p.evaluate("q('.rail').scrollHeight-q('.rail').clientHeight")
         for way in (up, slant):
             x, y = await bar(); there = await board(); assert end > there + 20 and there > 120
             await touch('Start', (x, y, 14, 0)); assert await held(); await haul(x, y, *way); assert not await held(), '민 손이 음량 막대를 붙들고 있다'
@@ -2202,7 +2397,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         x, y = await bar(); there = await board(); await touch('Start', (x, y, 14, 0)); await haul(x, y, *aside); assert await held()
         await touch('End'); assert await count() > 1 and await p.evaluate("sent('volume').at(-1).final"), '옆으로 끈 음량'; assert await board() == there, '음량을 끄는 손이 자리를 밀었다'
         # 끌고 있는 동안 다른 손으로 자리를 밀 수 있다. 얹혀만 있는 동안 다른 손이 막대를 밀어 갔으면 그 손은 음량을 바꾸지 않는다.
-        x, y = await bar(); there = await board(); other = (200, y); await touch('Start', (x, y, 14, 0)); await haul(x, y, *aside[:3]); n = await count()
+        x, y = await bar(); there = await board(); other = (x - 95, y - 65); await touch('Start', (x, y, 14, 0)); await haul(x, y, *aside[:3]); n = await count()
         await touch('Start', (x + 40, y + 12, 14, 0), (*other, 14, 1))
         for i in range(1, 7): await touch('Move', (x + 40 + 5 * i, y + 12, 14, 0), (other[0], other[1] + 15 * i, 14, 1)); await p.wait_for_timeout(12)
         assert abs(await board() - there + 82) < 1.5 and await count() > n, ('음량을 끄는 동안 다른 손이 민 자리', there, await board(), n, await count()); await p.wait_for_timeout(80); await touch('End')
@@ -2212,14 +2407,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.wait_for_timeout(80); await touch('End'); assert await count() == n, '밀려간 막대를 끌었다'
         # 흐르던 자리를 멈추려고 댄 손은 음량을 바꾸지 않는다. 그대로 자리를 밀 수는 있다.
         for way, moves in ((aside[:4], 0), (up, 92)):
-            x, y = await bar(); flown = await p.evaluate("new Promise(done=>{const v=q('.viewport');v.scrollTop-=20;v.addEventListener('scroll',e=>done(performance.timeOrigin+e.timeStamp),{once:true})})")
+            x, y = await bar(); flown = await p.evaluate("new Promise(done=>{const v=q('.rail');v.scrollTop-=20;v.addEventListener('scroll',e=>done(performance.timeOrigin+e.timeStamp),{once:true})})")
             there = await board(); await touch('Start', (x, y + 20, 14, 0), at=flown / 1000 + .03); assert not await held(), ('흐르던 자리를 멈춘 손이 막대를 잡았다', flown, await p.evaluate('performance.timeOrigin+performance.now()'), time.time() * 1000)
             await haul(x, y + 20, *way); assert abs(await board() - min(end, there + moves)) < 1.5, ('멈춘 손이 민 자리', there, await board(), moves)
             await p.wait_for_timeout(80); await touch('End'); assert await count() == n, '흐르던 자리를 멈춘 손이 음량을 바꿨다'
         # 조절할 수 없는 막대 위에서도 자리를 민다.
         await p.evaluate("patch({audio:{...s.audio,output:{...s.audio.output,canVolume:false}}})"); x, y = await bar(); there = await board(); await touch('Start', (x, y, 14, 0)); await haul(x, y, *up); assert abs(await board() - min(end, there + 92)) < 1.5; await p.wait_for_timeout(80); await touch('End'); assert await count() == n
         await p.close()
-        print('목록의 흐름 회귀 · 얹힌 손 여섯 자리, 손바닥, 함께 또는 번갈아 미는 두 손가락, 방향, 미끄러짐과 끝, 옮겨진 자리, 놓친 손, 글 상자, 좁은 화면의 키와 편집, 판을 여닫는 동안의 음량, 작은 창에서 막대 위로 민 손과 끈 손 통과')
+        print('목록의 흐름 회귀 · 얹힌 손 여섯 자리, 손바닥, 함께 또는 번갈아 미는 두 손가락, 방향, 미끄러짐과 끝, 옮겨진 자리, 놓친 손, 글 상자, 좁은 화면의 키와 편집, 불러오기 중 음량 취소, 작은 창에서 막대 위로 민 손과 끈 손 통과')
 
     async def reach():
         # 작은 창에서 넘치는 상자는 보이는 어디를 잡고 밀어도 따라온다. 잡을 수 없는 곳이 있으면 그 너머의 것에 손이 닿지 않는다. 차례를 바꾸는 손잡이만 제 할 일이 있다.
@@ -2228,7 +2423,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             async def pull(what):
                 """상자마다 처음과 가운데와 끝에서 잡는다. 앞에서 잡아 본 단추는 다시 잡지 않는다. 음량 막대는 빠뜨리지 않는다."""
                 nonlocal done
-                boxes = await p.evaluate("""()=>{window.tried=new Set;window.boxes=qa('*').filter(el=>{const r=el.getBoundingClientRect();return !el.closest('.departure')&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY)
+                boxes = await p.evaluate("""()=>{window.tried=new Set;window.boxes=qa('*').filter(el=>{const r=el.getBoundingClientRect();return !el.closest('.departure,[inert]')&&el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY)
                   &&Math.min(innerWidth,r.right)-Math.max(0,r.left)>12&&Math.min(innerHeight,r.bottom)-Math.max(0,r.top)>12});return boxes.length}""")
                 for i, part in itertools.product(range(boxes), (0, .5, 1)):
                     place, end, points = await p.evaluate("""([i,part])=>{const el=boxes[i],end=el.scrollHeight-el.clientHeight;el.scrollTop=end*part;
@@ -2246,7 +2441,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
                         now = await p.evaluate("i=>new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(()=>d(boxes[i].scrollTop))))", i); await touch('End'); done += 1
                         assert (now - was) * (1 if up else -1) > min(end - was if up else was, 50) - 2, (w, h, what, part, round(x), round(y), was, now, end)
                 return boxes
-            assert await pull('덱') == 1 and await p.evaluate("tried.has(q('.fader')) && tried.has(q('.capture'))"), '끝까지 보지 않았다'
+            await pull('덱')
+            await p.set_viewport_size(dict(width=w,height=min(440,h)))
+            await p.wait_for_timeout(320)
+            await open_drawer(p)
+            assert await pull('공통 도구') and await p.evaluate("tried.has(q('.fader')) && tried.has(q('.capture'))"), '끝까지 보지 않았다'
+            await close_drawer(p)
+            await p.set_viewport_size(dict(width=w,height=h))
+            await p.wait_for_timeout(320)
             for tool in ('library', 'settings'):
                 await p.locator(f'[data-opens={tool}]').evaluate('b=>b.click()'); await p.wait_for_timeout(300); assert await pull(tool); await p.keyboard.press('Escape'); await p.wait_for_timeout(200)
             await p.evaluate("patch({edit:{...s.edit,active:true,actions}})"); await p.wait_for_timeout(300); assert await pull('편집'); await p.evaluate("q('[data-cell=\"2\"]').click()"); await p.wait_for_timeout(300); await pull('키 편집')
@@ -2292,19 +2494,27 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         l, t = await p.evaluate("()=>{const r=q('[data-cell=\"9\"]').getBoundingClientRect();return [r.left+3,r.top+3]}"); assert await p.evaluate("([x,y])=>document.elementFromPoint(x,y).matches('.keys')&&document.elementFromPoint(x+4,y).matches('.keys')", [l, t])
         n = await count('press'); await tap(l, t, 3); assert await count('press') == n + 3, '모서리를 거듭 누른 키'; await p.wait_for_timeout(300)
         # 다른 손은 기다리지 않는다. 판을 닫자마자 다른 자리의 키와 조작부를 누를 수 있다.
-        (kx, ky, *_), (mx, my, *_) = await middle('[data-cell="9"]'), await middle('button.mute')
-        for at, name in (((kx, ky), 'press'), ((mx, my), 'mute')):
-            await settings(); n = await count(name); await tap(x, y); await tap(*at); assert await page() == '' and await count(name) == n + 1, ('판을 닫은 다음의 다른 손', name)
+        (kx, ky, *_), (mx, my, *_) = await middle('[data-cell="9"]'), await middle('.tools .library')
+        for at, name in (((kx, ky), 'press'), ((mx, my), 'library')):
+            await settings(); n = await count(name); await tap(x, y); await tap(*at)
+            if name == 'library':
+                assert await page() == 'library'
+                await p.keyboard.press('Escape')
+            else:
+                assert await page() == '' and await count(name) == n + 1, ('판을 닫은 다음의 다른 손', name)
             await p.wait_for_timeout(300)
-        # 편집을 마치면 조작부가 돌아온다. '저장'과 '변경 취소' 밑에는 캡처가 있다. 느긋하게 세 번 두드리는 손도 있다. 둘째를 거른 까닭이
+        # 편집을 마치면 마지막 열의 키가 넓어진다. 느긋하게 세 번 두드리는 손도 있다. 둘째를 거른 까닭이
         # 무엇이든(막 나타난 자리여도) 셋째는 둘째가 떨어진 때부터 센다.
         for label, name, gaps in (('저장', 'edit.commit', (20, 60)), ('변경 취소', 'edit.discard', (120, 200))):
             await p.evaluate("patch({edit:{...s.edit,active:true,actions}})"); await p.wait_for_timeout(300)
             x, y = await p.evaluate("t=>{const r=qa('.bottom button').find(b=>b.textContent===t).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", label)
-            end = await tap(x, y); assert await count(name) == 1; await p.evaluate("patch({edit:s.edit})"); assert await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('button')?.className", [x, y]) == 'capture', label
+            end = await tap(x, y); assert await count(name) == 1; await p.evaluate("patch({edit:s.edit})"); assert await p.evaluate("q('.drawer').hidden && !!q('.drawer-toggle')"), label; prior = await count('press')
             for gap in gaps: await p.wait_for_timeout(gap); end = await tap(x, y, begin=end + gap / 1000)
-            assert await count('capture') == 0 and await count(name) == 1, (label, '두드린 손이 화면을 찍었다'); await p.wait_for_timeout(300)
-        await tap(x, y); assert await count('capture') == 1
+            assert await count('capture') == 0 and await count('press') == prior and await count(name) == 1, (label, '두드린 손이 화면을 찍었다'); await p.wait_for_timeout(300)
+        await open_drawer(p)
+        await p.locator('button.capture').tap()
+        assert await count('capture') == 1
+        await close_drawer(p)
         # 묻는 줄은 누른 단추의 자리에 뜬다. 두드린 손도, 마우스의 두 번 누르기도 '예'가 되지 않는다.
         await settings(); at = "t=>{const b=qa('.sheet-body button').findLast(b=>b.textContent===t);b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"
         for how in ('손가락', '마우스'):
@@ -2344,8 +2554,14 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await tap(x, y); await p.evaluate((opened % 3).replace('modes.slice(0,4)', 'modes.slice(0,4).filter((_,i)=>i!==1)')); assert await p.evaluate("([x,y])=>document.elementFromPoint(x,y).closest('button')===qa('.tabs button')[0]", [x + 2, y])
         await tap(x + 2, y); assert await count('mode') == n + 1, '두드린 손이 그 자리로 온 모드를 골랐다'; await p.wait_for_timeout(300); await tap(x, y); assert await p.evaluate("sent('mode').at(-1).id") == first
         await p.evaluate("patch({deck:s.deck})"); await p.wait_for_timeout(300)
-        x, y, *_ = await middle('.home-button'); await tap(x, y); await p.evaluate("patch({deck:{...s.deck,home:homes.home.home,cause:'asked'}})"); assert (await middle('.home-button'))[0] == x and await p.evaluate("q('.home-button').ariaPressed") == 'true'
-        await tap(x, y); assert await count('home') == 1, '두 번 두드린 홈이 도로 닫혔다'
+        x, y, *_ = await middle('.home-button')
+        end = await tap(x, y)
+        assert await count('home') == 1
+        await p.evaluate("patch({deck:{...s.deck,home:homes.home.home,cause:'asked'}})")
+        assert (await middle('.home-button'))[0] == x and await p.evaluate("q('.home-button').ariaPressed") == 'true'
+        # 렌더링과 위치 확인에 걸린 시간은 두 번째 접촉의 시각에 포함하지 않는다.
+        await tap(x, y, begin=end+.07)
+        assert await count('home') == 1, '두 번 두드린 홈이 도로 닫혔다'
         await p.wait_for_timeout(300); await tap(x, y); assert await count('home') == 2; await p.evaluate("patch({deck:s.deck})"); await p.wait_for_timeout(300)
         # 쪽 점과 되돌리기는 그대로 남는다. 빠르게 두드린 만큼 다 듣는다.
         x, y, *_ = await middle('.pages button')
@@ -2408,9 +2624,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 보고 있던 판이 부른 판으로 갈렸다. 같은 자리의 '닫기'가 이제 다른 일을 한다.
         await p.evaluate("patch({incoming:null})"); await p.wait_for_timeout(300); await p.locator('.tools .settings').tap(); await p.wait_for_timeout(300)
         await late("patch({incoming:file})", button('닫기', '.sheet'), 'import.cancel')
-        await p.set_viewport_size(dict(width=390, height=700)); await p.wait_for_timeout(120)
-        await late("patch({incoming:null})", "q('button.mute')", 'mute'); await p.set_viewport_size(dict(width=1280, height=800))
-        # 넓은 화면에서는 판이 조작부를 덮지 않았다. 그대로 있던 것은 바로 듣는다.
+        # 창 크기를 바꿀 때의 보호 시간과 판이 닫힐 때의 보호 시간을 따로 검사한다.
+        await p.set_viewport_size(dict(width=390, height=700))
+        await p.locator('.top').wait_for(state='hidden')
+        await p.wait_for_timeout(380)
+        assert await p.evaluate("q('.sheet').offsetHeight>innerHeight*.90")
+        await late("patch({incoming:null})", "q('.edit-button')", 'edit.begin'); await p.set_viewport_size(dict(width=1280, height=800))
+        # 넓은 화면에서는 일반 판이 상단 도구를 덮지 않는다. 그대로 있던 것은 바로 듣는다.
         await p.evaluate("patch({incoming:null})"); await p.locator('.tools .settings').tap(); await p.wait_for_timeout(300)
         assert await p.evaluate("()=>{patch({route:{...s.route,phase:'switching',target:null,expected:s.hosts[1].id,epoch:40}});return q('.sheet').hidden}")
         await p.evaluate("patch({route:{...s.route,epoch:41}})"); await p.wait_for_timeout(300)
@@ -2445,7 +2665,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await late("patch({route:{...s.route,epoch:51}})", "q('[data-cell=\"6\"]')", 'press')
         # 편집을 시작하고 마칠 때 자리를 바꾸는 것들
         await late("patch({edit:{...s.edit,active:true,actions}})", button('저장', '.bottom'), 'edit.commit')
-        await late("patch({edit:s.edit})", "q('button.capture')", 'capture')
+        await late("patch({edit:s.edit})", "q('.edit-button')", 'edit.begin')
         await p.evaluate("patch({edit:{...s.edit,active:true,actions}})"); await late("patch({edit:s.edit})", "q('[data-cell=\"1\"]')", 'press')
         # 묻는 줄의 '예', 줄의 차례가 바뀐 목록. 내용만 새로 그린 목록은 바로 듣는다.
         await p.locator('.tools .settings').tap(); await p.wait_for_timeout(300)
@@ -2458,7 +2678,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("reader(qa('.sheet-body [aria-expanded]')[1])"); await p.wait_for_timeout(300)
         assert await p.evaluate(turned, 2) == 'true', '내용만 새로 그린 목록'
         await p.evaluate("patch({library:s.library})"); await p.keyboard.press('Escape'); await p.wait_for_timeout(300)
-        # 실행 중인 키가 덱에서 사라지면 조작부에 '중단'이 온다.
+        # 실행 중인 키가 덱에서 사라지면 머리띠에 '중단'이 온다.
         running = "patch({run:{id:'r1',hostId:s.route.target,cell:%s,state:'running',step:0,steps:[{id:'a',label:{ko:'하나',en:'One'}},{id:'b',label:{ko:'둘',en:'Two'}}],label:{ko:'이어서',en:'Go on'},reason:null,leftMs:null}})"
         await late(running % 'null', "q('.run-dock .run-stop')", 'run.stop'); await p.evaluate("patch({run:null})")
         # 카메라 안내, 등록의 단계, 막 찾은 컴퓨터, 등록을 마친 다음의 화면
@@ -2470,7 +2690,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 다른 컴퓨터의 번호가 곧바로 이어 왔다. 앞 번호에 답하려던 손이 새 컴퓨터를 들이지 않는다.
         await late((step % ('compare', 1)).replace('012345', '543210').replace("hostName:'작업실'", "hostName:'다른 방'"), "q('.comparison .primary')", 'pair.accept')
         await late("patch({setup:s.setup})", "q('[data-cell=\"1\"]')", 'press')
-        await p.evaluate(step % ('scanning', 1)); await p.wait_for_timeout(300); await late("patch({setup:s.setup})", "q('button.capture')", 'capture')
+        await p.evaluate(step % ('scanning', 1)); await p.wait_for_timeout(300); await late("patch({setup:s.setup})", "q('.edit-button')", 'edit.begin')
         await p.close()
         # 컴퓨터 창에 뜬 물음. 다른 일을 하던 마우스가 대신 답하지 않는다.
         host = await fresh(True); await host.evaluate("patch({meta:{...s.meta,window:'overlay'},confirm:null,recorder:null,pairing:{...s.pairing,step:'idle'}})"); await host.wait_for_timeout(300)
@@ -2555,11 +2775,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.wait_for_timeout(300); assert await p.evaluate("(reader(q('[data-cell=\"1\"]')),sent('press').length)") == 1
         touch, middle = await fingers(p)
 
-        # 판이 스스로 닫히면 그 자리의 것이 드러나고, 판 안에 있던 알림은 머리띠로 옮겨 간다. 판 곁에 보이던 조작부는 그대로다.
+        # 판이 스스로 닫히면 그 자리의 것이 드러나고, 판 안에 있던 알림은 머리띠로 옮겨 간다. 보이지 않는 조작부의 지난 누름도 받지 않는다.
         await p.evaluate("patch({incoming:file," + notice % ('n1', '뺐습니다') + "})"); await p.wait_for_timeout(300)
         await rush(p, "patch({incoming:null})", "q('.notice .solid')", count('notice.action'))
         await p.evaluate("patch({incoming:file})"); await p.wait_for_timeout(300)
-        await rush(p, "patch({incoming:null})", "q('button.capture')", count('capture'), fresh=False)
+        assert await p.locator('.edit-button').is_visible()
+        await rush(p, "patch({incoming:null})", "q('.edit-button')", count('edit.begin'), fresh=False)
+        assert await p.evaluate("reader(q('button.capture')); !sent('capture').length")
         await p.evaluate("patch({notice:null,incoming:file})"); await p.set_viewport_size(dict(width=700, height=500)); await p.wait_for_timeout(350)
         await rush(p, "patch({incoming:null})", "q('.edit-button')", count('edit.begin'))
         await p.set_viewport_size(dict(width=640, height=800)); await p.locator('.tools .settings').tap(); await p.wait_for_timeout(350)
@@ -2603,13 +2825,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({library:{...s.library,foreground:null}})"); assert await p.evaluate("!q('.app-actions button')") and (await middle('.home-button'))[0] == x
         await touch('Start', (edge, y, 14)); await p.wait_for_timeout(20); await touch('End'); await p.wait_for_timeout(40); assert await p.evaluate(count('home')) == n + 1, '제대로 짚은 홈'
         await p.evaluate("patch({library:s.library})"); await p.wait_for_timeout(300)
-        # 막 잠긴 키도 그렇다. 키에 더 가깝게 닿은 손은 키를 누르려던 손이다. 작업 단추가 대신 받지 않는다.
-        jobs = await p.evaluate("(()=>{const c=q('[data-cell=\"8\"]').getBoundingClientRect(),j=q('.job-button').getBoundingClientRect();return [c.right+4,(Math.max(c.top,j.top)+Math.min(c.bottom,j.bottom))/2,j.left-c.right-4]})()"); assert 4 < jobs[2] < 11, jobs
+        # 잠긴 키 가장자리에서는 손잡이를 건드려도 도구와 키가 열리지 않는다.
+        jobs = await p.evaluate("()=>{const c=qa('.cap')[7].getBoundingClientRect();return [c.right+4,c.top+c.height/2]}")
         async def beside(): await touch('Start', (*jobs[:2], 14)); await p.wait_for_timeout(20); await touch('End'); await p.wait_for_timeout(40); return await p.evaluate(opened)
         assert await beside() == '', '키와 작업 단추 사이'
         for wait in (0, 300):
             await p.evaluate("patch({route:{...s.route,phase:'switching',target:null,expected:s.hosts[0].id,epoch:s.route.epoch+1}})"); assert await p.evaluate("!!q('[data-cell=\"8\"]').closest('[inert]')&&getComputedStyle(q('[data-cell=\"8\"]')).visibility==='visible'")
-            await p.wait_for_timeout(wait); assert bool(await beside()) == bool(wait), ('막 잠긴 키의 곁', wait)
+            await p.wait_for_timeout(wait); assert not await beside() and await p.locator('.drawer').is_hidden(), ('막 잠긴 키의 곁', wait)
             await p.keyboard.press('Escape'); await p.evaluate("patch({route:s.route})"); await p.wait_for_timeout(300)
 
         # 가장 크게 본 화면에서는 판이 머리띠까지 덮는다. 안내가 떠 있어도 판을 닫으면 머리띠가 그대로 돌아오고, 손수 닫았으므로 바로 듣는다.
@@ -2625,12 +2847,20 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         assert n == 0, '안내가 걷힌 자리의 홈'; await p.wait_for_timeout(300); assert await p.evaluate("(()=>{const n=sent('home').length;reader(q('.home-button'));return sent('home').length-n})()") == 1
         await p.evaluate("patch({route:s.route})"); await p.set_viewport_size(dict(width=1280, height=800)); await p.wait_for_timeout(350)
 
-        # 컴퓨터가 바뀐 조작부. 캡처는 다른 컴퓨터의 일이 되지만 작업 단추는 언제나 같은 자리에서 같은 판을 연다.
-        switching = "patch({route:{...s.route,phase:'switching',target:null,expected:null,epoch:60}})"
-        await p.evaluate(switching); await p.wait_for_timeout(300)
-        await rush(p, "patch({route:{...s.route,epoch:61}})", "q('button.capture')", count('capture'))
-        await rush(p, switching, "q('.job-button')", opened, fresh=False)
-        await p.keyboard.press('Escape'); await p.evaluate("patch({route:{...s.route,epoch:62}})"); await p.wait_for_timeout(300)
+        # 컴퓨터가 바뀌면 조작부를 접는다. 이전 마이크나 캡처를 누르던 손을 새 대상으로 넘기지 않는다.
+        await open_drawer(p)
+        x, y, *_ = await middle('button.capture')
+        n = await p.evaluate(count('capture'))
+        await touch('Start', (x, y, 14))
+        await p.evaluate("patch({route:{...s.route,phase:'switching',target:null,expected:null,epoch:60}})")
+        await touch('End')
+        assert await p.evaluate(count('capture')) == n and await p.locator('.drawer').is_hidden()
+        await p.evaluate("patch({route:{...s.route,epoch:62}})"); await p.wait_for_timeout(300)
+        await open_drawer(p)
+        await p.locator('.job-button').tap()
+        assert await p.evaluate(opened) == 'monitor'
+        await p.keyboard.press('Escape')
+        await p.wait_for_timeout(300)
 
         # 다른 장치의 음량 막대. 막 바뀐 막대를 잡은 손은 값을 바꾸지 않는다.
         x, y, w, _ = await middle('.fader')
@@ -2645,6 +2875,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({audio:s.audio})")
 
         # 윗줄의 글이 길어져 밀려 내려온 줄. 이름과 차례는 그대로여도 손이 가던 자리에는 다른 줄이 있다. 그 위의 줄은 바로 듣는다.
+        await close_drawer(p)
         await p.locator('.tools .library').tap(); await p.wait_for_timeout(300)
         longer = "patch({library:{...s.library,apps:s.library.apps.map(a=>a.name==='Chrome'?{...a,name:'아주 길어서 두 줄로 넘어가는 이름을 가진 앱 '.repeat(4)}:a)}})"
         more = "qa('.sheet-body [aria-expanded]')[%d]"
@@ -2761,8 +2992,10 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         p = await fresh(); touch, middle = await fingers(p)
         count = lambda name: p.evaluate("t=>sent(t).length", name)
         held, tapped = await p.evaluate("[roles.held,roles.taps[0]].map(c=>`[data-cell=\"${c}\"]`)"); await p.locator(held + '[data-phase=ready]').wait_for()
+        await open_drawer(p)
         (hx, hy, *_), (kx, ky, *_), (mx, my, *_) = await middle(held), await middle(tapped), await middle('button.mic')
         for _ in range(3): await touch('Start', (mx, my, 20)); await touch('End')
+        await close_drawer(p)
         # 운영체제가 거둔 손바닥은 없는 손바닥이다. 뒤이은 길게 누르기를 막지 않는다. 다른 손이 얹혀 있어 '첫 손가락'이 오지 않아도 그렇다.
         rest = (1274, 796, 14, 0); await touch('Start', rest); await p.wait_for_timeout(1560)
         ghost = "type=>q('.top').dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:900,width:150,height:150,clientX:600,clientY:4}))"
@@ -2788,11 +3021,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         for i in range(1, 7): await touch('Start' if i == 1 else 'Move', (a[0] - 12 - 14 * i, cy, 14, 0), (cx - 150, cy, 14, 1)); await p.wait_for_timeout(12)
         await touch('End', (a[0] - 96, cy, 14, 0)); assert await count('page') == n + 1, '나중에 닿은 손이 넘기던 손짓을 빼앗았다'; await touch('End')
         # 음량은 끌기 시작할 때 보이던 값에서 떠난다. 얹혀만 있던 손은 그사이 컴퓨터에서 바뀐 값을 되돌리지 않는다.
+        await open_drawer(p)
         vx, vy, w, _ = await middle('.fader'); n = await count('volume')
         await touch('Start', (vx, vy, 14)); await p.evaluate("patch({audio:{...s.audio,output:{...s.audio.output,volume:20}}})"); await touch('End'); assert await count('volume') == n, '얹었다 뗀 손이 음량을 보냈다'
         await p.evaluate("patch({audio:s.audio})"); await touch('Start', (vx, vy, 14)); await p.evaluate("patch({audio:{...s.audio,output:{...s.audio.output,volume:20}}})")
         for d in (6, 20, 40): await touch('Move', (vx + d, vy, 14)); await p.wait_for_timeout(40)
         await touch('End'); value = await p.evaluate("sent('volume').at(-1).value"); assert abs(value - 20 - 34 / w * 100) < 2.5, ('얹힌 동안 바뀐 음량', value)
+        await close_drawer(p)
         # 누르고 있는 단추는 다른 소식이 와도 그대로다. 앞에서 띄운 도움말이 알림을 가리지 않게 먼저 닫는다.
         await p.evaluate("q('.toast .tool').click(); patch({audio:s.audio,notice:{id:'keep',action:{id:'u',label:{ko:'되돌리기',en:'Undo'}},tone:'info',text:{ko:'뺐습니다',en:'Removed'},ttlMs:0}})"); await p.wait_for_timeout(300)
         news = "patch({route:s.route}); patch({log:[{...s.log[0],id:'new'},...s.log]}); patch({hosts:s.hosts,monitor:s.monitor}); patch({jobs:s.jobs})"
@@ -2835,22 +3070,22 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
 
     async def outside_focus():
         p = await fresh()
-        # 판을 연 채 밖의 음량 막대를 쓰는 동안 새 내용이 와도 초점은 막대에 남는다.
-        await p.locator('.metrics').tap()
-        await p.locator('.sheet[data-page=monitor]').wait_for()
-        await p.locator('.fader input').focus()
+        # 공통 도구의 초점은 소식이 와도 남고, 세부 판을 닫으면 그 판을 연 단추에 돌아온다.
+        await open_drawer(p)
         fader = "document.activeElement===q('.fader input')"
+        await p.locator('.fader input').focus()
         await p.keyboard.press('ArrowUp')
         await p.evaluate("patch({monitor:s.monitor}); patch({hosts:s.hosts}); patch({jobs:s.jobs})")
         assert await p.evaluate(fader)
-        await p.locator('.rail .output').tap()
-        await p.locator('.sheet[data-page=output]').wait_for()
-        assert await p.evaluate("q('.sheet').contains(document.activeElement)")
-        await p.locator('.fader input').focus()
-        for volume in (41, 42): await p.evaluate("volume=>patch({audio:{...s.audio,output:{...s.audio.output,volume}}})", volume)
-        assert await p.evaluate(fader)
-        await p.keyboard.press('Escape')
-        assert await p.evaluate("q('.sheet').hidden && " + fader)
+        for trigger, page in (('.metrics','monitor'), ('.rail .output','output')):
+            await p.locator(trigger).press('Enter')
+            await p.locator(f'.sheet[data-page={page}]').wait_for()
+            assert await p.evaluate("q('.drawer').hidden && q('.sheet').contains(document.activeElement)")
+            for volume in (41, 42): await p.evaluate("volume=>patch({audio:{...s.audio,output:{...s.audio.output,volume}}})", volume)
+            assert await p.evaluate("q('.sheet').contains(document.activeElement)")
+            await p.keyboard.press('Escape')
+            assert await p.evaluate("s=>q('.sheet').hidden && !q('.drawer').hidden && document.activeElement===q(s)", trigger)
+        await close_drawer(p)
         # 판 안에서 사라진 초점은 판으로 돌아온다.
         await p.locator('.tools .history').tap()
         await p.evaluate("document.activeElement.blur(); patch({log:s.log})")
@@ -2889,8 +3124,10 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate(pages)
         held, tapped = await p.evaluate("[roles.held,roles.taps[0]].map(c=>`[data-cell=\"${c}\"]`)")
         await p.locator(held + '[data-phase=ready]').wait_for()
+        await open_drawer(p)
         spots = {name: (await middle(at))[:2] for name, at in dict(tap=tapped, hold=held, mic='button.mic', bar='.fader', tab='.tabs>*', page='.pages button').items()}
         for _ in range(3): await touch('Start', (*spots['mic'], 20)); await touch('End')        # 이 기기의 손가락 크기를 배운다
+        await close_drawer(p)
         async def scrolled():
             await p.locator('.tools .settings').tap()
             x, y, *_ = await middle('.sheet-body')
@@ -2911,9 +3148,13 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await other('tap'); await other('tap')
         assert await count('press') == 2, ('목록을 밀던 손이 남은 동안의 키', await count('press'))
         await other('tap', 12, 200); assert await count('press') == 2, '벗어난 손의 키'
+        await p.locator('.drawer-toggle').press('Enter')
+        await p.locator('.rail:visible:not([inert])').wait_for()
+        await p.wait_for_timeout(310)
         await other('mic', size=75); assert await count('mic') == 0, '손바닥의 마이크'
         await other('mic'); assert await count('mic') == 1
         await other('bar', 6, 20, 40); assert await p.evaluate("sent('volume').at(-1).final===true && !q('.fader.dragging')"), '음량'
+        await close_drawer(p)
         await other('page', -30, -70, -95); assert await p.evaluate("sent('page').length===1 && sent('page')[0].page===1")
         # 닿아 있던 것이 문서에서 빠져도 뗀 것을 안다. 모르면 뒤이은 길게 누르기를 막는다. 밀던 손은 1.5초가 지나면 세지 않는다.
         await p.wait_for_timeout(1200)
@@ -2940,6 +3181,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         # 가만히 얹힌 손이 먼저 잡고 있어도 나중에 닿은 손가락이 음량을 끌고, 쪽을 넘기고, 편집 중인 칸을 옮긴다.
         p = await fresh(); touch, middle = await fingers(p)
         await p.evaluate(pages)
+        await open_drawer(p)
         x, y, w, _ = await middle('.fader')
         thumb = (x + w / 2 - 12, y, 14, 0)
         await touch('Start', thumb); await touch('Start', thumb, (x - 40, y, 14, 1))
@@ -2948,6 +3190,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await touch('End', (x + 20, y, 14, 1)); n = await p.evaluate("sent('volume').length")
         for dx in (6, 20, 40): await touch('Move', (thumb[0] - dx, *thumb[1:]))
         await touch('End'); assert await p.evaluate("sent('volume').length") == n, '물러난 엄지가 음량을 바꿨다'
+        await close_drawer(p)
         x, y, w, h = await middle('.app-header'); a = (x + w / 2 - 80, y, 14)
         for thumb in ((1274, 400, 14, 0), (x - 30, y, 14, 0)):      # 화면 테두리와 바로 그 머리띠
             await p.evaluate("events.length=0"); await p.evaluate(pages)
@@ -3119,7 +3362,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
     async def try_layouts():
         p = await fresh()
         await p.evaluate("""()=>{
-          const prefs={...s.prefs,theme:'dark',motion:'reduced'};
+          const prefs={...s.prefs,theme:'dark',motion:'reduced',textScale:1.3};
           patch({prefs,library:{...s.library,apps:[]}});s.prefs=prefs;
         }""")
         await p.locator('[data-opens=library]').tap()
@@ -3145,6 +3388,18 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.locator('.eight .cap').first.wait_for()
         await p.wait_for_timeout(400)
         assert await p.locator('.exit-demo').is_visible()
+        # 웹 체험판에 없는 종료 버튼도 놓인 실제 앱 머리띠다.
+        for width, height in [(960,580), (800,1280), (390,844), (1280,800)]:
+            await p.set_viewport_size(dict(width=width,height=height))
+            assert await p.evaluate('''()=>{
+              const demo=q('.tools .demo'), exit=q('.exit-demo'), text=demo.querySelector('span');
+              const range=document.createRange(); range.selectNodeContents(text);
+              const r=demo.getBoundingClientRect(), x=exit.getBoundingClientRect(), s=range.getBoundingClientRect();
+              return text.textContent==='체험 중' && range.getClientRects().length===1 &&
+                r.left<=s.left && s.right<=r.right && s.top>=r.top && s.bottom<=r.bottom &&
+                r.right+7.9<=x.left && r.y===x.y && x.right<=innerWidth && x.height>=48 &&
+                q('.tools').scrollWidth<=q('.tools').clientWidth+1;
+            }'''), (width,height)
         assert 'PC 마이크' in await p.locator('.rail .mic').inner_text()
         assert await p.evaluate("document.documentElement.dataset.motion==='reduced'")
         await p.locator('.keys .cap').first.tap()
@@ -3271,7 +3526,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({route:{...locked,reason:{code:'host_paused'}}})")
         assert await p.locator('.gate h2').is_visible() and not await p.locator('.dashboard').is_visible()
         await p.evaluate("patch({route:s.route})")
-        assert await p.locator('.rail').is_visible() and await p.locator('.app-header').is_visible()
+        assert not await p.locator('.rail').is_visible() and await p.locator('.drawer-toggle').is_visible() and await p.locator('.app-header').is_visible()
         await p.wait_for_timeout(300)
         await p.locator('.keys .cap[data-state=ready]').first.tap()
         assert await p.evaluate("sent('press').length===1")
@@ -3312,10 +3567,38 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({audio:{...s.audio,spotify:{...s.audio.spotify,playing:false,elapsedSec:30,durationSec:2}}})")
         assert not await p.locator('.cover.timed').count()
         assert await p.locator('.record').evaluate("e=>getComputedStyle(e).animationPlayState==='paused'")
+        # 한 세션만 있을 때 전용 음량이 보인다. 재생 명령이나 시스템 음량과 독립적이다.
+        own = p.locator('.player-mix .mixer-row')
+        assert not await own.count()
+        await p.evaluate("""()=>{
+          const track = {name:'Spotify',ref:'track',volume:53,muted:false};
+          window.sessionAudio = (...channels)=>patch({audio:{...s.audio,mixer:channels}});
+          window.track = track;
+          sessionAudio(...s.audio.mixer,track);
+        }""")
+        slider = own.locator('input')
+        await p.wait_for_timeout(300)
+        assert await slider.input_value() == '53'
+        await slider.press('ArrowRight')
+        await own.locator('button').tap()
+        assert await p.evaluate("""()=>{
+          const [v]=sent('channel.volume'), [m]=sent('channel.mute');
+          return v?.token===s.audio.token && v.ref==='track' && v.value===54 &&
+            m?.token===s.audio.token && m.ref==='track' && m.on && !sent('volume').length && !sent('mute').length;
+        }""")
+        await p.evaluate("sessionAudio({...track,volume:68,muted:true})")
+        assert await slider.input_value() == '68' and await own.locator('button').get_attribute('aria-pressed') == 'true'
+        await own.locator('button').hover(); await p.mouse.down()
+        await p.evaluate("sessionAudio({...track,ref:'replacement'})")
+        await p.mouse.up()
+        await p.evaluate("sessionAudio(track,{...track,name:'SPOTIFY',ref:'other'})")
+        assert not await own.count() and await p.evaluate("sent('channel.mute').length===1 && sent('channel.volume').length===1")
+        await p.evaluate("events.length=0")
         await p.evaluate("focusApp('spotify',null)")
         assert await play.is_disabled() and 'Example' not in await p.locator('.now-playing').inner_text()
         await p.evaluate("focusApp('spotify',undefined,'performance')")
         # 오른쪽을 성능 화면으로 지정해도 음악 전용 배치의 본문에는 재생기가 남는다.
+        await open_drawer(p)
         assert await p.locator('.key-area .transport').is_visible() and await p.locator('.metrics').is_visible()
         assert await p.locator('.transport').count() == 1
         await p.evaluate("patch({prefs:{...s.prefs,railView:'performance',keyLayout:'grid'}})")
@@ -3339,6 +3622,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
 
     async def rail():
         p = await fresh()
+        await open_drawer(p)
         await p.evaluate("window.orig=qa('.rail button,.rail .mic-name,.rail .graph,.rail .job,.rail .output-name,.rail .meter,.rail .percent-readout')")
         box=await p.locator('.mic-name strong').first.bounding_box()
         await p.mouse.move(box['x']+10,box['y']+5)
@@ -3367,6 +3651,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
             && !q('.mic').getClientRects().length && !q('.meter').getClientRects().length && qa('.comparison').length===2
         }""")
         await p.evaluate("patch({audio:s.audio,jobs:s.jobs,route:s.route})")
+        await open_drawer(p)
         for lang in ['ko','en']:
             for scale in [1,1.15,1.3,1.5]:
                 await p.evaluate("""([textScale,lang])=>{
@@ -4234,6 +4519,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
 
     async def volume_input():
         p = await fresh(clock=True)
+        await open_drawer(p)
         slider = p.get_by_role('slider', name='음량', exact=True)
         assert await slider.evaluate("""r=>{
           const parent=q('.fader'),outer=parent.getBoundingClientRect(),box=r.getBoundingClientRect();
@@ -4287,7 +4573,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({meta:{...s.meta,product:'Deck A',explore:true}});q('.tools .settings').focus();events.length=0")
         roles=mock['roles']
         tap, hold = f'[data-cell="{roles["taps"][0]}"]', f'[data-cell="{roles["held"]}"]'
-        for place in ('.app-header h1,.app-header h2', tap, hold, '.fader input', '.metrics', '.pages button', '.tools .library'):
+        for place in ('.app-header h1,.app-header h2', tap, hold, '.drawer-toggle', '.pages button', '.tools .library'):
             await p.locator(place).first.tap()
             assert await p.evaluate("!events.length && document.activeElement===q('.tools .settings') && q('.sheet').hidden"), (place, await p.evaluate("events"))
         await p.locator(tap).click()
@@ -4305,6 +4591,11 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
           return counts.join();
         }""", [tap, hold])
         assert counts == '3,4,4,4,5', counts
+        await p.locator('.drawer-toggle').click()
+        await p.locator('.rail:visible:not([inert])').wait_for()
+        for place in ('.fader input', '.metrics'):
+            await p.locator(place).first.tap()
+            assert await p.evaluate("!sent('volume').length && q('.sheet').hidden && !q('.drawer').hidden")
         slider = p.locator('.fader input[type=range]')
         await slider.focus()
         await slider.evaluate("""r=>{
@@ -4329,7 +4620,9 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.keyboard.press('Escape')
         await p.evaluate("patch({edit:s.edit,meta:{...s.meta,product:'Deck A',explore:false}});events.length=0")
         assert await slider.evaluate("r=>getComputedStyle(r).pointerEvents==='none'")
+        await p.wait_for_timeout(300)
         await p.locator(tap).tap()
+        await open_drawer(p)
         await p.locator('.metrics').tap()
         assert await p.evaluate("sent('press').length===1 && !q('.sheet').hidden")
         await p.close()
@@ -4664,7 +4957,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
           patch({deck:s.deck,run:away});
         }""")
         assert await p.evaluate("""()=>original.every((e,i)=>e===qa('.cap')[i] && before[i]===boxes()[i]) &&
-          ['.target','.mic','.fader','.output','.job-button'].every(k=>q(k).offsetHeight && !q(k).closest('[inert]')) &&
+          q('.target').offsetHeight && q('.drawer').hidden && q('.drawer-toggle').disabled && q('.top .run-stop') &&
           q('.run-stop').offsetWidth>=56 && q('.run-stop').offsetHeight>=56 && !q('.run-face') &&
           document.activeElement===q('.run-stop') && !original[11].hasAttribute('aria-describedby')""")
         await p.clock.run_for(300)
@@ -4684,7 +4977,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
         await p.evaluate("patch({deck:setDeck(),run:{...sequenceState,state:'done',step:3,leftMs:null},notice:null})")
         assert await p.evaluate("original[11].innerText.includes('완료') && q('.run-dock').hidden")
         await p.evaluate("patch({run:null})")
-        assert await p.evaluate("!q('.run-face') && original[11].ariaLabel.includes('길게') && q('.metrics').offsetHeight")
+        assert await p.evaluate("!q('.run-face') && original[11].ariaLabel.includes('길게') && !q('.drawer-toggle').disabled && q('.drawer-toggle').offsetHeight")
         # 앱을 여는 동안에는 긴 대기 사유와 멈춤 안내가 같은 키 안에서 겹치지 않아야 한다.
         await p.set_viewport_size(dict(width=1024,height=640))
         await p.evaluate("""()=>patch({
@@ -4980,7 +5273,7 @@ async def regression(browser, base, mock, errors, audit, *, contract_only=False,
     async def contract():
         await contract_updates(fresh, audit, proofs)
 
-    await run(results, edit, input_focus, rail, try_layouts, deck_shapes, lock_dashboard, app_audio, desktop, home_deck, agent_limits)
+    await run(drawer, results, edit, input_focus, rail, try_layouts, deck_shapes, lock_dashboard, app_audio, desktop, home_deck, agent_limits)
     await run(host_actions, first_pairing, web_form, export_preview, app_search, shortcuts, scanning, early_scan, theme_choices)
     await run(enrollment, switches, keyboard_height, explored, long_labels)
     await run(match_feedback, sheet_controls, volume_input, slide_positions, follows, host_follows)

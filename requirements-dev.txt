@@ -1,0 +1,9 @@
+# Python 3.12 on Windows. The application build itself does not use Python.
+playwright==1.66.1
+Pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
+fonttools==4.69.1
+pikepdf==10.18.5
+pytest==9.2.0
+opencv-python-headless==5.1.0.95

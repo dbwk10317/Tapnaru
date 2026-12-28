@@ -1,17 +1,17 @@
 /* 쪽의 순서와 키 번호를 바꾸지 않고 행마다 폭을 나눈다. 모양은 입력과 무관한 장식만 움직인다. */
-.key-area[data-shape]{--symbol:calc(62 * var(--u));--label:clamp(16px,19 * var(--u) * var(--scale),26px)}
+.key-area[data-shape]{--symbol:calc(54 * var(--u));--label:clamp(16px,18 * var(--u) * var(--scale),22px);--round:calc(29 * var(--u))}
 .deck [data-shape] .keys .cap .key-face:not([data-view]){
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,10 * var(--u),16px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,12 * var(--u),16px);
   padding:8px 6%;overflow-wrap:anywhere
 }
 .deck [data-shape] .keys .cap .key-face:not([data-view]) .key-art{
   --glyph:var(--symbol);margin:0;left:0
 }
 .deck [data-shape] .keys .cap .key-face:not([data-view]) .label{
-  font-size:var(--label);line-height:1.16;margin:0;text-wrap:balance
+  font-size:var(--label);line-height:1.16;margin:0;text-wrap:balance;letter-spacing:-.023em
 }
 .deck [data-shape] .keys .cap .key-face:not([data-view]) .detail{
-  font-size:clamp(14px,15 * var(--u) * var(--scale),20px);margin:0;line-height:1.12
+  font-size:clamp(14px,15 * var(--u) * var(--scale),18px);margin:0;line-height:1.12
 }
 .deck [data-shape] .keys .cap .key-face:not([data-view]) .chord{
   font-size:clamp(14px,15 * var(--u),20px);line-height:1.1;position:static;white-space:normal;text-wrap:balance
@@ -19,15 +19,19 @@
 .deck [data-shape] .keys .cap:is(.output-on,.powered,.scene) .key-face:not([data-view]){padding-top:36px}
 /* 탐색·탭·도구 3/5/4, 회의·발표 2/5/5, 장면 3/3/6, 타임라인은 마지막 재생 키를 넓게 둔다. */
 [data-shape=navigation] .keys{grid-template-columns:repeat(60,minmax(0,1fr));grid-template-rows:1.12fr .9fr .98fr}
-[data-shape=navigation] .cap:nth-child(-n+3){grid-column:span 20;--symbol:calc(76 * var(--u))}
-[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){grid-column:span 12;--symbol:max(46px,calc(52 * var(--u)))}
-[data-shape=navigation] .cap:nth-child(n+9){grid-column:span 15}
+[data-shape=navigation] .cap:nth-child(-n+3){grid-column:span 20;--symbol:calc(72 * var(--u));--round:calc(35 * var(--u));--label:clamp(18px,20 * var(--u) * var(--scale),23px)}
+[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){grid-column:span 12;--symbol:max(40px,calc(50 * var(--u)))}
+[data-shape=navigation] .cap:nth-child(n+9){grid-column:span 15;--symbol:calc(50 * var(--u))}
+[data-shape=navigation] .cap:nth-child(n+4){--label:clamp(16px,17 * var(--u) * var(--scale),21px)}
+/* 탐색과 회의의 첫 행은 한 쌍의 동작이다. 켜짐과 경고, 비활성은 고유한 색을 유지한다. */
+.deck:not(.editing) :is([data-shape=navigation] .cap:nth-child(-n+3),[data-shape=focus] .cap:nth-child(-n+2),
+  [data-shape=timeline] .cap:last-child,[data-shape=list] .cap)[data-phase=ready]:not(.powered,.output-on,.scene) .key-face{--art:var(--hue-ink)}
 [data-shape=focus] .keys{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:1.48fr 1fr 1fr}
-[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 5;--symbol:calc(89 * var(--u));--label:clamp(20px,26 * var(--u),32px)}
+[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 5;--symbol:calc(80 * var(--u));--round:calc(35 * var(--u));--label:clamp(20px,25 * var(--u),29px)}
 [data-shape=focus] .cap:nth-child(n+3){grid-column:span 2;--symbol:calc(54 * var(--u))}
 .eight[data-shape=focus] .keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.36fr 1fr 1fr}
-.eight[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 3}
-.eight[data-shape=focus] .cap:nth-child(n+3){--symbol:calc(61 * var(--u));--art-top:48}
+.eight[data-shape=focus] .cap:nth-child(-n+2){grid-column:span 3;--art-top:75}
+.eight[data-shape=focus] .cap:nth-child(n+3){--symbol:calc(52 * var(--u));--art-top:54}
 .eight[data-shape=focus] .cap:nth-child(n+9){display:none}
 [data-shape=scenes] .keys{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.18fr 1.18fr 1fr}
 [data-shape=scenes] .cap:nth-child(-n+6){grid-column:span 2}
@@ -38,14 +42,14 @@
 .deck [data-shape=timeline] .keys .cap:last-child .key-face{flex-direction:row;gap:calc(18 * var(--u))}
 [data-shape=list] .keys{grid-template:repeat(6,minmax(0,1fr))/repeat(2,minmax(0,1fr));--round:calc(24 * var(--u))}
 .deck [data-shape=list] .keys .cap .key-face:not([data-view]){
-  flex-flow:row;justify-content:start;gap:calc(18 * var(--u));text-align:start;padding-inline:6%;--symbol:calc(43 * var(--u))
+  flex-flow:row;justify-content:start;gap:calc(18 * var(--u));text-align:start;padding-inline:6%;--symbol:calc(36 * var(--u))
 }
 .deck [data-shape=list] .cap .detail[data-alternate]::before{content:attr(data-alternate) " · "}
 .deck [data-shape=list] .cap .detail:not(:empty){border-inline-start:1px solid currentColor;padding-inline-start:calc(12 * var(--u))}
 .deck [data-shape=list] .keys .cap .key-face .chord{margin-left:auto;text-align:end}
 .deck [data-shape=list] .keys .cap.unavailable .key-face{padding-left:12%}
 :is([data-shape=scenes] .cap:nth-child(n+7),[data-shape=timeline] .cap:nth-child(n+9):nth-child(-n+11),[data-shape=player] .cap){
-  --round:calc(26 * var(--u));--symbol:calc(48 * var(--u));--label:clamp(15px,17 * var(--u) * var(--scale),23px)
+  --round:calc(24 * var(--u));--symbol:calc(43 * var(--u));--label:clamp(15px,17 * var(--u) * var(--scale),21px)
 }
 .legends :is([data-shape=scenes] .cap:nth-child(n+7),[data-shape=timeline] .cap:nth-child(n+9):nth-child(-n+11),[data-shape=player] .cap),
 .deck [data-shape] .keys .cap .key-face.long-reason{--symbol:calc(34 * var(--u))}
@@ -57,10 +61,10 @@
 .key-area .now-playing{
   display:grid;grid-template:1fr auto auto 1.35fr/auto minmax(0,1fr);gap:calc(9 * var(--u)) calc(40 * var(--u));
   align-items:center;border-radius:var(--round);padding:calc(22 * var(--u)) calc(40 * var(--u));
-  background:radial-gradient(ellipse at 12% 70%,#00846d3d,transparent 70%),color-mix(in srgb,var(--base) 48%,transparent);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent);
+  background:radial-gradient(102% 200% at 0% 100%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 67%),var(--group-fill,var(--fill));
+  box-shadow:inset 0 1px 0 var(--line)
 }
-.key-area .now-playing .service{grid-area:1/2;align-self:end;color:var(--ink-2);font-size:clamp(15px,17 * var(--u),24px)}
+.key-area .now-playing .service{grid-area:1/2;align-self:end;color:color-mix(in srgb,var(--ink-2) 78%,var(--ink));font-size:clamp(15px,17 * var(--u),24px)}
 .key-area .now-playing strong{grid-area:2/2;font-size:clamp(25px,39 * var(--u),58px);max-width:100%;line-height:1.3;display:block;white-space:nowrap}
 .key-area .now-playing .artist{grid-area:3/2;font-size:clamp(17px,21 * var(--u),29px)}
 .key-area .transport{grid-area:4/2;display:flex;align-items:center;gap:calc(16 * var(--u));height:auto;max-height:none}
@@ -95,14 +99,17 @@
 @keyframes spin-record{to{transform:rotate(1turn)}}
 
 /* 같은 줄은 보조 동작이 있거나 이름이 두 줄이어도 기호와 이름의 첫 줄을 맞춘다. */
-[data-shape=navigation] .cap:nth-child(-n+3){--art-top:74}
-[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){--art-top:48}
-[data-shape=navigation] .cap:nth-child(n+9){--art-top:58}
+[data-shape=navigation] .cap:nth-child(-n+3){--art-top:71}
+[data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){--art-top:51}
+[data-shape=navigation] .cap:nth-child(n+9){--art-top:62}
 [data-shape=scenes] .cap:nth-child(n+7){--art-top:57;--signal-space:max(44px,calc(var(--art-top) * var(--u)))}
 /* 150%에서 보조 설명이 두 줄로 넘어갈 수 있는 행은 글자 대신 기호와 여백을 줄인다. */
 .largest [data-shape=navigation] .cap:nth-child(n+4):nth-child(-n+8){--art-top:36;--symbol:max(36px,calc(46 * var(--u)))}
 .largest [data-shape=scenes] .cap:nth-child(n+7){--symbol:calc(34 * var(--u))}
-[data-shape=player] .cap{--art-top:38}
+[data-shape=player] .cap{--art-top:39}
+.deck [data-shape=timeline] .keys .cap:nth-child(-n+8) .key-face:not(.extended,.long-reason){
+  padding-top:calc(60 * var(--u));justify-content:start
+}
 [data-shape=focus] .cap:nth-child(n+3){--art-top:43}
 .deck [data-shape]:not([data-shape=list],[data-shape=timeline]) .keys .cap .key-face:not([data-view],.long-reason,.extended){
   padding-top:calc(var(--art-top,58) * var(--u));justify-content:start
@@ -114,3 +121,22 @@
 .deck [data-shape=scenes] .keys .cap.unavailable:nth-child(n+7):not(.powered,.output-on) .key-face:not([data-view]){
   justify-content:center;padding-block:4px;gap:3px;--symbol:calc(32 * var(--u))
 }
+
+/* 실제 Spotify 세션이 있을 때만 재생 도구 옆에 그 앱의 볼륨을 놓는다. */
+.key-area .transport{justify-self:start}
+.player-mix:empty,.rail .player-mix{display:none}
+.key-area .player-mix{grid-area:4/2;justify-self:end;width:min(51%,calc(416 * var(--u)))}
+.player-mix .mixer-row{display:flex;align-items:center;gap:16px;padding:6px 10px 0 20px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:24px}
+.player-mix .mixer-row .grow>.row{font-size:clamp(15px,18 * var(--u),24px);gap:6px}
+.player-mix .mixer-row .grow strong{font:inherit;font-weight:600;letter-spacing:normal}
+.player-mix .mixer-row .mix-percent{min-width:3em}
+.player-mix .mixer-row button{flex:none;background:var(--fill)}
+.player-mix .mixer-row button[aria-pressed=true]{color:var(--milk-ink);background:var(--milk-fill)}
+/* 경과 시간은 현재 장면 안에 둔다. 작은 화면에서는 두 줄로 접어 상태 표식을 피한다. */
+.scene-clocks{display:flex;position:absolute;top:7%;right:5%;left:53%;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.scene-clock{display:inline-flex;gap:5px;align-items:center;background:#0a0e19e8;color:white;border-radius:16px;
+  padding:4px 8px;white-space:nowrap;font-size:clamp(14px,15 * var(--u),20px);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+.scene-clock .icon{width:1.1em;height:1.1em}
+.scene-clock[data-state=record] .icon{color:#ff6874}
+.scene-clock[data-state=stream] .icon{color:#65ecba}
+.scene-clock:is([data-state=paused],[data-state=reconnecting]) .icon{color:#ffd169}

@@ -7,7 +7,9 @@ namespace Deck.Tests;
 [TestClass, TestCategory("resolve"), DoNotParallelize]
 public sealed class ResolveTests
 {
-    private const string Exe = @"C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe", Project = "deck-link-test";
+    private static readonly string Exe = Environment.GetEnvironmentVariable("RESOLVE_EXE")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Blackmagic Design", "DaVinci Resolve", "Resolve.exe");
+    private const string Project = "deck-link-test";
     private static bool Until(int ms, Func<bool> ok) { var t = Stopwatch.StartNew(); while (!ok()) { if (t.ElapsedMilliseconds > ms) return false; Thread.Sleep(5); } return true; }
     private static string Lua(string code)
     {

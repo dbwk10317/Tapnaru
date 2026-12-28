@@ -5,10 +5,11 @@
   const visible = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden],.sr,.departure');
   const overlap = (a, b, pad = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -pad + .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -pad + .5;
   const issue = (k, e) => out.add(k + ' ' + describe(e));
-  const layer = document.querySelector('.sheet:not([hidden])');
+  const drawer = document.querySelector('.drawer:not([hidden])');
+  const layer = drawer || document.querySelector('.sheet:not([hidden])');
   const gate = document.querySelector('.gate:not([hidden])');
   function inView(e) {
-    if (!visible(e)) return false;
+    if (!visible(e) || drawer && !drawer.contains(e)) return false;
     const face = e.closest('.key-face');
     if (face && +getComputedStyle(face).opacity === 0) return false;
     if (layer && e.closest('.key-area')) return false;
@@ -41,8 +42,15 @@
         issue('간격 ' + describe(f) + ' ↔', e);
     }
   }
-  for (const e of document.querySelectorAll('body,main,header,footer,.viewport,.app-header,.app-context,.tabs,.stage,.sheet,.sheet-body,.rail,.gate,.cap,.content,.host-pane,.overlay,.line,.stack,button,h1,h2,h3,strong,p,span,input,select')) {
+  for (const e of document.querySelectorAll('body,main,header,footer,.drawer,.drawer-panel,.drawer-head,.viewport,.app-header,.app-context,.tabs,.stage,.sheet,.sheet-body,.rail,.gate,.cap,.content,.host-pane,.overlay,.line,.stack,button,h1,h2,h3,strong,p,span,input,select')) {
     if (!inView(e) || !e.clientWidth) continue;
+    if (e.matches('.tools .demo span')) {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const a = range.getBoundingClientRect(), b = rect(e.closest('button'));
+      if (range.getClientRects().length !== 1 || a.left < b.left - .5 || a.right > b.right + .5 || a.top < b.top - .5 || a.bottom > b.bottom + .5)
+        issue('체험 표시 줄바꿈 또는 잘림', e);
+    }
     if (e.matches('.output-name') && ['1','2'].includes(getComputedStyle(e).webkitLineClamp)) {
       if (!e.closest('button').getAttribute('aria-label')?.includes(e.textContent)) issue('출력 장치 전체 이름 없음', e);
       if (rect(e).height > parseFloat(getComputedStyle(e).lineHeight) * 2 + 1) issue('출력 이름 2줄 초과', e);
@@ -62,7 +70,7 @@
         !['auto','scroll'].includes(getComputedStyle(e).overflowX)) issue('가로 넘침 ' + (e.scrollWidth - e.clientWidth), e);
     if (e.scrollHeight > e.clientHeight + 1 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowY)) issue('세로 잘림 ' + (e.scrollHeight - e.clientHeight), e);
   }
-  for (const root of document.querySelectorAll('.top,.app-header,.navigation,.rail,.sound,.audio-buttons,.job,.output-clock,.output-clocks,.sheet-header,.metric-head,.sound-row,.host-label')) {
+  for (const root of document.querySelectorAll('.top,.drawer-head,.app-header,.navigation,.rail,.sound,.audio-buttons,.job,.output-clock,.output-clocks,.sheet-header,.metric-head,.sound-row,.host-label')) {
     if (!inView(root)) continue;
     const parts=[...root.children].filter(e=>inView(e) && !e.matches('.notice,.toast,.sr') && cssDisplay(e)!=='contents');
     for (const [i,e] of parts.entries()) {

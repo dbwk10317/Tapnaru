@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildSync } from 'esbuild';
@@ -15,8 +14,7 @@ import { initial as host } from '../src/sim/host.ts';
 test('Chrome에서 밝고 어두운 화면의 잠금·비활성·편집·전환 표면과 실제 글자, 경계를 합성해 검사한다', () => {
   // dist를 읽으면 빌드 전 시험에서 지난번 화면을 검사하게 된다.
   const ui = fileURLToPath(new URL('../', import.meta.url));
-  const installed = fileURLToPath(new URL('../../../tools/python/.venv/Scripts/python.exe', import.meta.url));
-  const python = process.env.PLAYWRIGHT_PYTHON ?? (existsSync(installed) ? installed : 'python');
+  const python = process.env.PLAYWRIGHT_PYTHON ?? 'python';
   const { outputFiles } = buildSync({
     absWorkingDir: ui, entryPoints: ['src/deck.ts'], format: 'esm', write: false, outdir: '.', bundle: true,
     target: 'chrome120', define: { __DEV__: 'false' }, external: ['*.otf', '*.webp'],

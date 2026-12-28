@@ -17,7 +17,7 @@
 .import-details{display:grid;gap:12px;padding:0 18px 16px;min-width:0}
 .import-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px 14px;list-style:none;align-items:center;margin:0;padding:12px 0 0;border-top:1px solid var(--line)}
 .import-keys li{gap:8px;line-height:1.2;min-width:0}
-.import-keys :is(.icon,.badge){width:28px;height:28px;flex:none}
+.import-keys :is(.icon,.badge){width:36px;height:36px;flex:none}
 .import-keys .badge{border-radius:7px}
 .import-keys .import-rest{color:var(--ink-2);padding-inline-start:4px}
 .import-replace,.import-add{align-items:flex-start;gap:8px;color:var(--warn);text-wrap:pretty}

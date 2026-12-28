@@ -82,7 +82,7 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
     if not host:
         # 처음부터 시트나 키보드 초점을 지정하는 체험판 주소는 일반 상태 목록과 분리한다.
         extra = ("key-options", "agents", "home&agents=full", "home&agents=unknown", "home&agents=stale",
-                 "home&agents=off", "home&agents=two", "output", "versions", "volume", "volume-explore",
+                 "home&agents=off", "home&agents=two", "output", "versions", "quick-controls", "volume", "volume-explore",
                  "terminal", "console", "chromium", "hwp", "hancell", "affinity", "krita", "outlook",
                  "sequence-run", "sequence-done", "sequence-stopped", "sequence-elsewhere", "sequence-elsewhere-done",
                  "sequence-elsewhere-stopped", "sequence-long", "sequence-locked", "sequence-edit", "sequence-new",
@@ -121,6 +121,10 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
             queue.put_nowait((scene, 'light', lang, 960, 580, 1.5, None))
             if scene != 'chrome':
                 queue.put_nowait((scene, 'dark', lang, 1280, 800, 1.3, None))
+        for scene, lang, (w,h) in itertools.product(('chrome','spotify','controlling'), LANGS, [(1280,800),(1024,640),(960,580),(800,1280),(390,844)]):
+            queue.put_nowait((scene + '&drawer=1', "dark", lang, w, h, 1.5, None))
+        for scene, theme, lang in itertools.product(('chrome','obs-studio','spotify','vscode'), THEMES, LANGS):
+            queue.put_nowait((scene + '&drawer=1', theme, lang, 1280, 800, 1.3, None))
         for width, height in SIZES:
             for scene in ["controlling", "states", "long", "waiting", "mesh"]:
                 queue.put_nowait((scene, "dark", "en", width, height, 1, {800: 'portrait',390:'phone'}.get(width) if scene == 'controlling' else None))
@@ -163,6 +167,10 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
             model = "Deck" if not host and scene == "first" else "Tapnaru Studio"
             await page.goto(f"{base}/{product}/index.html?scene={scene}&theme={theme}&lang={lang}&scale={scale}&product={model}")
             await page.evaluate("document.fonts.ready")
+            if not host and scene.endswith('&drawer=1'):
+                scene = scene.split('&')[0]
+                await page.locator('.drawer-toggle').click()
+                await page.locator('.rail:not([inert])').wait_for()
             if not host and scene in ('sequence-edit','sequence-new'):
                 await page.locator('[data-cell="11"]' if scene == 'sequence-edit' else '[data-cell="10"]').evaluate('e=>e.click()')
                 if scene == 'sequence-new':
@@ -181,8 +189,14 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                 assert await page.locator('.still').count() == expected, desc
                 assert await page.locator('.scene [data-lit=on]').count() == int(bool(expected)), desc
                 assert await page.locator('.scene [data-lit=next]').count() == int(scene == 'obs-studio'), desc
-                assert await page.locator('.output-clock:visible').count() == (
-                    2 if scene in ('obs-studio','obs-retry') else int(bool(expected) and scene not in ('obs-idle','obs-one'))), desc
+                clocks = 2 if scene in ('obs-studio','obs-retry') else int(bool(expected) and scene not in ('obs-idle','obs-one'))
+                assert await page.locator('.job-button:not([hidden]) .output-clocks:not([hidden]) .output-clock:not([hidden])').count() == clocks, desc
+                active = page.locator('[data-shape=scenes] .scene [data-lit=on] .scene-clock:visible')
+                adaptive = w >= 960 and h >= 580 and w >= h
+                assert await active.count() == (clocks if adaptive else 0), desc
+                if adaptive and scene in ('obs-retry', 'obs-paused'):
+                    state = 'paused' if scene == 'obs-paused' else 'reconnecting'
+                    assert await page.locator(f'.scene-clock[data-state={state}]:visible').count() == 1, desc
             await page.evaluate("() => document.getAnimations().forEach(a=>{if(isFinite(a.effect?.getComputedTiming().endTime))a.finish()})")
             for issue in await page.evaluate(AUDIT):
                 ERRORS.append((desc, issue))
@@ -190,6 +204,9 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                 boxes = await page.locator(".cap").evaluate_all("els=>els.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})")
                 assert len(boxes) == 12
                 GEOMETRY[(theme, lang)] = boxes
+                assert not await page.locator('.rail').is_visible()
+                await page.locator('.drawer-toggle').click()
+                await page.locator('.rail:not([inert])').wait_for()
                 await page.evaluate("""grid=>{
                   const same=(e,box,radius=box.r)=>{
                     const r=e.getBoundingClientRect(), style=getComputedStyle(e);
@@ -208,10 +225,13 @@ async def check_surface(browser, base: str, host: bool, proofs: Path | None, set
                         [art.x,art.y].some(n=>Math.abs(n*grid.dpr-Math.round(n*grid.dpr))>.02))
                       throw Error('기호 72px, 물리 화소 정렬, 이름과의 간격 확인 '+i);
                   });
+                  same(document.querySelector('.drawer-panel'),grid.drawer);
                   const rail={metrics:'.metrics',job:'.job-button',sound:'.sound-row',volume:'.bar',
                     mic1:'.mic',mic2:'.other-mic',capture:'.capture'};
                   for(const [name,selector] of Object.entries(rail))same(document.querySelector(selector),grid.rail[name]);
                 }""", GRID)
+                await page.keyboard.press("Escape")
+                await page.locator(".drawer").wait_for(state="hidden")
             if scale >= 1.3 and not host and scene not in setup and scene not in ('waiting', 'lock', 'catalog') and w >= 960 and w > h >= 580:
                 shape = await page.locator(".key-area").get_attribute("data-shape")
                 expected = {'chrome':'navigation', 'files':'navigation', 'long':'timeline', 'spotify':'player',
@@ -422,6 +442,8 @@ async def interaction(browser, base, mock):
     await page.evaluate("patch({deck:mock.decks[1]})")
     await touch("End")
     assert await page.evaluate("fired().length===3")
+    await page.locator(".drawer-toggle").tap()
+    await page.locator(".rail:not([inert])").wait_for()
     slider = await page.locator(".fader").bounding_box()
     x,y = slider["x"],slider["y"]+20
     await touch("Start",(x+30,y))

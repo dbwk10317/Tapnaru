@@ -12,6 +12,8 @@
   const visits = [], turn = p => { last = p; paged = performance.now(); visits.push([paged, p]); if (visits.length > 40) visits.shift(); };
   const trail = lab.trail = [], mark = (...what) => { const p = page(); if (p !== last) turn(p); trail.push(Math.round(performance.now()) + ' ' + what.join(' ')); if (trail.length > 90) trail.splice(0, 40); };
 
+  // 모의 앱 체험은 별도 통로에서 돌아간다. 실제 연결에는 어떤 조작도 나가지 않아야 한다.
+  lab.preview = () => !!document.querySelector('.exit-demo,.setup-demo button');
   // ── 엔진과 오가는 말 ──
   const Line = window.WebSocket;
   window.WebSocket = class extends Line {
@@ -62,6 +64,7 @@
 
   /** 눌린 모습은 닿을 때의 그 키에만 남는다. 바뀐 칸에 남으면 누르지 않은 것을 누르고 있는 것으로 보인다. */
   function pressing() {
+    if (lab.preview()) return;
     for (const cap of document.querySelectorAll('.cap[data-pressed]')) {
       const a = lab.acts.findLast(a => a.cap === cap && !a.up), now = lab.now.deck.slots[cap.dataset.cell - 1];
       if (a?.slot && a.slot.token !== now.token) bad('바뀐 칸이 눌린 모습으로 남았다:', cap.dataset.cell + '번 칸', a.slot.actionId ?? '빈 칸', now.actionId ?? '빈 칸');
@@ -73,7 +76,7 @@
   const turned = (what, meaning, asked = false) => { const now = JSON.stringify(meaning); if (turns[what]?.meaning !== now) turns[what] = { meaning: now, at: asked ? -Infinity : performance.now() }; };
   /** 칸마다 지금의 키로 열린 때. 그 전에 닿은 손이 늦게 전해지면 화면은 받지 않는다. */
   const ready = {}, tokens = {};
-  addEventListener('DOMContentLoaded', () => new MutationObserver(list => { for (const { target: e } of list) if (e.dataset.cell) { ready[e.dataset.cell] = e.dataset.phase === 'ready' ? performance.now() : Infinity; } else if (e.matches('.toast')) mark('알림', e.hidden ? '닫힘' : e.textContent); else if (e.matches('section.sheet')) { turn(page()); if (window.event ? window.event.type !== 'message' : performance.now() < poked + 60) { turnedBy = performance.now(); for (const v of views) v.own = true; } } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase', 'data-page', 'hidden'] }));
+  addEventListener('DOMContentLoaded', () => new MutationObserver(list => { for (const { target: e } of list) if (e.dataset.cell) { ready[e.dataset.cell] = e.dataset.phase === 'ready' ? performance.now() : Infinity; } else if (e.matches('.toast')) mark('알림', e.hidden ? '닫힘' : e.textContent); else if (e.matches('section.sheet,.drawer')) { turn(page()); if (window.event ? window.event.type !== 'message' : performance.now() < poked + 60) { turnedBy = performance.now(); for (const v of views) v.own = true; } } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase', 'data-page', 'hidden'] }));
   // 안내는 손의 답으로도 뜨고 걷히고 글이 바뀐다. 그때 닫기가 옮겨 가고 밑에 있던 것이 드러난다.
   let toasted = -Infinity;
   addEventListener('DOMContentLoaded', () => new MutationObserver(list => { if (list.some(({ target: e }) => (e.nodeType === 1 ? e : e.parentElement)?.closest('.toast'))) toasted = performance.now(); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }));
@@ -89,8 +92,8 @@
   for (const type of ['click', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { poked = performance.now(); }, { capture: true, passive: true });
   const digits = t => t.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60);
   /** 판을 여닫기만 하는 것. 적힌 값이 달라져도 하는 일은 같다. */
-  const OPENERS = ['[data-opens]', '.metrics', '.job-button', '.output', '.toast .tool'];
-  const REGIONS = '.toast,.notice,.sheet-notice,.scanner,.sheet,.gate,.bottom,.run-dock,.rail,.keys,.app-header,.top', region = b => b.closest(REGIONS)?.classList[0] ?? '';
+  const OPENERS = ['[data-opens]', '.drawer-toggle', '.drawer-close', '.metrics', '.job-button', '.output', '.toast .tool'];
+  const REGIONS = '.toast,.notice,.sheet-notice,.scanner,.sheet,.gate,.bottom,.run-dock,.rail,.drawer-head,.keys,.app-header,.top', region = b => b.closest(REGIONS)?.classList[0] ?? '';
   const setup = ({ pairing: p }) => JSON.stringify([p.step, p.hostId, p.code, p.reason]);
   /** 단추가 하는 일의 이름. '더 보기'처럼 줄마다 같은 이름은 줄의 이름을 붙이고, 알림과 등록은 몇 번째 것인지도 붙인다. */
   function sense(b) {
@@ -103,12 +106,12 @@
     return [digits(b.getAttribute('aria-label') || b.textContent || b.className), names.length === 1 ? digits(names[0].textContent) : '', sheet, b.closest('.notice,.sheet-notice') ? lab.now.notice?.id : sheet === 'setup' ? setup(lab.now.setup) : ''].join(' · ');
   }
   const look = () => [...document.querySelectorAll('button')].map(b => {
-    const all = b.getBoundingClientRect(), box = b.closest('.tabs,.sheet-body,.viewport')?.getBoundingClientRect() ?? all;
+    const all = b.getBoundingClientRect(), box = b.closest('.tabs,.sheet-body,.viewport,.rail')?.getBoundingClientRect() ?? all;
     // 흐르는 상자에 반쯤 잘린 것은 남은 자리만 본다.
     const r = { left: Math.max(all.left, box.left), top: Math.max(all.top, box.top), right: Math.min(all.right, box.right), bottom: Math.min(all.bottom, box.bottom) };
     const hit = r.right > r.left && r.bottom > r.top && getComputedStyle(b).visibility === 'visible' && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
     // 잠긴 자리의 단추는 짚어도 나오지 않지만, 덮이지 않았으면 보이고 있던 것이다.
-    return { region: region(b), name: sense(b), on: b.ariaChecked, x: r.left, y: r.top, r: r.right, b: r.bottom, seen: !!hit && !b.closest('.departure') && (b.contains(hit) || !!b.closest('[inert]') && !hit.closest('.sheet,.scanner,.toast,.notice,.gate')) };
+    return { region: region(b), name: sense(b), on: b.ariaChecked, x: r.left, y: r.top, r: r.right, b: r.bottom, seen: !!hit && !b.closest('.departure') && (b.contains(hit) || !!b.closest('[inert]') && !hit.closest('.sheet,.scanner,.toast,.notice,.gate,.drawer')) };
   });
   function remember(patch) {
     const at = performance.now();
@@ -183,11 +186,11 @@
     // 키의 둥근 모서리 밖은 그림으로는 빈 데지만 그 칸의 자리다. 화면과 똑같이 네모로 잰다(touch.ts의 at).
     const at = c => { const r = c.getBoundingClientRect(); return e.clientX >= r.x && e.clientX < r.right && e.clientY >= r.y && e.clientY < r.bottom; };
     const s = lab.now, cap = el.closest?.('[data-cell]') ?? (el.closest?.('.keys') ? [...document.querySelectorAll('.keys>.cap')].find(at) : null), button = el.closest?.('button,.fader,input,select');
-    const a = { kind, id: e.pointerId, at: e.timeStamp, x: e.clientX, y: e.clientY, audio: s.audio, route: s.route, deck: s.deck, turns: { ...turns }, name: button ? (button.getAttribute('aria-label') || button.textContent || button.className).slice(0, 60) : '' };
+    const a = { kind, preview: lab.preview(), id: e.pointerId, at: e.timeStamp, x: e.clientX, y: e.clientY, audio: s.audio, route: s.route, deck: s.deck, turns: { ...turns }, name: button ? (button.getAttribute('aria-label') || button.textContent || button.className).slice(0, 60) : '' };
     if (cap) { a.cell = +cap.dataset.cell; a.cap = cap; a.slot = s.deck?.slots[a.cell - 1]; a.face = face(cap); a.text = tx(a.slot?.label); a.run = cap.dataset.run; a.edit = s.edit?.active; }
     else a.button = button;
     // 단추 사이의 틈에 닿았다. 가장 가까운 단추를 누른 것이다. 거리가 비슷한 둘은 어느 쪽이든 된다.
-    if (kind === 'touch' && !cap && !button && !el.closest('.keys,label')) {
+    if (kind === 'touch' && !cap && !button && !el.closest('.keys,label,.drawer-edge,.drawer-veil')) {
       const near = [...document.querySelectorAll('button,.fader,input,select')].map(b => [far(b, a.x, a.y), b]).filter(([d, b]) => d < EDGE * 1.42 && open(b)), least = Math.min(...near.map(([d]) => d));
       a.beside = near.filter(([d]) => d < least + 1.5).map(([, b]) => b);
     }
@@ -206,10 +209,11 @@
     }
     else if (b?.localName === 'button' && !b.matches('.cap') && usable(b)) { a.press = b; a.spot = b.getBoundingClientRect(); a.ready = !lab.acts.some(o => o.kind === 'touch' && !o.over && !o.lost && (o.press === b || o.button === b || o.beside?.includes(b))); }
     // 고치는 동안 깨끗이 누른 칸은 편집 판을 연다.
-    if (cap && a.edit && kind === 'touch') a.opens = !page() && !document.querySelector('.cap.moving') && !lab.acts.some(o => o.cap && !o.over && !o.lost);
+    if (a.preview) { a.holds = a.ready = false; }
+    if (!a.preview && cap && a.edit && kind === 'touch') a.opens = !page() && !document.querySelector('.cap.moving') && !lab.acts.some(o => o.cap && !o.over && !o.lost);
     a.list = !!(b ?? cap) && !!flows(b ?? cap, 'y'); a.strip = !!b && !!flows(b, 'x');
     if (kind === 'touch' && !el.closest('.step-grip')) { a.box = flows(el, 'y'); a.side = flows(el, 'x'); }
-    if (kind === 'touch' && !s.meta?.explore) {
+    if (!a.preview && kind === 'touch' && !s.meta?.explore) {
       if (el.closest('.fader') && !el.matches('input') && !el.closest('.fader').querySelector('input').disabled) { a.drag = 'volume'; a.top = el.closest('.fader').getBoundingClientRect().top; }
       else if (el.closest('.app-header') && !el.closest('.fade-left,.fade-right') && (!el.closest('button') || el.closest('.navigation')) && turnable()) a.drag = 'page';
       a.told = sent.volume?.at ?? -Infinity;
@@ -223,7 +227,7 @@
   /** 쪽을 넘길 수 있는가. 쪽 단추가 보이고 눌리면 그렇다. */
   const turnable = () => { const b = document.querySelector('.pages button'); return lab.now.deck?.pages > 1 && !!b?.getClientRects().length && usable(b); };
   /** 열려 있는 판. 누르는 동안 판이 열리거나 닫히면 밑에 있던 누름은 거둔다. */
-  function page() { const s = document.querySelector('section.sheet'); return s && !s.hidden ? s.dataset.page : ''; }
+  function page() { const s = document.querySelector('section.sheet'); return s && !s.hidden ? s.dataset.page : document.querySelector('.drawer:not([hidden])') ? 'drawer' : ''; }
   const usable = b => b.isConnected && !b.disabled && !b.closest('[inert],[hidden],.departure');
   const live = id => lab.acts.findLast(a => a.id === id && a.kind !== 'key' && !a.up && !a.gone);
   const outside = (el, x, y, edge = EDGE, r = part(el)) => x < r.left - edge || x > r.right + edge || y < r.top - edge || y > r.bottom + edge;
@@ -423,6 +427,8 @@
   function judge(i) {
     const s = lab.now, cause = window.event?.type ?? 'timer', now = performance.now();
     lab.tally[i.t] = (lab.tally[i.t] ?? 0) + 1; const order = i.t + ' ' + (i.t === 'pin.return' ? s.deck?.hostId : s.route?.target); lab.orders[order] = (lab.orders[order] ?? 0) + 1;
+    if (i.t !== 'ready' && lab.preview()) bad('체험 중에 PC로 보냈다:', i);
+    if (i.t === 'ready') stirred = now;
     if (QUIET.has(i.t) || i.t === 'notice.close' && cause === 'timer') return;
     if (i.t === 'press') return press(i, cause, now);
     if (i.t !== 'volume' && !BY_HAND.test(cause)) bad('사람이 시키지 않은 말이 나갔다:', cause, i);

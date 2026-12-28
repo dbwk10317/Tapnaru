@@ -1,16 +1,18 @@
 import type { Deck, Edit, HostView, Legend, Library, Reason, Slot, Tone } from '../../../contract/deck-ui.ts';
 import { legendOf, type Pack, type PackAction } from '../../../contract/pack.ts';
-import ids from '../../../contract/packs.json' with { type: 'json' };
+import data from './pack-data.ts';
 import table from '../../../contract/agents.json' with {type: 'json'};
 import { distant, distantMode, place, remote, standing } from './live.ts';
 import type { Live } from '../../../contract/protocol.ts';
 import { tile } from './tiles.ts';
 import { literal, words } from '../strings.ts';
 
-// 빌드에서 JSON을 모두 묶는다. 체험판도 두 설치 앱과 같은 목록을 쓴다.
-export const packs: Pack[] = await Promise.all(ids.map(async id =>
-  (await import(`../../../contract/packs/${id}.json`, { with: { type: 'json' } })).default,
-));
+async function unpack(encoded: string): Promise<Pack[]> {
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).json();
+}
+export const packs: Pack[] = typeof data === 'string' ? await unpack(data) : data;
 const common = packs.find(p => p.id === 'common')!;
 export const pack = (id: string) => packs.find(p => p.id === id) ?? common;
 export function supports(p: Pack, os: HostView['os']) {

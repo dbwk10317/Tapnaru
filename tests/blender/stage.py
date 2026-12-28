@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 SOURCE = HERE.parent.parent / 'addons' / 'blender'
-BLENDER = os.environ.get('BLENDER', r'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe')
+BLENDER = os.environ.get('BLENDER', 'blender')
 
 
 def proof(key, who, first, second):

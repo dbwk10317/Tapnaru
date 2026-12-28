@@ -158,6 +158,8 @@ async def apps_and_audio(page, audit, proofs):
       patch({library:s.library,prefs:s.prefs});
       sound(connecting);
     }""")
+    await page.locator('.drawer-toggle').tap()
+    await page.locator('.rail:visible:not([inert])').wait_for()
     assert await page.locator('.output-name').inner_text() == reason('speaker_connecting', 'ko')
     for state in ['connecting', 'absent']:
         await page.evaluate("state=>sound(window[state])", state)
@@ -174,12 +176,14 @@ async def apps_and_audio(page, audit, proofs):
         await page.get_by_role('button', name='Studio Pro').tap()
         assert await page.evaluate("sent('output').at(-1)") == {'t':'output', 'ref':'head', 'token':'next'}
     assert await page.evaluate("sent('output').length") == 2
+    await page.wait_for_timeout(300)
     await page.evaluate("sound({...s.audio.output,name:'Studio Pro',shared:false,reason:absent.reason})")
     assert await page.locator('.output-name').inner_text() == 'Studio Pro'
     assert await page.locator('.output-reason').inner_text() == reason('speaker_absent', 'ko')
     await page.locator('.output').tap()
     await page.evaluate("sound({...absent,choices:[]})")
     assert await page.locator('.output').is_disabled() and not await page.locator('.sheet').is_visible()
+    await page.wait_for_timeout(300)
     await page.evaluate("sound({...absent,switchable:false})")
     await page.locator('.output').tap()
     await page.locator('.sheet-body').get_by_text('컴퓨터의 소리 설정 열기', exact=True).tap()

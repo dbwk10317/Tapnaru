@@ -8,6 +8,8 @@
  * 배포본에는 외부 주소, 개발용 통로, 소스맵이 들어가지 않는다. 마지막에 스스로 검사하고 어긋나면 실패한다.
  */
 import { build } from 'esbuild';
+import { gzipSync } from 'node:zlib';
+import ids from '../contract/packs.json' with { type: 'json' };
 import product from '../contract/product.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -19,23 +21,32 @@ const src = (p) => path.join(here, 'src', p);
 const out = (p) => path.join(here, 'dist', p);
 const fonts = path.join(here, '..', 'assets', 'fonts');
 const dev = process.argv.includes('--dev');
+const license = path.join(here, '..', 'LICENSE');
+const credits = [await readFile(license, 'utf8'), await readFile(path.join(fonts, 'LICENSE.txt'), 'utf8')].join('\n');
+if (credits.includes('-->')) throw new Error('라이선스에 HTML 주석을 닫는 문자열이 있습니다.');
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'";
 const LIMIT = { deck: 600_000, host: 340_000 };        // js + css, 압축 전 바이트
 const PICTURES = { deck: 1_200_000, host: 0 };         // 그림 파일을 모두 더한 바이트
 
+// 체험용 배열 전체를 한 번만 압축한다. APK와 단일 HTML은 같은 데이터를 오프라인으로 연다.
+async function previews() {
+  const packs = await Promise.all(ids.map(async id => {
+    const file = path.join(here, '..', 'contract', 'packs', id + '.json');
+    const { format, version, checked, ...pack } = JSON.parse(await readFile(file, 'utf8'));
+    return pack;
+  }));
+  return JSON.stringify(gzipSync(JSON.stringify(packs), { level: 9 }).toString('base64'));
+}
+
 async function bundle(entry, target, development) {
   const result = await build({
     entryPoints: [src(entry)], bundle: true, write: false, outdir: out('.'), format: 'esm', target,
     minify: !development, legalComments: 'none', charset: 'utf8', define: { __DEV__: String(development) },
-    external: ['*.otf', '*.woff2', '*.webp'], logLevel: 'warning', loader: { '.svg': 'text' },
-    // 체험 화면에 쓰지 않는 팩의 검수·버전 정보는 원본과 설명서에만 둔다.
     plugins: [{ name: 'preview', setup(es) {
-      es.onLoad({ filter: /[/\\]contract[/\\]packs[/\\][^/\\]+\.json$/ }, async ({ path }) => {
-        const { format, version, checked, ...preview } = JSON.parse(await readFile(path, 'utf8'));
-        return { contents: JSON.stringify(preview), loader: 'json' };
-      });
+      es.onLoad({ filter: /[/\\]sim[/\\]pack-data\.ts$/ }, async () => ({ contents: await previews(), loader: 'json' }));
     } }],
+    external: ['*.otf', '*.woff2', '*.webp'], logLevel: 'warning', loader: { '.svg': 'text' },
   });
   const pick = (ext) => result.outputFiles.find((f) => f.path.endsWith(ext))?.text ?? '';
   return { js: pick('.js'), css: pick('.css') };
@@ -65,6 +76,7 @@ async function page(html, name, { js, css }, images, dir) {
   await writeFile(path.join(dir, `${name}.js`), js);
   await writeFile(path.join(dir, `${name}.css`), css);
   await cp(fonts, path.join(dir, 'fonts'), { recursive: true });
+  await cp(license, path.join(dir, 'LICENSE.txt'));
   for (const n of images) await cp(src(n), path.join(dir, n), { recursive: true });
   const connect = dev ? "; connect-src ws://127.0.0.1:*" : '';
   await writeFile(path.join(dir, 'index.html'), text
@@ -91,6 +103,7 @@ async function single(html, { js, css }, images, file) {
   const csp = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(css)}; font-src data:; img-src data:; base-uri 'none'; form-action 'none'`;
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, text
+    .replace('</head>', () => '<!--\n' + credits + '\n-->\n</head>')
     .replace('<title></title>', () => '<title>' + title + ' · Demo</title>')
     .replace('href="data:,"', 'href="data:image/svg+xml;base64,' + mark + '"')
     .replace('<!--head-->', () => `<meta http-equiv="Content-Security-Policy" content="${csp}">\n<style>${css}</style>`)

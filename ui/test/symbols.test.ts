@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import registry from '../../contract/icons.json' with { type: 'json' };
@@ -126,16 +124,6 @@ test('가로세로 획과 면의 경계가 정수 격자에 맞는다', () => {
 });
 
 const ui = fileURLToPath(new URL('../', import.meta.url));
-function python() {
-  if (process.env.PLAYWRIGHT_PYTHON) return process.env.PLAYWRIGHT_PYTHON;
-  // 원본과 작업 사본, 합쳐서 빌드하는 경로의 깊이가 다르다.
-  for (let dir = ui; dirname(dir) !== dir; dir = dirname(dir)) {
-    const candidate = join(dir, 'tools/python/.venv/Scripts/python.exe');
-    if (existsSync(candidate)) return candidate;
-  }
-  return 'python';
-}
-
 // 빈 여백은 분모에서 빼고, 두 면의 농도를 유지한 채 픽셀별 차이를 구한다.
 function difference(a: Uint8Array, b: Uint8Array) {
   let delta = 0, total = 0;
@@ -147,7 +135,7 @@ function difference(a: Uint8Array, b: Uint8Array) {
 }
 
 test('Chrome에서 28px로 겹쳐 그려도 서로 다른 기호가 구별된다', () => {
-  const result = spawnSync(python(), ['-X', 'utf8', 'tools/symbols.py', '--masks'], {
+  const result = spawnSync(process.env.PLAYWRIGHT_PYTHON ?? 'python', ['-X', 'utf8', 'tools/symbols.py', '--masks'], {
     cwd: ui, env: { ...process.env, SYMBOLS_NODE: process.execPath }, timeout: 30000, windowsHide: true,
   });
   assert.equal(result.status, 0, result.error?.message || result.stderr?.toString());

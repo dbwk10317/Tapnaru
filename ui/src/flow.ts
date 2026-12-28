@@ -42,7 +42,7 @@ const SLOW = 50, FAST = 8000;
 /** 멈추려고 댄 손은 DRIFT 넘게 흐른 상자에, 마지막으로 흐른 뒤 이만큼(ms) 안에 닿은 것이다. */
 const FLING = 100;
 /** 닿는 순간부터 제 손짓이 있는 것: 차례를 바꾸는 손잡이. 음량 막대는 처음 간 쪽으로 가른다(rail.ts). */
-const OWN = '.step-grip';
+const OWN = '.step-grip,.drawer-edge,.drawer-veil';
 /** 집은 것을 위아래 끝에서 이만큼(px) 안으로 가져가면 상자가 그쪽으로 흐른다. 끝에 가까울수록 빨라 이만큼(px/s)까지다. */
 export const BRINK = 48;
 const HASTE = 600;

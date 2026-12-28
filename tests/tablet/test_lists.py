@@ -23,8 +23,8 @@ def test_toolbar_names(deck):
         # 실행 기록이 생기면 버튼 이름 뒤에 방금 실행한 내용도 함께 읽는다.
         result = deck.js("document.querySelector('.tools .history .result').textContent")
         history = '최근 기록' + (' · ' + result if result else '')
-        return {'앱 보관함', history, '키 편집', '설정'} <= names
-    until('도구 버튼 네 개의 접근성 이름', labels, 16, .3)
+        return {'앱 보관함', history, '키 편집', '설정', '공통 도구'} <= names
+    until('도구 버튼 다섯 개의 접근성 이름', labels, 16, .3)
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ def test_stopped(settings, finger):
     assert abs(settings.js(TOP) - 152) < 3
 
 
-@pytest.mark.parametrize('where', ["document.querySelector('.app-context')", "document.querySelector('button.mic')", None], ids=['머리띠', '마이크', '화면 끝'])
+@pytest.mark.parametrize('where', ["document.querySelector('.app-context')", "document.querySelector('.drawer-toggle')", None], ids=['머리띠', '공통 도구', '화면 끝'])
 def test_beside(where, settings, finger):
     """다른 손가락이 어디에 얹혀 있어도 목록은 똑같이 따라온다."""
     x, y = settings.spot(where)[:2] if where else (4, 700); live = settings.now('audio')['mics']
@@ -153,10 +153,18 @@ def test_left_behind(settings, pcs, finger):
     """목록을 밀던 손가락이 화면에 남은 채 판이 닫혀도 다른 손의 키와 음량이 그대로 듣는다."""
     volume = lambda: settings.now('audio')['output']['volume']; before, old = len(pcs.sent()), volume()
     finger.play(lambda f: pull(f, 120, 500), 100); settings.back(); until('닫힘', lambda: not settings.sheet(), 5); time.sleep(.5)
-    x, y, *_ = settings.cap(5); fx, fy, wide, _ = settings.spot("document.querySelector('.fader')"); step = wide * (.02 if old < 50 else -.02)
+    x, y, *_ = settings.cap(5)
+    tx, ty, *_ = settings.spot("document.querySelector('.drawer-toggle')")
+
+    def open_tools(f):
+        f.down(x, y, 1); f.wait(70); f.up(1); f.wait(320)
+        f.down(tx, ty, 1); f.wait(80); f.up(1)
+    finger.play(open_tools, 420)
+    until('공통 도구', lambda: settings.js("!!document.querySelector('.rail:not([inert])')?.offsetWidth"))
+    fx, fy, wide, _ = settings.spot("document.querySelector('.fader')"); step = wide * (.02 if old < 50 else -.02)
 
     def other(f):
-        f.down(x, y, 1); f.wait(70); f.up(1); f.wait(180); f.down(fx, fy, 1)
+        f.down(fx, fy, 1)
         for i in range(1, 11): f.wait(12); f.move(fx + step * i, fy, 1)
         f.up(1); f.wait(60); f.up()
     finger.play(other, 500)

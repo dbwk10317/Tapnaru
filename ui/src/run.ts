@@ -10,7 +10,7 @@ export const stepName = (i: number) => tr('stepAt').replace('{n}', String(i + 1)
 const complete = (n: number) => tr(n === 0 ? 'runNone' : n === 1 ? 'runOne' : 'runCompleted').replace('{n}', String(n));
 
 /** 키와 조작부는 같은 차례표를 쓴다. 동작 중에 멈춤 단추와 키의 접촉 영역을 갈아 끼우지 않는다. */
-export function createRun(ctx: Session, grid: HTMLElement, rail: HTMLElement, top: HTMLElement,
+export function createRun(ctx: Session, grid: HTMLElement, top: HTMLElement,
   label: (cell: number) => string, drop: (button: HTMLElement) => void) {
   const live = div('sr');
   live.setAttribute('role', 'status');
@@ -38,14 +38,8 @@ export function createRun(ctx: Session, grid: HTMLElement, rail: HTMLElement, to
   stop.setAttribute('aria-describedby', describe.id);
   const dock = div('run-dock', stop);
   dock.hidden = true;
-  // 조작부가 스크롤 아래로 내려가는 작은 창에서는 이미 높이가 잡힌 앱 머리띠를 빌린다.
-  const small = matchMedia('(max-width:670px),(max-width:959px) and (max-height:900px)');
-  const locate = () => {
-    if (small.matches) top.append(dock);
-    else rail.prepend(dock);
-  };
-  locate();
-  small.addEventListener('change', locate);
+  // 다른 페이지에서도 멈춤은 공통 도구를 열지 않고 바로 누를 수 있다.
+  top.append(dock);
   let owner: HTMLElement | undefined, id = '', announced = '', timer = 0;
   function release() {
     if (!owner) return;

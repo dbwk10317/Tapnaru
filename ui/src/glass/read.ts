@@ -60,7 +60,7 @@ export function watch(root: Element, changed: (c: Change) => void): () => void {
     const c: Change = { all: false, under: new Set() };
     for (const r of records) {
       const target = r.target as Element;
-      if (target instanceof SVGElement) continue;
+      if (target instanceof SVGElement || target.closest('.drawer,.drawer-edge')) continue;
       if (r.type === 'childList') {
         if (![...r.addedNodes, ...r.removedNodes].some(n => n instanceof HTMLElement)) continue;
       } else if (quiet.has(r.attributeName!)) continue;

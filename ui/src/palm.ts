@@ -4,6 +4,7 @@
  *  - 긴 쪽이 25mm를 넘으면 손바닥이다. 윈도우의 정밀 터치패드가 의도하지 않은 접촉으로 보는 크기와 같다.
  *  - 기기마다 크기를 재는 단위가 다르다. 짧게 눌렀다 뗀 접촉에서 이 기기의 손가락 크기를 배운다. 평소부터 크게 알려 주는
  *    기기에서는 기준을 그만큼 올린다. 배우기 전에는 누름을 버리지 않는다. 잘못 버리면 아무 키도 눌리지 않는 기기가 생긴다.
+ *  - 마이크·음량을 조작하는 공통 도구에서는 학습 전에도 25mm 이상인 접촉을 받지 않는다. 짧은 접촉의 학습은 계속한다.
  *  - 실제보다 작게 알려 주는 기기에서는 평소의 세 배를 넘는 접촉을 수상하게(doubt) 본다. 짧은 누름은 받고 길게 누르기로는 보지 않는다.
  *  - 터치 칩이 손바닥이라고 알려 온 접촉은 앱이 화면보다 크게 키워 보낸다(MainActivity). 배우기 전에도 손바닥이다.
  *  - 한 번 손바닥이던 접촉은 뗄 때까지 손바닥이다.
@@ -44,13 +45,13 @@ export class Sizes {
   }
 }
 
-interface Contact { at: number; size: number; palm: boolean; up: boolean }
+interface Contact { at: number; size: number; palm: boolean; up: boolean; controls: boolean }
 
 const sizes = new Sizes(), contacts = new Map<number, Contact>();
 
 function judge(c: Contact): Look {
   const seen = sizes.judge(c.size);
-  if (seen === 'palm') c.palm = true;
+  if (seen === 'palm' || c.controls && seen === 'doubt' && c.size >= PALM) c.palm = true;
   return c.palm ? 'palm' : seen;
 }
 
@@ -87,7 +88,8 @@ export function watchContacts(): void {
     if (e.pointerType !== 'touch') return;
     // 끝난 접촉은 뒤이어 오는 touchend가 알아볼 수 있게 다음 접촉까지 둔다.
     for (const [id, c] of contacts) if (c.up) contacts.delete(id);
-    const c = { at: e.timeStamp, size: Math.max(e.width, e.height), palm: false, up: false };
+    const controls = !!(e.target as Element).closest?.('.drawer,.drawer-edge,.drawer-toggle,.player-mix,.mixer-row');
+    const c = { at: e.timeStamp, size: Math.max(e.width, e.height), palm: false, up: false, controls };
     contacts.set(e.pointerId, c);
     judge(c);
   }, opt);

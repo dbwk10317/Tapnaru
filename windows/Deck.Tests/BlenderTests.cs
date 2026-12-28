@@ -12,7 +12,7 @@ namespace Deck.Tests;
 [TestClass, TestCategory("blender"), DoNotParallelize]
 public sealed class BlenderTests
 {
-    private static readonly string Exe = Environment.GetEnvironmentVariable("BLENDER") ?? @"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe";
+    private static readonly string Exe = Environment.GetEnvironmentVariable("BLENDER") ?? "blender.exe";
     private static readonly string Inside = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/blender/inside.py"));
 
     /// <summary>프로그램의 연동 부분과 임시 설정 폴더</summary>
@@ -77,10 +77,12 @@ public sealed class BlenderTests
     [TestMethod(DisplayName = "애드온을 넣고 이어서 쓰다가 지운다"), Timeout(240_000)]
     public void Whole()
     {
-        if (!File.Exists(Exe)) Assert.Inconclusive("Blender가 없다");
+        if (!File.Exists(Exe)) Assert.Inconclusive("BLENDER에 실행 파일 경로를 지정하세요.");
+        var file = FileVersionInfo.GetVersionInfo(Exe);
+        var version = $"{file.FileMajorPart}.{file.FileMinorPart}.{file.FileBuildPart}";
         if (System.Diagnostics.Process.GetProcessesByName("blender").Length > 0) Assert.Inconclusive("Blender가 켜져 있다");
         using var s = new Stand(); var clock = Stopwatch.StartNew(); double Lap() { var t = clock.Elapsed.TotalMilliseconds; clock.Restart(); return t; }
-        Assert.IsTrue(Until(3000, () => s.Link.Card.State == "not_installed"), s.Link.Card.ToString()); Assert.IsNull(s.Link.Card.Version); Assert.AreEqual("5.3.1", s.Link.Card.AppVersion); Assert.AreEqual("install", s.Link.Card.Action); Lap();
+        Assert.IsTrue(Until(3000, () => s.Link.Card.State == "not_installed"), s.Link.Card.ToString()); Assert.IsNull(s.Link.Card.Version); Assert.AreEqual(version, s.Link.Card.AppVersion); Assert.AreEqual("install", s.Link.Card.Action); Lap();
 
         s.Link.Do("install"); s.Link.Do("install");
         Assert.IsTrue(Until(1000, () => s.Link.Card.Steps == Deck.Pc.App.Say("blenderInstalling")), s.Link.Card.ToString()); Assert.IsNull(s.Link.Card.Action, "하는 동안에는 누를 것이 없다");
@@ -90,7 +92,7 @@ public sealed class BlenderTests
         using (var b = new Shown(s))
         {
             s.Link.Look(); Assert.IsTrue(Until(10000, () => s.Link.Up)); Console.WriteLine($"켜서 이어지기까지 {Lap():0} ms");
-            Assert.IsTrue(Until(1000, () => s.Link.Card is { State: "connected", Version: var v, AppVersion: "5.3.1" } && v == BlenderAddon.Newest), s.Link.Card.ToString());
+            Assert.IsTrue(Until(1000, () => s.Link.Card is { State: "connected", Version: var v, AppVersion: var actual } && actual == version && v == BlenderAddon.Newest), s.Link.Card.ToString());
             Assert.AreEqual(("on", "OBJECT"), s.On(() => s.Link.Of(b.Id))); Assert.AreEqual(("none", null), s.On(() => s.Link.Of(1)));
 
             // 앞에 있는 창을 알아보는 값은 Blender가 아는 창의 자리와 같다.

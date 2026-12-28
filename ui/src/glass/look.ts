@@ -59,12 +59,12 @@ const light: Glass = {
 
 export const LOOK: Record<Theme, Look> = {
   dark: {
-    tone: [.286, .788, 1.04],
+    tone: [.165, .428, 1.04],
     press: { glow: .082, whole: .046, radius: 142, milk: .085 },
-    charge: { light: .057, milk: .175 },
+    charge: { light: .101, milk: .175 },
     milk: [.984, .912], empty: 0,
     glass: {
-      key: dark,
+      key: { ...dark, bevel: 16, lens: 16, blur: 3.2, mul: .48, add: .245, cap: .564, haze: .057, depth: 5, line: 1.15, rim: [.141, .218, .16], shade: .18, spread: 3.5 },
       chip: { ...dark, bevel: 12, lens: 12, depth: 5 },
       slab: dark,
       well: { ...dark, bevel: 10, lens: 6, zoom: .02, mul: .86, add: .085, haze: .05, depth: 5, rim: [.12, .12, .28], shade: 0 },
@@ -73,12 +73,12 @@ export const LOOK: Record<Theme, Look> = {
     },
   },
   light: {
-    tone: [.39, 1.04, .79],
+    tone: [.437, .78, .93],
     press: { glow: -.136, whole: -.078, radius: 142, milk: .125 },
     charge: { light: -.121, milk: .42 },
     milk: [.998, .953], empty: -.89,
     glass: {
-      key: light,
+      key: { ...light, bevel: 16, lens: 15, blur: 2.6, mul: .33, add: .687, haze: .082, line: 1.06, rim: [.17, .24, .16], shade: .136 },
       chip: { ...light, bevel: 12, lens: 10, depth: 5, shade: .145, spread: 2.7, fall: 2 },
       slab: { ...light, mul: .48, add: .32, shade: .14, spread: 2.5, fall: 2 },
       well: { ...light, bevel: 10, lens: 6, zoom: .02, mul: .70, add: .18, haze: 0, rim: [.06, .04, .30], shade: 0 },

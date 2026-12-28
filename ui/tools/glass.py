@@ -136,12 +136,16 @@ def partial(theme, seed):
             p.touch('touchCancel' if rng.random() < .3 else 'touchEnd')
 
         def volume():
-            x, y = p.middle('[data-glass=slab]', 0, (rng.uniform(.15, .3), .5))
+            page.locator('.drawer-toggle').evaluate('b=>b.click()')
+            page.locator('.rail:not([inert])').wait_for()
+            x, y = p.middle('.bar', 0, (rng.uniform(.15, .3), .5))
             p.touch('touchStart', (x, y))
             for k in range(6):
                 p.touch('touchMove', (x + 22 * k, y))
                 page.wait_for_timeout(16)
             p.touch('touchEnd')
+            page.keyboard.press('Escape')
+            page.locator('.drawer').wait_for(state='hidden')
 
         def sheet():
             page.locator('.tools .settings').click()
@@ -236,20 +240,27 @@ def release(browser):
     """단추 밖에서 떼거나 접촉이 끊겨도 눌린 모습이 남지 않는다."""
     p = Page(browser, 'scene=controlling&theme=dark').glass()
     p.js('window.kept = grab()')
+    # 캡처, 음소거, 마이크는 독립된 합성층 안에 있다. 실제 배경과 그 아래 유리를 함께 비교한다.
+    p.page.locator('.drawer-toggle').click()
+    p.page.locator('.rail:not([inert])').wait_for()
     for selector in ('button.capture', 'button.mute', 'button.mic'):
         x, y = p.middle(selector)
+        background = lambda: p.page.locator(selector).evaluate('b=>getComputedStyle(b).backgroundColor')
+        before = background()
         p.page.mouse.move(x, y); p.page.mouse.down()
         p.js('frames_(4)')
-        assert p.js('bodies.some(b => b.press > 0)'), f'{selector}: 마우스로 누른 모습이 없다'
+        assert background() != before, f'{selector}: 마우스로 누른 모습이 없다'
         p.page.mouse.move(640, 620, steps=3); p.page.mouse.up(); p.page.mouse.move(2, 2)
         p.js('calm()')
+        assert background() == before
         same(p.js('apart(kept, grab())'), f'{selector} 마우스를 밖에서 뗌')
         for end in ('touchEnd', 'touchCancel'):
             p.touch('touchStart', (x, y))
             p.js('frames_(3)')
-            assert p.js('bodies.some(b => b.press > 0)'), f'{selector}: 손가락으로 누른 모습이 없다'
+            assert background() != before, f'{selector}: 손가락으로 누른 모습이 없다'
             p.touch('touchMove', (x - 30, y + 60)); p.touch('touchMove', (x - 200, y + 200)); p.touch(end)
             p.js('calm()')
+            assert background() == before
             same(p.js('apart(kept, grab())'), f'{selector} 손가락 {end}')
     p.close()
 

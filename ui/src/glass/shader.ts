@@ -31,6 +31,9 @@ float room(highp vec2 at, float blur) {
   highp vec2 uv = at * uView.xy + uView.zw;
   float low = floor(blur), rest = blur - low, v = cubic(uv, low);
   if (rest > .01) v = mix(v, cubic(uv, low + 1.), rest);
+  // 무늬가 서로 다른 키를 가로질러 묶지 않도록 왼쪽 위의 넓은 빛을 우선한다.
+  highp vec2 delta = uv - vec2(.14, .02);
+  v = mix(v, .15 + .85 * max(0., 1. - dot(delta, delta) * 1.55), .55);
   return uTone.x + uTone.y * pow(clamp(v, 0., 1.), uTone.z);
 }
 float wave(highp float gone, float way) { return smoothstep(0., 1., (gone * (1. + uFlow.y) - way) / uFlow.y); }

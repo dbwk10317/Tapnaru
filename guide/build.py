@@ -1,7 +1,6 @@
 """Tapnaru 사용 설명서. 프로젝트 루트에서 python -X utf8 guide/build.py 로 다시 만든다.
 
-설치된 도구만 사용한다. 체험판과 팩은 읽기 전용이다. 작업 파일은 작업 공간의
-temp/tapnaru/guide에 두고 검사를 마친 파일만 배포 위치에 쓴다.
+설치된 도구만 사용한다. 체험판과 팩은 읽기 전용이다. 작업 파일은 임시 폴더에 두고 검사를 마친 파일만 배포 위치에 쓴다.
 """
 from __future__ import annotations
 
@@ -12,7 +11,6 @@ from html import escape
 from html.parser import HTMLParser
 from io import BytesIO
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -27,12 +25,10 @@ from playwright.sync_api import sync_playwright
 
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
-WS = ROOT.parent
 PRODUCT = json.loads((ROOT / 'contract/product.json').read_text('utf-8'))
 NAME, VERSION = PRODUCT['name'], PRODUCT['version']
-TMP = WS / 'temp/tapnaru/guide/art'
-TMP.mkdir(exist_ok=True, parents=True)
-os.environ['TEMP'] = os.environ['TMP'] = tempfile.tempdir = str(TMP)
+_work = tempfile.TemporaryDirectory(prefix='tapnaru-guide-', ignore_cleanup_errors=True)
+TMP = Path(_work.name)
 DEMO = ROOT / 'ui/dist/demo'
 FONTS = ROOT / 'assets/fonts'
 SCALE = 1.5
@@ -40,8 +36,8 @@ TABLET = (1280, 800)
 HOST = (800, 610)
 # 피사체 사이의 위치는 화면의 실제 레이아웃에서 구한다.
 MARKS = ['.target-holder', '.app-id', '.home-button', '.app-actions button',
-         '.mode-window', '.pages', '.keys', '.metrics, .job-button', '.sound',
-         '.audio-buttons', '.capture', '.tools button:not(.demo)']
+         '.mode-window', '.pages', '.keys', '.tools .library', '.tools .history',
+         '.tools .edit-button', '.tools .settings', '.tools .drawer-toggle']
 MUTE_DEMO = '.demo,.exit-demo,.host-demo,.setup-demo,.scan-demo,.qr-layout .expires'
 RECT = """sels => Object.fromEntries(sels.map(s => {
   const rr = [...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect())
@@ -84,7 +80,7 @@ def capture(browser, names, theme='light'):
     page.clock.pause_at(now + timedelta(seconds=2))
     for name in names:
         host = name.startswith('pc-')
-        scene = name.removeprefix('pc-')
+        scene = 'chrome' if name == 'quick-controls' else name.removeprefix('pc-')
         file = DEMO / ('Computer.html' if host else 'Tablet.html')
         w, h = (460, 310) if name in ('pc-captured', 'pc-compare') else HOST if host else TABLET
         page.set_viewport_size(dict(width=w, height=h))
@@ -93,6 +89,11 @@ def capture(browser, names, theme='light'):
         page.evaluate('document.fonts.ready')
         page.wait_for_timeout(125)
         page.clock.run_for(850)
+        if name == 'quick-controls':
+            page.locator('.drawer-toggle').evaluate('b=>b.click()')
+            page.clock.run_for(480)
+            page.locator('.drawer .rail:not([inert]) .mix-card').wait_for(timeout=3000)
+            require('Spotify' in page.locator('.mix-card').inner_text(), '앱별 음량')
         if name == 'library':
             page.get_by_role('button', name='더 보기', exact=True).first.evaluate('e => e.click()')
             page.clock.run_for(300)
@@ -178,7 +179,7 @@ def crop_box(name, meta):
         return l-6,t-6,r+6,b+6
     if name == 'series-away':
         l,t,r,b = rect['.run-dock']
-        return l-6,t-14,r+6,b+14
+        return l-6,t-8,r+6,b+8
     if name in ('focus','stop'):
         l,t,r,b = rect['.cap[data-cell="8"]']
         require(('선택에 초점' if name == 'focus' else '녹화 중단') in meta['text'],name)
@@ -228,24 +229,21 @@ def diagram():
     require(boxes == json.loads(read(TMP / 'marks-dark.json')), '두 테마의 화면 좌표가 다릅니다.')
     lines = []
     for index, (l,t,r,b) in enumerate(boxes,1):
-        if index <= 6 or index == 12:
+        if index != 7:
             x = (l+r)/2
-            u = x + {2:-20, 3:-18, 4:18}.get(index, 0)
+            u = 996 + (index-8)*70 if index >= 8 else x + {2:-20, 3:-18, 4:18}.get(index, 0)
             v, y = -70, t-6
             path = f'M{u} {v}L{x} -4V{y}'
-            if index in (1, 5, 12):
+            if index in (1, 5):
                 path += f'M{l+15} {y+6}v-6H{r-15}v6'
         else:
             y = v = (t+b)/2
-            u,x = (-64,l-5) if index == 7 else (1344,r+5)
-            path = f'M{u} {v}H{x}'
-            if index in (7, 8, 9):
-                tick = 6 if index == 7 else -6
-                path += f'M{x+tick} {t+16}h{-tick}V{b-16}h{tick}'
+            u, x = -64, l - 5
+            path = f'M{u} {v}H{x}M{x+6} {t+16}h-6V{b-16}h6'
         lines.append(f'<path d="{path}"/><circle cx="{x}" cy="{y}" r="5"/>'
                      f'<circle cx="{u}" cy="{v}" r="30"/><text x="{u}" y="{v+12}">{index}</text>')
     return ('<button type="button" class="map" aria-label="열두 곳에 번호가 표시된 덱 화면 확대">'
-            + picture('controlling','Blender의 오브젝트 배열, 위쪽 도구와 오른쪽 조작부')
+            + picture('controlling','Blender의 오브젝트 배열과 위쪽 도구 열한 개')
             + '<svg viewBox="-100 -110 1480 910" aria-hidden="true">' + ''.join(lines) + '</svg></button>')
 
 
@@ -284,11 +282,25 @@ def fonts(body):
         sub = subset.Subsetter(options=opts)
         sub.populate(text=''.join(sorted(chars & live)))
         sub.subset(face)
+        # OFL의 예약 이름은 원본의 것이다. 문서 속 축소본만 개명하고 저작권과 라이선스는 보존한다.
+        family = 'Tapnaru Guide Sans'
+        full = f'{family} {suffix}'
+        postscript = f'TapnaruGuideSans-{suffix}'
+        for record in face['name'].names:
+            if record.nameID in (1, 3, 4, 6, 16):
+                new = record.toUnicode().replace('Pretendard', 'TapnaruGuideSans' if record.nameID in (3, 6) else family)
+                record.string = new.encode(record.getEncoding())
+        cff = face['CFF '].cff
+        cff.fontNames[0] = postscript
+        top = cff.topDictIndex[0]
+        top.FamilyName, top.FullName = family, full
+        for fd in top.FDArray:
+            fd.FontName = postscript
         face.flavor = 'woff'
         buf = BytesIO()
         face.save(buf)
         data = datalink('font/woff',buf.getvalue())
-        styles.append('@font-face{font-family:Pretendard;font-weight:'+str(weight)+
+        styles.append('@font-face{font-family:Tapnaru Guide Sans;font-weight:'+str(weight)+
                       ';font-display:swap;src:url('+data+') format("woff")}')
     return '\n'.join(styles)
 
@@ -474,10 +486,12 @@ def document():
     body = bank+'<div class="book">'+menu+'<main>'+body+'</main></div>'+dialog
     body = markup(body)
     css = fonts(body) + read(SRC / 'style.css')
+    credits = read(ROOT / 'LICENSE') + '\n' + read(FONTS / 'LICENSE.txt')
+    require('-->' not in credits, '라이선스에 HTML 주석을 닫는 문자열이 있습니다.')
     html = ('<!doctype html>\n<html lang="ko"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="color-scheme" content="light dark">'
-            f'<title>{NAME} 사용 설명서</title>\n<!--\n'+read(FONTS/'LICENSE.txt').replace('--','- -')+
+            f'<title>{NAME} 사용 설명서</title>\n<!--\n'+credits+
             '\n-->\n<style>'+css+'</style></head><body>'+body+'<script>'+read(SRC/'reader.js')+
             '</script></body></html>')
     put(TMP/'Guide.html',html)
@@ -486,25 +500,21 @@ def document():
 
 def readme(browser):
     """README는 밝은 실제 화면을 쓴다. 바깥 여백은 투명하게 둔다."""
-    page = browser.new_page(viewport=dict(width=1600,height=1052))
-    for asset, scene, width in [('hero','controlling',1600),('home','home',1280),
+    page = browser.new_page()
+    for asset, scene, width in [('home','home',1280),
                                ('obs','obs',1280),('computer','pc-overview',1200)]:
         raw = Image.open(png(scene)).convert('RGB')
         if asset == 'computer':
             raw = raw.crop((0,0,raw.width,648))
-        is_hero = asset=='hero'
-        w = 1488 if is_hero else width
+        w = width
         h = round(raw.height*w/raw.width)
         raw = raw.resize((w,h),Image.Resampling.LANCZOS)
         data = BytesIO()
         raw.save(data,'PNG',compress_level=1)
         url = datalink('image/png',data.getvalue())
-        page.set_viewport_size(dict(width=width,height=1052 if is_hero else h))
-        rule = ('margin:35px auto 0;padding:19px;border:2px solid #48494e;'
-                'background:#1a1b1e;border-radius:74px;box-shadow:0 18px 36px -12px #171b2444,'
-                '0 4px 10px #0e111620' if is_hero else '')
-        rad = 54 if is_hero else 18 if asset=='computer' else 27
-        page.set_content(f'<!doctype html><style>body{{margin:0}} div{{width:{w}px;{rule}}}'
+        page.set_viewport_size(dict(width=width,height=h))
+        rad = 18 if asset=='computer' else 27
+        page.set_content(f'<!doctype html><style>body{{margin:0}} div{{width:{w}px;}}'
                          f'img{{display:block;border-radius:{rad}px}}</style><div><img src="{url}"></div>')
         img = Image.open(BytesIO(page.screenshot(omit_background=True))).convert('RGBA')
         dest = TMP / f'readme-{asset}.png'
@@ -546,7 +556,7 @@ CHECK_DOM = r"""gridCount => {
   if (grids.length!==gridCount || grids.some(el=>el.children.length!==12 ||
       new Set([...el.children].map(c=>c.offsetLeft)).size!==4 ||
       new Set([...el.children].map(c=>c.offsetTop)).size!==3)) problems.push('4열 3행 배열');
-  if (!document.fonts.check('400 17px Pretendard','한글') ||
+  if (!document.fonts.check('400 17px Tapnaru Guide Sans','한글') ||
       [...document.fonts].some(f=>f.status!=='loaded')) problems.push('글꼴');
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1;
@@ -727,16 +737,15 @@ def check_pdf(path, expected, contents):
                     refs_external += 1
         require(jumps>=len(contents)+len(PACKS) and refs_external, '빠진 PDF 링크')
         require(len(pdf.pages[0].Annots)==len(contents),'표지의 차례가 모두 연결되지 않았습니다.')
-    local = next((WS/'tools/apps').glob('poppler-*/**/pdffonts.exe'), None)
 
     def inspect(tool,*options):
-        exe = local.with_name(tool+'.exe') if local else shutil.which(tool)
+        exe = shutil.which(tool)
         require(exe, f'Poppler의 {tool}을 찾을 수 없습니다. PATH에 Poppler 실행 폴더를 추가하세요.')
         return subprocess.check_output([exe, *options], encoding='utf-8',
                                        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
     faces = inspect('pdffonts',path).splitlines()[2:]
-    require(faces and all('Pretendard-' in line and line.split()[-5:-2]==['yes']*3 for line in faces),
+    require(faces and all('TapnaruGuideSans-' in line and line.split()[-5:-2]==['yes']*3 for line in faces),
             ('PDF 글꼴, 부분 포함 또는 유니코드 문자표',faces))
     text = inspect('pdftotext','-layout','-enc','UTF-8',path,'-')
     lines = text.split('\f')
@@ -751,7 +760,7 @@ def check_pdf(path, expected, contents):
 
 def main():
     parser = argparse.ArgumentParser(description='Tapnaru의 HTML과 PDF 설명서를 만든다.')
-    parser.add_argument('--readme', action='store_true', help='README의 화면 이미지도 갱신한다.')
+    parser.add_argument('--readme', action='store_true', help='README의 밝은 테마 예시를 갱신한다. 실기 캡처는 보존한다.')
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome',headless=True)
@@ -768,7 +777,7 @@ def main():
     outputs = {TMP / f'Guide.{ext}':ROOT / f'Guide.{ext}' for ext in ['html','pdf']}
     if args.readme:
         outputs.update({TMP / ('readme-'+k+'.png'):ROOT/'assets'/('readme-'+k+'.png')
-                        for k in ['hero','home','obs','computer']})
+                        for k in ['home','obs','computer']})
     for path in outputs:
         limit = {'.html':12_000_000,'.pdf':20_000_000,'.png':700_000}[path.suffix]
         require(0 < path.stat().st_size < limit, ('용량 초과',path.name))

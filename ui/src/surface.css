@@ -14,6 +14,8 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
 .glass .tabs:is(.fade-left,.fade-right)>button[aria-pressed=true]::before{background:var(--pill-fill)}
 .glass .tabs.readings:is(.fade-left,.fade-right)>button[data-glass=chip]{background:var(--group-fill)}
 .glass .tabs.readings:is(.fade-left,.fade-right)>button[data-glass=chip][aria-pressed=true]{background:var(--milk-fill)}
+.deck .ports:not(.dual),.deck .ports:not(.dual)>.pill{--on:0;background:none;box-shadow:none}
+.deck .ports:not(.dual)>.host{color:var(--ink-2)}
 .top .tab-pill{position:absolute;inset:4px 0;border-radius:100vmax;z-index:-1;pointer-events:none}
 .top .segments>button[aria-pressed=true],.ports .active{color:var(--pill-ink)}
 .ports .pill{background:none}
@@ -76,7 +78,15 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
 .audio-buttons .mic[data-status=live]:enabled{--live:1;color:var(--on-live)}
 .keys .cap[data-phase=settling],.keys.pending .cap{--on:.5}
 .keys .cap:is([data-phase=disabled],.vacant,.unavailable),.keys.paused .cap:not(.agent){--on:0;cursor:default}
-.keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready]{--milk:1}
+/* 선택·작동 상태에만 밝은 면을 쓴다. 추천 동작은 기호에만 색을 더한다. */
+.keys:not(.paused,.pending) .powered[data-phase=ready]{--milk:1}
+.key-area:not([data-shape]) .keys .lead[data-phase=ready] .key-face{--art:var(--hue-ink)}
+/* 도구와 키의 기호는 한 굵기의 윤곽과 안쪽 단서로 읽힌다. */
+.deck :is(.key-face,.top,.drawer){
+  --pane:color-mix(in srgb,currentColor 5%,transparent);--sheen:transparent;--rim:currentColor
+}
+.deck :is(.key-face,.top,.drawer) .icon use{stroke-width:5.35}
+.deck .top .icon use,.deck .drawer .icon use{stroke-width:6}
 /* 잠긴 키도 같은 격자를 유지한다. 사진, 단축키 안내와 겹치지 않게 자물쇠는 가장자리에 놓는다. */
 .deck:not(.open,.editing) .key-area:not(.covered) .keys:not(.paused,.pending) .cap.unavailable{--on:.52}
 .deck:not(.open,.editing) .key-area:not(.covered) .keys:not(.paused,.pending,.unknown-app) .cap.vacant{--on:.27}
@@ -85,7 +95,7 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
   display:grid;position:absolute;top:8%;left:9%;color:var(--ink)
 }
 .key-lock>.icon{width:16px;height:16px}
-.keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready] .key-face{
+.keys:not(.paused,.pending) .powered[data-phase=ready] .key-face{
   --rim:url(#sd-rim-lead);--pane:var(--pane-lead);--sheen:var(--sheen-lead);
   --art:var(--milk-hue);--detail:var(--milk-ink);color:var(--milk-ink)
 }
@@ -96,7 +106,7 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
 .vacant .key-face{visibility:hidden}
 .keys .cap[data-pressed],.keys.local .agent:is(:active,[data-touch]){--press:1}
 .keys.local .agent{--on:1}
-.keys .lead[data-phase=ready]:focus{outline-color:var(--milk-ink)}
+.keys .powered[data-phase=ready]:focus{outline-color:var(--milk-ink)}
 .keys .cap[data-pressed=hold]{--charge:1}
 .key-face{--on:initial;--press:initial;--charge:initial;--milk:initial;contain:strict;transition:transform var(--rest) var(--spring)}
 .cap[data-pressed] .key-face{transform:scale(.965);transition:none}
@@ -192,22 +202,22 @@ button[data-glass]:enabled:is(:active,[data-touch]):not(.cap){--press:1}
 .flat .fader .bar{background:var(--slab-track)}
 .flat .ports:not(.crossing)>.pill,.flat .top .segments>button[aria-pressed=true]::before{background:var(--pill-fill);box-shadow:0 1px 3px #0001}
 .flat :is(.sheet,.gate,.departure){background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
-.flat .deck [data-glass=chip],.flat .deck .rail button[data-glass=key]{background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
+.flat .deck [data-glass=chip]{background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
 .flat .deck [data-glass=chip][aria-pressed=true]{background:var(--milk-fill)}
-.flat .deck .rail [data-glass]:disabled,.flat .deck .fader.fixed .bar{background:none;box-shadow:none}
+.flat .deck .fader.fixed .bar{background:none;box-shadow:none}
 .flat .fader.fixed .level{background:none}
 .flat .audio-buttons .mic[data-status=live]:enabled{background:var(--live-fill)}
 .flat .deck .rail button[data-glass]:enabled:is(:active,[data-touch]),.flat .deck .top [data-glass=chip]:is(:active,[data-touch]){background:var(--fill-down);color:var(--ink)}
 .flat .cap::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:var(--on);background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);transition:transform var(--rest) var(--spring)}
-.flat .keys:not(.paused,.pending) :is(.lead,.powered)[data-phase=ready]::before{background:var(--milk-fill);box-shadow:none}
+.flat .keys:not(.paused,.pending) .powered[data-phase=ready]::before{background:var(--milk-fill);box-shadow:none}
 .flat .keys:not(.paused,.pending) .cap[data-phase=ready]::before{transition:transform var(--rest) var(--spring),opacity var(--fast) ease-out}
 .flat .cap::after{background:var(--fill-down);transition:opacity var(--rest) var(--out),transform var(--rest) var(--spring)}
 .flat .cap[data-pressed]::before,.flat .cap[data-pressed]::after{transform:scale(.965);transition:none!important}
 .flat .keys.local .agent:is(:active,[data-touch])::before{background:var(--fill-down)}
-.flat .cap:is(.lead,.powered)[data-pressed]::after{background:color-mix(in srgb,var(--milk-fill) 86%,var(--milk-ink))}
+.flat .cap.powered[data-pressed]::after{background:color-mix(in srgb,var(--milk-fill) 86%,var(--milk-ink))}
 .flat .cap[data-pressed=hold]::after{animation:charge var(--hold-ms) linear both}
 .flat .cap[data-pressed=hold]::before{background:color-mix(in srgb,var(--fill),var(--fill-down) 25%)}
-.flat .cap:is(.lead,.powered)[data-pressed=hold]::before{background:var(--milk-fill)}
+.flat .cap.powered[data-pressed=hold]::before{background:var(--milk-fill)}
 @keyframes charge{from{transform:scale(.965,.001);transform-origin:50% 98.25%}to{transform:scale(.965);transform-origin:50% 98.25%}}
 .flat .editing .cap.vacant::before{background:var(--panel)}
 .flat .editing .cap::after{background:none}
